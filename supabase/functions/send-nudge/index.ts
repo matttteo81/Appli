@@ -74,19 +74,28 @@ Deno.serve(async (req) => {
         body,
         sound: 'default',
         priority: 'high',
+        // Réveille l'extension de notification iOS (widget « Tu me manques »).
+        mutableContent: true,
         // Ces données servent à afficher le popup plein écran à l'ouverture.
         data: {
           type: 'nudge',
           message: message && message.length > 0 ? message : 'Tu me manques',
           from_name: from_name ?? '',
           audio_url: audio_url ?? '',
+          widget: {
+            nudge_message: audio_url ? '🎙️ Message vocal' : body,
+            nudge_from: from_name ?? '',
+            nudge_at: String(Math.floor(Date.now() / 1000)),
+          },
         },
       }),
     });
 
     const pushJson = await pushRes.json();
 
-    return new Response(JSON.stringify({ ok: true, expo: pushJson }), {
+    const failed = pushJson?.data?.status === 'error' || !!pushJson?.errors;
+    if (failed) console.error('[send-nudge] Expo a refusé :', JSON.stringify(pushJson));
+    return new Response(JSON.stringify({ ok: !failed, expo: pushJson }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {

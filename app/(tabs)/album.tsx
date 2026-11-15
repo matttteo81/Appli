@@ -14,7 +14,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { decode } from 'base64-arraybuffer';
 import { gpsFromExif } from '../../src/lib/exifgps';
@@ -33,6 +33,7 @@ import { useAuth } from '../../src/store/auth';
 import { useTabBarSpace } from '../../src/theme/tabBar';
 import { supabase } from '../../src/lib/supabase';
 import { pushToPartner } from '../../src/lib/push';
+import { syncMediaWidgets } from '../../src/lib/widgets';
 import { markSeen } from '../../src/lib/homeBadges';
 import { useBadgeRefresh } from '../../src/store/badges';
 import type { Photo } from '../../src/types/db';
@@ -53,6 +54,19 @@ export default function Album() {
   const partner = useAuth((s) => s.partner);
 
   const [urls, setUrls] = useState<Record<string, string>>({});
+
+  // Ouvert depuis le widget « Dernière photo » (fil:///album?camera=1) :
+  // on lance directement l'appareil photo.
+  const router = useRouter();
+  const { camera } = useLocalSearchParams<{ camera?: string }>();
+  useEffect(() => {
+    if (camera !== '1') return;
+    router.setParams({ camera: '' });
+    // Pas de nettoyage : vider le paramètre relance cet effet, ce qui
+    // annulerait l'ouverture de l'appareil photo.
+    setTimeout(() => pick(undefined, undefined, true), 350);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera]);
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState<{
     base64: string;
@@ -122,21 +136,33 @@ export default function Album() {
     })();
   }, [rows, urls]);
 
-  const pick = async (slotKey?: string, slotLabel?: string) => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const pick = async (slotKey?: string, slotLabel?: string, fromCamera = false) => {
+    const perm = fromCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        'Accès aux photos refusé',
+        fromCamera ? 'Accès à l’appareil photo refusé' : 'Accès aux photos refusé',
         'Autorise l’accès dans les réglages pour ajouter des photos.',
       );
       return;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+    const options = {
+      mediaTypes: ['images'] as ImagePicker.MediaType[],
       quality: 0.6,
       base64: true,
       exif: true,
-    });
+    };
+    let res: ImagePicker.ImagePickerResult;
+    try {
+      res = fromCamera
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
+    } catch {
+      // Pas d'appareil photo (simulateur, web) : on retombe sur la photothèque.
+      if (!fromCamera) return;
+      res = await ImagePicker.launchImageLibraryAsync(options);
+    }
     if (res.canceled || !res.assets[0]?.base64) return;
     const asset = res.assets[0];
     const ext = (asset.uri.split('.').pop() || 'jpg').toLowerCase();
@@ -184,7 +210,31 @@ export default function Album() {
         lat: pending.lat,
         lng: pending.lng,
       });
-      pushToPartner(partner?.id, `📸 ${profile.display_name}`, 'a ajouté une photo à l’album 💛');
+      // La photo part aussi vers le widget « Dernière photo » de ta moitié :
+      // son téléphone la télécharge à la réception de la notification.
+      let widgetUrl: string | undefined;
+      try {
+        const { data: signed } = await supabase.storage
+          .from('photos')
+          .createSignedUrl(path, 60 * 60 * 24);
+        widgetUrl = signed?.signedUrl ?? undefined;
+      } catch {}
+      const legend = caption.trim();
+      pushToPartner(
+        partner?.id,
+        `📸 ${profile.display_name}`,
+        legend || 'a ajouté une photo à l’album 💛',
+        'photo',
+        {
+          widget_photo_url: widgetUrl,
+          widget: { live_photo_from: profile.display_name, live_photo_caption: legend },
+        },
+      );
+      // … et vers le tien.
+      syncMediaWidgets(couple.id, partner?.widget_photo_path, {
+        id: profile.id,
+        partnerName: partner?.display_name,
+      });
       setPending(null);
       setCaption('');
       setPendingChallenge(null);
@@ -272,7 +322,17 @@ export default function Album() {
       />
 
       <View style={[styles.addBar, { bottom: tabSpace }]}>
-        <Button title="＋ Ajouter une photo" onPress={() => pick()} />
+        <Button
+          title="📷 Prendre"
+          onPress={() => pick(undefined, undefined, true)}
+          style={{ flex: 1 }}
+        />
+        <Button
+          title="🖼️ Choisir"
+          variant="secondary"
+          onPress={() => pick()}
+          style={{ flex: 1 }}
+        />
       </View>
 
       {/* Aperçu + légende avant envoi */}
@@ -420,6 +480,8 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: {

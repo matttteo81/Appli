@@ -426,6 +426,356 @@ struct DrawingWidget: Widget {
   }
 }
 
+// MARK: - Petits éléments communs
+
+func initialOf(_ name: String?) -> String {
+  guard let c = name?.trimmingCharacters(in: .whitespaces).first else { return "♡" }
+  return String(c).uppercased()
+}
+
+struct InitialBadge: View {
+  let name: String?
+  var size: CGFloat = 36
+  var body: some View {
+    Text(initialOf(name))
+      .font(.system(size: size * 0.44, weight: .bold, design: .rounded))
+      .foregroundStyle(Color.filCreme)
+      .frame(width: size, height: size)
+      .background(Circle().fill(Color.filCreme.opacity(0.18)))
+      .overlay(Circle().stroke(Color.filCreme.opacity(0.35), lineWidth: 1))
+  }
+}
+
+func formatKm(_ km: Int) -> String {
+  let f = NumberFormatter()
+  f.numberStyle = .decimal
+  f.groupingSeparator = " "
+  f.usesGroupingSeparator = true
+  return (f.string(from: NSNumber(value: km)) ?? "\(km)") + " km"
+}
+
+// MARK: - Widget « Notre distance »
+
+struct DistanceView: View {
+  @Environment(\.widgetFamily) var family
+  var entry: DayEntry
+  var body: some View {
+    let km = Shared.str("distance_km").flatMap { Int($0) }
+    let me = Shared.str("my_name")
+    let partner = Shared.str("partner_name")
+    let together = (km ?? 99) < 3
+    Group {
+      switch family {
+      case .accessoryInline:
+        Text(km == nil ? "Fil 💛" : together ? "💞 Enfin ensemble" : "💞 \(formatKm(km ?? 0))")
+      case .accessoryRectangular:
+        VStack(alignment: .leading, spacing: 1) {
+          Text(together ? "Enfin ensemble" : "Notre distance")
+            .font(.system(size: 12, weight: .semibold))
+          Text(km == nil ? "—" : together ? "💞" : formatKm(km ?? 0))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      default:
+        VStack(spacing: 8) {
+          if let km = km {
+            Text(together ? "Enfin ensemble !" : "Notre distance")
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(Color.filCreme.opacity(0.85))
+              .lineLimit(1)
+            if !together {
+              Text(formatKm(km))
+                .font(.system(size: family == .systemSmall ? 24 : 30, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.filAmbre)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            }
+            HStack(spacing: 6) {
+              InitialBadge(name: me, size: family == .systemSmall ? 32 : 38)
+              if together {
+                Text("💞").font(.system(size: 20))
+              } else {
+                Line().stroke(Color.filCreme.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                  .frame(height: 1.5)
+                Text("💞").font(.system(size: 16))
+                Line().stroke(Color.filCreme.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                  .frame(height: 1.5)
+              }
+              InitialBadge(name: partner, size: family == .systemSmall ? 32 : 38)
+            }
+          } else {
+            Text("📍").font(.system(size: 34))
+            Text("Activez la position dans Fil")
+              .font(.system(size: 12))
+              .foregroundStyle(Color.filCreme.opacity(0.75))
+              .multilineTextAlignment(.center)
+          }
+        }
+        .padding(.horizontal, 4)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .widget) {
+      LinearGradient(colors: [Color.filPrune, Color.filEncre], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+    .widgetURL(URL(string: "fil:///map"))
+  }
+}
+
+struct Line: Shape {
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+    p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+    return p
+  }
+}
+
+struct DistanceWidget: Widget {
+  let kind = "FilDistance"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+      DistanceView(entry: entry)
+    }
+    .configurationDisplayName("Notre distance")
+    .description("Les kilomètres qui vous séparent — jusqu'aux retrouvailles.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+  }
+}
+
+// MARK: - Widget « Compteur ensemble » (jours + heures:minutes:secondes en direct)
+
+struct TimerView: View {
+  @Environment(\.widgetFamily) var family
+  var entry: DayEntry
+  var body: some View {
+    let since = parseDay(Shared.str("together_since"))
+    let midnight = Calendar.current.startOfDay(for: entry.date)
+    Group {
+      if let since = since {
+        let days = max(0, daysBetween(since, entry.date))
+        if family == .accessoryRectangular {
+          VStack(alignment: .leading, spacing: 1) {
+            Text("Ensemble depuis")
+              .font(.system(size: 12, weight: .semibold))
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+              Text("\(days) j")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+              Text(midnight, style: .timer)
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .monospacedDigit()
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+          VStack(spacing: 4) {
+            Text("💞 Ensemble depuis")
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(Color.filCreme.opacity(0.9))
+              .lineLimit(1)
+            if family == .systemSmall {
+              Text("\(days)")
+                .font(.system(size: 38, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.filCreme)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+              Text(days == 1 ? "jour" : "jours")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.filCreme.opacity(0.8))
+              Text(midnight, style: .timer)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.filCreme)
+            } else {
+              HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(days)")
+                  .font(.system(size: 40, weight: .bold, design: .rounded))
+                Text(days == 1 ? "jour" : "jours")
+                  .font(.system(size: 15, weight: .medium))
+                  .opacity(0.85)
+                Text(midnight, style: .timer)
+                  .font(.system(size: 30, weight: .semibold, design: .rounded))
+                  .monospacedDigit()
+                  .multilineTextAlignment(.leading)
+              }
+              .foregroundStyle(Color.filCreme)
+              .minimumScaleFactor(0.6)
+              .lineLimit(1)
+              Text("et chaque seconde compte")
+                .font(.system(size: 12))
+                .foregroundStyle(Color.filCreme.opacity(0.75))
+            }
+          }
+          .padding(.horizontal, 6)
+        }
+      } else {
+        Text("Réglez votre date dans Fil")
+          .font(.system(size: 13))
+          .foregroundStyle(Color.filCreme.opacity(0.75))
+          .multilineTextAlignment(.center)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .widget) {
+      LinearGradient(colors: [Color.filCorail, Color.filPrune], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+  }
+}
+
+struct TimerWidget: Widget {
+  let kind = "FilTimer"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+      TimerView(entry: entry)
+    }
+    .configurationDisplayName("Compteur ensemble")
+    .description("Jours, heures, minutes et secondes depuis votre premier jour.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+  }
+}
+
+// MARK: - Widget « Tu me manques » (dernière attention reçue)
+
+struct MissView: View {
+  @Environment(\.widgetFamily) var family
+  var entry: DayEntry
+  var body: some View {
+    let message = Shared.str("nudge_message")
+    let from = Shared.str("nudge_from") ?? Shared.str("partner_name")
+    let at = Shared.str("nudge_at").flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
+    Group {
+      if family == .accessoryRectangular {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(from ?? "Ta moitié")
+            .font(.system(size: 12, weight: .semibold))
+            .lineLimit(1)
+          Text(message ?? "pense à toi 💛")
+            .font(.system(size: 15, weight: .bold))
+            .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        VStack(spacing: 8) {
+          HStack(spacing: 8) {
+            InitialBadge(name: from, size: family == .systemSmall ? 30 : 38)
+            if family != .systemSmall {
+              Text(from ?? "Ta moitié")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.filCreme.opacity(0.9))
+                .lineLimit(1)
+              Spacer(minLength: 0)
+            }
+          }
+          Text(message ?? "Ta moitié pense à toi 💛")
+            .font(.system(size: family == .systemSmall ? 15 : 17, weight: .semibold))
+            .foregroundStyle(Color.filCreme)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.filCreme.opacity(0.16)))
+          if let at = at, message != nil {
+            (Text("il y a ") + Text(at, style: .relative))
+              .font(.system(size: 11))
+              .foregroundStyle(Color.filCreme.opacity(0.7))
+              .lineLimit(1)
+          }
+        }
+        .padding(.horizontal, 2)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .widget) {
+      LinearGradient(colors: [Color.filCorail, Color.filPrune], startPoint: .top, endPoint: .bottom)
+    }
+  }
+}
+
+struct MissWidget: Widget {
+  let kind = "FilMiss"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+      MissView(entry: entry)
+    }
+    .configurationDisplayName("Tu me manques")
+    .description("La dernière attention envoyée par ta moitié, dès qu'elle arrive.")
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+  }
+}
+
+// MARK: - Widget « Dernière photo » (arrive en direct, touche pour photographier)
+
+struct LivePhotoView: View {
+  var entry: DayEntry
+  var body: some View {
+    let b64 = Shared.str("live_photo_b64") ?? Shared.str("photo_b64_0") ?? Shared.str("photo_b64")
+    let from = Shared.str("live_photo_from")
+    let caption = Shared.str("live_photo_caption")
+    let image: UIImage? = b64.flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0) }
+    ZStack(alignment: .bottomLeading) {
+      if image == nil {
+        VStack(spacing: 6) {
+          Text("📷").font(.system(size: 40))
+          Text("Touchez pour envoyer une photo à ta moitié")
+            .font(.system(size: 12))
+            .foregroundStyle(Color.filCreme.opacity(0.85))
+            .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else if from != nil || caption != nil {
+        VStack(alignment: .leading, spacing: 1) {
+          if let from = from {
+            Text(from)
+              .font(.system(size: 12, weight: .bold))
+              .foregroundStyle(Color.white)
+              .lineLimit(1)
+          }
+          if let caption = caption {
+            Text(caption)
+              .font(.system(size: 12))
+              .foregroundStyle(Color.white.opacity(0.92))
+              .lineLimit(2)
+          }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 22)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+          LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+        )
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .widget) {
+      if let image = image {
+        Image(uiImage: image).resizable().scaledToFill()
+      } else {
+        Color.filEncre
+      }
+    }
+    .widgetURL(URL(string: "fil:///album?camera=1"))
+  }
+}
+
+struct LivePhotoWidget: Widget {
+  let kind = "FilLivePhoto"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+      LivePhotoView(entry: entry)
+    }
+    .configurationDisplayName("Dernière photo")
+    .description("La photo que ta moitié vient d'envoyer. Touche le widget pour lui en envoyer une.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    .contentMarginsDisabled()
+  }
+}
+
 // MARK: - Bundle
 
 @main
@@ -437,5 +787,9 @@ struct FilWidgets: WidgetBundle {
     MoodWidget()
     PhotoWidget()
     DrawingWidget()
+    DistanceWidget()
+    TimerWidget()
+    MissWidget()
+    LivePhotoWidget()
   }
 }

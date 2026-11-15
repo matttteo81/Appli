@@ -2,18 +2,45 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { toast } from '../store/toast';
+
+/** Écran affiché en ce moment (tenu à jour par la navigation). */
+let currentScreen = '';
+export function setCurrentScreen(path: string) {
+  currentScreen = path;
+}
 
 /**
- * Comportement d'une notification reçue quand l'app est OUVERTE :
- * on l'affiche quand même (bannière + son).
+ * Notification reçue quand l'app est OUVERTE : pas de bannière système (elle
+ * ne sert que quand on n'est pas dans Fil). À la place, un petit message
+ * discret dans l'app — sauf si on est déjà sur la conversation, ou pour un
+ * « tu me manques » qui a son propre écran.
  */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    try {
+      const { title, body, data } = notification.request.content;
+      const type = String((data as any)?.type ?? '');
+      const who = title ?? 'Ta moitié';
+      if (type === 'nudge') {
+        // popup plein écran déjà affiché
+      } else if (type === 'message') {
+        if (!currentScreen.endsWith('messages')) toast(`${who} t’a envoyé un message`);
+      } else if (type === 'photo') {
+        toast(`${who} a ajouté une photo 💛`);
+      } else if (body) {
+        toast(`${who} ${body}`);
+      }
+    } catch {
+      // jamais bloquant
+    }
+    return {
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 /**

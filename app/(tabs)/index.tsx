@@ -30,6 +30,7 @@ import { MOODS } from '../../src/lib/moods';
 import { fetchWeather, Weather } from '../../src/lib/weather';
 import { supabase } from '../../src/lib/supabase';
 import { syncWidgets, syncMediaWidgets } from '../../src/lib/widgets';
+import { distanceKm } from '../../src/lib/geo';
 import { useCoupleTable } from '../../src/hooks/useCoupleTable';
 import type { Countdown } from '../../src/types/db';
 import { loadHomeBadges, HomeSection } from '../../src/lib/homeBadges';
@@ -82,10 +83,14 @@ export default function Home() {
       if (couple?.id) {
         loadHomeBadges(couple.id, partner?.id).then((b) => { if (active) setBadges(b); });
         // Rafraîchit les widgets média (dernière photo + dessin partagé).
-        syncMediaWidgets(couple.id, partner?.widget_photo_path);
+        syncMediaWidgets(
+          couple.id,
+          partner?.widget_photo_path,
+          profile?.id ? { id: profile.id, partnerName: partner?.display_name } : null,
+        );
       }
       return () => { active = false; };
-    }, [couple?.id, partner?.id, partner?.widget_photo_path]),
+    }, [couple?.id, partner?.id, partner?.widget_photo_path, profile?.id, partner?.display_name]),
   );
 
   // Série (streak) : marque l'activité du jour et récupère le compteur.
@@ -116,6 +121,12 @@ export default function Home() {
       partnerWeatherLabel: partnerWeather?.label ?? null,
       partnerMoodEmoji: partner?.mood_emoji ?? null,
       partnerMoodLabel: partner?.mood_label ?? null,
+      distanceKm:
+        profile?.city_lat != null && profile?.city_lng != null &&
+        partner?.city_lat != null && partner?.city_lng != null
+          ? distanceKm(profile.city_lat, profile.city_lng, partner.city_lat, partner.city_lng)
+          : null,
+      myName: profile?.display_name ?? null,
     });
   }, [
     couple?.together_since,
@@ -127,6 +138,11 @@ export default function Home() {
     partnerWeather,
     partner?.mood_emoji,
     partner?.mood_label,
+    profile?.city_lat,
+    profile?.city_lng,
+    partner?.city_lat,
+    partner?.city_lng,
+    profile?.display_name,
   ]);
 
   // Météo de chacun (rafraîchie au montage et toutes les 15 min).

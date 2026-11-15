@@ -26,6 +26,9 @@ export type WidgetData = {
   partnerWeatherLabel?: string | null;
   partnerMoodEmoji?: string | null;
   partnerMoodLabel?: string | null;
+  // Distance entre vous deux (km) + ton prénom (pastilles du widget).
+  distanceKm?: number | null;
+  myName?: string | null;
 };
 
 export function syncWidgets(data: WidgetData) {
@@ -49,6 +52,8 @@ export function syncWidgets(data: WidgetData) {
     s('partner_weather_label', data.partnerWeatherLabel);
     s('partner_mood_emoji', data.partnerMoodEmoji);
     s('partner_mood_label', data.partnerMoodLabel);
+    s('distance_km', typeof data.distanceKm === 'number' ? String(data.distanceKm) : '');
+    s('my_name', data.myName);
 
     ExtensionStorage.reloadWidget();
   } catch {
@@ -65,6 +70,8 @@ export async function syncMediaWidgets(
   coupleId?: string | null,
   /** Photo choisie par ta moitié pour TON widget (profiles.widget_photo_path). */
   pinnedPath?: string | null,
+  /** Toi + le prénom de ta moitié : légende de la dernière photo, dernier « tu me manques ». */
+  me?: { id: string; partnerName?: string | null } | null,
 ) {
   if (Platform.OS !== 'ios' || !coupleId) return;
   let storage: any;
@@ -110,11 +117,12 @@ export async function syncMediaWidgets(
   try {
     const { data: phs } = await supabase
       .from('photos')
-      .select('storage_path')
+      .select('storage_path, caption, author_id')
       .eq('couple_id', coupleId)
       .order('created_at', { ascending: false })
       .limit(6);
-    const paths = (phs ?? []).map((p: any) => p.storage_path).filter(Boolean);
+    const rows = (phs ?? []).filter((p: any) => p.storage_path);
+    const paths = rows.map((p: any) => p.storage_path);
     if (paths.length > 0) {
       const { data: signed } = await supabase.storage.from('photos').createSignedUrls(paths, 60 * 60);
       const ImageManipulator = require('expo-image-manipulator');
@@ -131,6 +139,16 @@ export async function syncMediaWidgets(
           if (out?.base64) {
             storage.set('photo_b64_' + count, out.base64);
             if (count === 0) storage.set('photo_b64', out.base64); // compat
+            // Widget « Dernière photo » : la plus récente, avec qui et légende.
+            // (À la réception d'une notification, c'est l'extension qui l'écrit.)
+            if (i === 0) {
+              storage.set('live_photo_b64', out.base64);
+              storage.set('live_photo_caption', rows[0]?.caption ?? '');
+              storage.set(
+                'live_photo_from',
+                me ? (rows[0]?.author_id === me.id ? 'Toi' : me.partnerName ?? '') : '',
+              );
+            }
             count++;
           }
         } catch {
@@ -141,6 +159,26 @@ export async function syncMediaWidgets(
     }
   } catch {
     // on garde les anciennes vignettes
+  }
+
+  // 1 bis) Dernière attention reçue (« tu me manques ») pour son widget.
+  try {
+    if (me?.id) {
+      const { data: last } = await supabase
+        .from('nudges')
+        .select('message, audio_url, created_at')
+        .eq('to_id', me.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      const n = last?.[0];
+      if (n) {
+        storage.set('nudge_message', n.message || (n.audio_url ? '🎙️ Message vocal' : 'Tu me manques'));
+        storage.set('nudge_from', me.partnerName ?? '');
+        storage.set('nudge_at', String(Math.floor(new Date(n.created_at).getTime() / 1000)));
+      }
+    }
+  } catch {
+    // on garde l'ancienne
   }
 
   // 2) Dessin libre → JSON compact de traits (dessinés par le widget)

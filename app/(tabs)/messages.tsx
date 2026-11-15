@@ -35,7 +35,7 @@ import { useTabBarSpace } from '../../src/theme/tabBar';
 import { supabase } from '../../src/lib/supabase';
 import type { Message, SavedGif } from '../../src/types/db';
 import { BUILTIN_GIFS, gifSource } from '../../src/lib/gifs';
-import { detectLang, readerLang, translateText } from '../../src/lib/translate';
+import { needsTranslation, readerLang, translateText } from '../../src/lib/translate';
 import { useFocusEffect } from 'expo-router';
 import { MessagesSkeleton } from '../../src/components/Skeleton';
 import { scheduleMissYouReminder } from '../../src/lib/missYouReminder';
@@ -160,7 +160,7 @@ export default function Messages() {
       hide.remove();
     };
   }, []);
-  const { rows, loading } = useCoupleTable<Message>('messages', 'created_at', false);
+  const { rows, loading } = useCoupleTable<Message>('messages', 'created_at', false, 4000);
   const { rows: savedGifs } = useCoupleTable<SavedGif>('saved_gifs', 'created_at', false);
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -429,7 +429,7 @@ export default function Messages() {
       setText(body);
       Alert.alert('Oups', "Ton message n'a pas pu être envoyé.");
     } else {
-      pushToPartner(partner?.id, `💬 ${profile.display_name}`, body);
+      pushToPartner(partner?.id, `💬 ${profile.display_name}`, body, 'message');
     }
   };
 
@@ -452,7 +452,7 @@ export default function Messages() {
       body: null,
       image_url: imageUrl,
     });
-    pushToPartner(partner?.id, `💬 ${profile.display_name}`, '🎞️ t’a envoyé un GIF');
+    pushToPartner(partner?.id, `💬 ${profile.display_name}`, '🎞️ t’a envoyé un GIF', 'message');
   };
 
   const sendBuiltin = async (id: string) => {
@@ -569,8 +569,12 @@ export default function Messages() {
           </Pressable>
         }
       />
+      {/* La marge qui laisse la place à la barre d'onglets est portée par ce
+          conteneur, PAS par le KeyboardAvoidingView : en mode « padding »,
+          iOS écrase son paddingBottom et le champ passait sous la barre. */}
+      <View style={{ flex: 1, paddingBottom: keyboardOpen ? 0 : tabSpace }}>
       <KeyboardAvoidingView
-        style={{ flex: 1, paddingBottom: keyboardOpen ? 0 : tabSpace }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >
@@ -664,7 +668,7 @@ export default function Messages() {
                     </View>
 
                     {/* Traduction (si le message n'est pas déjà dans ta langue) */}
-                    {item.body && detectLang(item.body) !== reader ? (
+                    {item.body && needsTranslation(item.body, reader) ? (
                       <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '100%' }}>
                         <Pressable onPress={() => toggleTranslate(item)} hitSlop={6}>
                           <Text style={styles.translateLink}>
@@ -750,6 +754,7 @@ export default function Messages() {
           </View>
         </View>
       </KeyboardAvoidingView>
+      </View>
 
       {/* Menu réactions / répondre (appui long) */}
       <Modal visible={!!actionMsg} transparent animationType="fade" onRequestClose={() => setActionMsg(null)}>

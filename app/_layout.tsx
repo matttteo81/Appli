@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppState, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import '../src/lib/webAlert';
+import { useCoupleLiveSync } from '../src/hooks/useCoupleLiveSync';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from 'expo-font';
 import {
@@ -38,7 +39,7 @@ import { Onboarding } from '../src/components/Onboarding';
 import { AnimatedSplash } from '../src/components/AnimatedSplash';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { supabase } from '../src/lib/supabase';
-import { registerForPushNotifications } from '../src/lib/notifications';
+import { registerForPushNotifications, setCurrentScreen } from '../src/lib/notifications';
 import { refreshMyLocation } from '../src/lib/autoLocation';
 
 // On garde le splash natif (fond crème) visible jusqu'à ce que les polices et
@@ -278,6 +279,7 @@ function LocationBridge() {
  * moitié. Mise à jour directe (sans toucher au store) pour éviter les re-rendus.
  */
 function PresenceBridge() {
+  useCoupleLiveSync();
   const myId = useAuth((s) => s.profile?.id);
   useEffect(() => {
     if (!myId) return;
@@ -304,16 +306,29 @@ function NotificationBridge() {
   const profile = useAuth((s) => s.profile);
   const updateProfile = useAuth((s) => s.updateProfile);
   const tokenSaved = useRef<string | null>(null);
+  const segments = useSegments();
+
+  // Sert à ne pas signaler un message quand on est déjà sur la conversation.
+  useEffect(() => {
+    setCurrentScreen(segments.join('/'));
+  }, [segments]);
 
   // 1) Enregistrement du jeton push dès qu'on a un profil.
   useEffect(() => {
     if (!profile) return;
     (async () => {
       const token = await registerForPushNotifications();
-      if (token && token !== tokenSaved.current && token !== profile.push_token) {
-        tokenSaved.current = token;
+      // Une tentative par (compte, jeton) : après une déconnexion le jeton est
+      // effacé du profil, il faut donc le réenregistrer à la reconnexion.
+      const key = `${profile.id}:${token}`;
+      if (token && key !== tokenSaved.current && token !== profile.push_token) {
+        tokenSaved.current = key;
         try {
           await updateProfile({ push_token: token });
+          // Ce téléphone n'appartient plus qu'à ce compte (voir send-push).
+          supabase.functions
+            .invoke('send-push', { body: { claim_token: token } })
+            .catch(() => {});
         } catch {
           // silencieux : réessaiera au prochain lancement
         }
@@ -336,13 +351,19 @@ function NotificationBridge() {
       }
     };
 
+    const open = (data: any) => {
+      openNudge(data);
+      // Toucher la notification ouvre le bon écran.
+      if (data?.type === 'message') router.push('/(tabs)/messages');
+      else if (data?.type === 'photo') router.push('/(tabs)/album');
+    };
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
-      openNudge(resp.notification.request.content.data);
+      open(resp.notification.request.content.data);
     });
 
     // Cas "app démarrée à froid" via une notification.
     Notifications.getLastNotificationResponseAsync().then((resp) => {
-      if (resp) openNudge(resp.notification.request.content.data);
+      if (resp) open(resp.notification.request.content.data);
     });
 
     return () => sub.remove();

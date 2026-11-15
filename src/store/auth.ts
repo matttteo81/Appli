@@ -158,6 +158,11 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   async signOut() {
+    // Ce téléphone ne doit plus recevoir les notifications de ce compte
+    // (sinon, après un changement de compte, on reçoit celles de l'ancien).
+    try {
+      if (get().profile?.push_token) await get().updateProfile({ push_token: null });
+    } catch {}
     await supabase.auth.signOut();
     set({ session: null, profile: null, couple: null, partner: null });
   },

@@ -29,7 +29,35 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { to_id, title, body, data } = await req.json();
+    const { to_id, title, body, data, claim_token } = await req.json();
+
+    // « Ce téléphone est à moi » : un jeton push n'appartient qu'à UN compte.
+    // Quand on change de compte sur un même téléphone, on retire le jeton des
+    // autres profils — sinon on reçoit les notifications de ses propres envois.
+    if (claim_token) {
+      const adminClaim = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      );
+      const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+      const { data: caller } = await adminClaim.auth.getUser(jwt);
+      const me = caller?.user?.id;
+      if (!me) {
+        return new Response(JSON.stringify({ error: 'non connecté' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      await adminClaim
+        .from('profiles')
+        .update({ push_token: null })
+        .eq('push_token', claim_token)
+        .neq('id', me);
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (!to_id) {
       return new Response(JSON.stringify({ error: 'to_id manquant' }), {
         status: 400,
@@ -65,12 +93,16 @@ Deno.serve(async (req) => {
         body: body ?? '',
         sound: 'default',
         priority: 'high',
+        // Réveille l'extension de notification iOS (widgets en direct).
+        mutableContent: true,
         data: data ?? {},
       }),
     });
 
     const pushJson = await pushRes.json();
-    return new Response(JSON.stringify({ ok: true, expo: pushJson }), {
+    const failed = pushJson?.data?.status === 'error' || !!pushJson?.errors;
+    if (failed) console.error('[send-push] Expo a refusé :', JSON.stringify(pushJson));
+    return new Response(JSON.stringify({ ok: !failed, expo: pushJson }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {

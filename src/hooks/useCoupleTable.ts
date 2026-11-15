@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../store/auth';
 
@@ -28,6 +29,12 @@ export function useCoupleTable<T extends { id: string }>(
   table: TableName,
   orderColumn = 'created_at',
   ascending = false,
+  /**
+   * Filet de sécurité : relit la table toutes les `pollMs` ms tant que l'app
+   * est au premier plan. Le temps réel reste la voie normale (instantanée) ;
+   * ceci rattrape un événement perdu (réseau instable, onglet en veille…).
+   */
+  pollMs = 15000,
 ) {
   // On dépend de l'IDENTIFIANT du couple (une chaîne), pas de l'objet couple :
   // ainsi l'abonnement temps réel ne se recrée pas à chaque fois que l'objet
@@ -67,14 +74,30 @@ export function useCoupleTable<T extends { id: string }>(
         },
         () => load(),
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Canal (re)connecté : on relit, au cas où des changements seraient
+        // passés pendant la coupure.
+        if (status === 'SUBSCRIBED') load();
+      });
+    // Retour au premier plan : on relit tout de suite.
+    const appSub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') load();
+    });
+    const timer =
+      pollMs > 0
+        ? setInterval(() => {
+            if (AppState.currentState === 'active') load();
+          }, pollMs)
+        : null;
     return () => {
+      appSub.remove();
+      if (timer) clearInterval(timer);
       supabase.removeChannel(channel);
     };
     // On ne dépend QUE de coupleId et table : l'abonnement reste stable tant
     // que le couple ne change pas réellement.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coupleId, table]);
+  }, [coupleId, table, pollMs]);
 
   return { rows, loading, reload: load };
 }
