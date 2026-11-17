@@ -40,6 +40,7 @@ import { AnimatedSplash } from '../src/components/AnimatedSplash';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { supabase } from '../src/lib/supabase';
 import { registerForPushNotifications, setCurrentScreen } from '../src/lib/notifications';
+import { syncMediaWidgets } from '../src/lib/widgets';
 import { refreshMyLocation } from '../src/lib/autoLocation';
 
 // On garde le splash natif (fond crème) visible jusqu'à ce que les polices et
@@ -307,6 +308,27 @@ function NotificationBridge() {
   const updateProfile = useAuth((s) => s.updateProfile);
   const tokenSaved = useRef<string | null>(null);
   const segments = useSegments();
+
+  // Widgets iOS : en plus de l'extension de notification, on les remet à jour
+  // à chaque retour dans l'app et à chaque notification reçue app ouverte.
+  const coupleId = useAuth((s) => s.couple?.id);
+  const partnerName = useAuth((s) => s.partner?.display_name);
+  const pinnedPath = useAuth((s) => s.partner?.widget_photo_path);
+  useEffect(() => {
+    if (!coupleId || !profile?.id) return;
+    const sync = () =>
+      syncMediaWidgets(coupleId, pinnedPath, { id: profile.id, partnerName }).catch(() => {});
+    const appSub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') sync();
+    });
+    const notifSub = Notifications.addNotificationReceivedListener(() => {
+      sync();
+    });
+    return () => {
+      appSub.remove();
+      notifSub.remove();
+    };
+  }, [coupleId, profile?.id, partnerName, pinnedPath]);
 
   // Sert à ne pas signaler un message quand on est déjà sur la conversation.
   useEffect(() => {

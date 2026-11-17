@@ -3,7 +3,13 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Screen, ThemedText } from '../src/components/ui';
-import { SharedCanvas } from '../src/components/SharedCanvas';
+import {
+  BRUSH_SIZES,
+  BrushBar,
+  CANVAS_BG,
+  ERASER_SIZE,
+  SharedCanvas,
+} from '../src/components/SharedCanvas';
 import { colors } from '../src/theme/colors';
 import { fonts, spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
@@ -23,6 +29,8 @@ export default function Dessin() {
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const [color, setColor] = useState<string>(colors.encre);
+  const [size, setSize] = useState<number>(BRUSH_SIZES[1]);
+  const [eraser, setEraser] = useState(false);
 
   const clearAll = () => {
     if (!couple) return;
@@ -65,7 +73,8 @@ export default function Dessin() {
           authorId={profile.id}
           board="free"
           editable
-          color={color}
+          color={eraser ? CANVAS_BG : color}
+          width={eraser ? ERASER_SIZE : size}
           style={{ marginHorizontal: spacing.md }}
         />
       ) : (
@@ -76,18 +85,18 @@ export default function Dessin() {
         Dessine avec ton doigt — ta moitié voit tes traits en direct.
       </ThemedText>
 
-      <View style={styles.palette}>
-        {PALETTE.map((c) => (
-          <Pressable
-            key={c}
-            onPress={() => {
-              setColor(c);
-              Haptics.selectionAsync();
-            }}
-            style={[styles.swatch, { backgroundColor: c }, color === c && styles.swatchActive]}
-          />
-        ))}
-      </View>
+      <BrushBar
+        palette={PALETTE}
+        color={color}
+        onColor={(c) => {
+          setColor(c);
+          Haptics.selectionAsync();
+        }}
+        size={size}
+        onSize={setSize}
+        eraser={eraser}
+        onEraser={setEraser}
+      />
     </Screen>
   );
 }

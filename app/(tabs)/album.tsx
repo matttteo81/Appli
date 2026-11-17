@@ -38,6 +38,17 @@ import { markSeen } from '../../src/lib/homeBadges';
 import { useBadgeRefresh } from '../../src/store/badges';
 import type { Photo } from '../../src/types/db';
 import { DAY_SLOTS, slotTag, todayKey } from '../../src/lib/dayphotos';
+import { toast } from '../../src/store/toast';
+
+/** Marque une photo envoyée pour le widget de ta moitié (colonne `challenge`). */
+export const WIDGET_TAG = 'widget';
+
+function photoDate(iso: string) {
+  const d = new Date(iso);
+  const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${day} à ${time}`;
+}
 import { fonts } from '../../src/theme/typography';
 
 const GAP = 4;
@@ -64,10 +75,12 @@ export default function Album() {
     router.setParams({ camera: '' });
     // Pas de nettoyage : vider le paramètre relance cet effet, ce qui
     // annulerait l'ouverture de l'appareil photo.
-    setTimeout(() => pick(undefined, undefined, true), 350);
+    setTimeout(() => pick(undefined, undefined, true, true), 350);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera]);
   const [uploading, setUploading] = useState(false);
+  // Photo destinée au widget de ta moitié (et non simple ajout à l'album).
+  const [pendingWidget, setPendingWidget] = useState(false);
   const [pending, setPending] = useState<{
     base64: string;
     ext: string;
@@ -136,7 +149,12 @@ export default function Album() {
     })();
   }, [rows, urls]);
 
-  const pick = async (slotKey?: string, slotLabel?: string, fromCamera = false) => {
+  const pick = async (
+    slotKey?: string,
+    slotLabel?: string,
+    fromCamera = false,
+    forWidget = false,
+  ) => {
     const perm = fromCamera
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -185,8 +203,56 @@ export default function Album() {
       lat: loc?.lat ?? null,
       lng: loc?.lng ?? null,
     });
-    setPendingChallenge(slotKey ? slotTag(slotKey) : null);
+    setPendingWidget(forWidget);
+    setPendingChallenge(forWidget ? WIDGET_TAG : slotKey ? slotTag(slotKey) : null);
     setCaption(slotLabel ?? '');
+  };
+
+  // Ajout simple à l'album : appareil photo ou photothèque.
+  const addToAlbum = () => {
+    Alert.alert('Ajouter à l’album', undefined, [
+      { text: 'Prendre une photo', onPress: () => pick(undefined, undefined, true) },
+      { text: 'Choisir dans mes photos', onPress: () => pick() },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
+  const removePhoto = (photo: Photo) => {
+    Alert.alert('Supprimer cette photo ?', 'Elle sera retirée de l’album pour vous deux.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: async () => {
+          setViewer(null);
+          const { error } = await supabase.from('photos').delete().eq('id', photo.id);
+          if (error) {
+            Alert.alert('Oups', 'Suppression impossible.');
+            return;
+          }
+          supabase.storage.from('photos').remove([photo.storage_path]).then(() => {}, () => {});
+          reload();
+        },
+      },
+    ]);
+  };
+
+  const shareToChat = async (photo: Photo) => {
+    if (!couple || !profile) return;
+    setViewer(null);
+    const { error } = await supabase.from('messages').insert({
+      couple_id: couple.id,
+      author_id: profile.id,
+      body: null,
+      // « photo:<chemin> » : la conversation affiche la photo de l'album.
+      image_url: `photo:${photo.storage_path}`,
+    });
+    if (error) {
+      Alert.alert('Oups', 'Partage impossible.');
+      return;
+    }
+    pushToPartner(partner?.id, `💬 ${profile.display_name}`, '📷 t’a partagé une photo', 'message');
+    toast('Partagée dans la conversation 💬');
   };
 
   const upload = async () => {
@@ -210,27 +276,38 @@ export default function Album() {
         lat: pending.lat,
         lng: pending.lng,
       });
-      // La photo part aussi vers le widget « Dernière photo » de ta moitié :
-      // son téléphone la télécharge à la réception de la notification.
-      let widgetUrl: string | undefined;
-      try {
-        const { data: signed } = await supabase.storage
-          .from('photos')
-          .createSignedUrl(path, 60 * 60 * 24);
-        widgetUrl = signed?.signedUrl ?? undefined;
-      } catch {}
       const legend = caption.trim();
-      pushToPartner(
-        partner?.id,
-        `📸 ${profile.display_name}`,
-        legend || 'a ajouté une photo à l’album 💛',
-        'photo',
-        {
-          widget_photo_url: widgetUrl,
-          widget: { live_photo_from: profile.display_name, live_photo_caption: legend },
-        },
-      );
-      // … et vers le tien.
+      if (pendingWidget) {
+        // Photo « pour son widget » : le téléphone de ta moitié la télécharge
+        // à la réception de la notification et l'affiche sur l'écran d'accueil.
+        let widgetUrl: string | undefined;
+        try {
+          const { data: signed } = await supabase.storage
+            .from('photos')
+            .createSignedUrl(path, 60 * 60 * 24);
+          widgetUrl = signed?.signedUrl ?? undefined;
+        } catch {}
+        pushToPartner(
+          partner?.id,
+          `📸 ${profile.display_name}`,
+          legend || 't’a envoyé une photo sur ton widget 💛',
+          'photo',
+          {
+            widget_photo_url: widgetUrl,
+            widget_photo_caption: legend,
+            widget_photo_from: profile.display_name,
+          },
+        );
+        toast(`Envoyée sur le widget de ${partner?.display_name ?? 'ta moitié'} 📸`);
+      } else {
+        pushToPartner(
+          partner?.id,
+          `📸 ${profile.display_name}`,
+          legend || 'a ajouté une photo à l’album 💛',
+          'photo',
+        );
+      }
+      // Met aussi à jour tes propres widgets.
       syncMediaWidgets(couple.id, partner?.widget_photo_path, {
         id: profile.id,
         partnerName: partner?.display_name,
@@ -317,20 +394,26 @@ export default function Album() {
               contentFit="cover"
               transition={200}
             />
+            <Text style={styles.thumbDate}>
+              {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
+                new Date(item.created_at),
+              )}
+            </Text>
+            {item.challenge === WIDGET_TAG ? <Text style={styles.thumbTag}>📲</Text> : null}
           </Pressable>
         )}
       />
 
       <View style={[styles.addBar, { bottom: tabSpace }]}>
         <Button
-          title="📷 Prendre"
-          onPress={() => pick(undefined, undefined, true)}
+          title="📸 Widget"
+          onPress={() => pick(undefined, undefined, true, true)}
           style={{ flex: 1 }}
         />
         <Button
-          title="🖼️ Choisir"
+          title="＋ Album"
           variant="secondary"
-          onPress={() => pick()}
+          onPress={addToAlbum}
           style={{ flex: 1 }}
         />
       </View>
@@ -340,7 +423,7 @@ export default function Album() {
         <Pressable style={styles.backdrop} onPress={() => setPending(null)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            Ajouter une légende
+            {pendingWidget ? `Pour le widget de ${partner?.display_name ?? 'ta moitié'}` : 'Ajouter une légende'}
           </ThemedText>
           {pending ? (
             <Image
@@ -355,7 +438,7 @@ export default function Album() {
             onChangeText={setCaption}
           />
           <Button
-            title="Ajouter à l'album"
+            title={pendingWidget ? 'Envoyer sur son widget' : "Ajouter à l'album"}
             onPress={upload}
             loading={uploading}
           />
@@ -375,6 +458,22 @@ export default function Album() {
               {viewer.caption ? (
                 <Text style={styles.viewerCaption}>{viewer.caption}</Text>
               ) : null}
+              <Text style={styles.viewerMeta}>
+                {photoDate(viewer.created_at)} ·{' '}
+                {viewer.author_id === profile?.id ? 'par toi' : `par ${partner?.display_name ?? 'ta moitié'}`}
+                {viewer.challenge === WIDGET_TAG ? ' · photo widget' : ''}
+              </Text>
+              <View style={styles.viewerActions}>
+                <Pressable style={styles.viewerBtn} onPress={() => shareToChat(viewer)}>
+                  <Text style={styles.viewerBtnTxt}>💬 Partager dans la conversation</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.viewerBtn, styles.viewerBtnDanger]}
+                  onPress={() => removePhoto(viewer)}
+                >
+                  <Text style={styles.viewerBtnTxt}>🗑️ Supprimer</Text>
+                </Pressable>
+              </View>
             </>
           ) : null}
         </Pressable>
@@ -482,6 +581,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     flexDirection: 'row',
     gap: spacing.sm,
+    // place pour le bouton « tu me manques » flottant à droite
+    paddingRight: 92,
   },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
@@ -499,7 +600,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  full: { width: '100%', height: '80%' },
+  full: { width: '100%', height: '68%' },
+  viewerMeta: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  viewerActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  viewerBtn: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  viewerBtnDanger: { backgroundColor: 'rgba(239,140,124,0.35)' },
+  viewerBtnTxt: { color: '#fff', fontSize: 14, fontFamily: fonts.bodyMedium },
+  thumbDate: {
+    position: 'absolute',
+    left: 4,
+    bottom: 4,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    overflow: 'hidden',
+    color: '#fff',
+    fontSize: 10,
+  },
+  thumbTag: { position: 'absolute', right: 4, top: 4, fontSize: 13 },
   viewerCaption: {
     color: '#fff',
     fontSize: 16,

@@ -60,26 +60,28 @@ export function PartnerMoodChip({
   return (
     <View style={styles.chip}>
       <Text style={styles.emoji}>{partner?.mood_emoji ?? '🌙'}</Text>
-      <ThemedText variant="body" center>
-        {partner?.mood_label ?? 'En attente…'}
-      </ThemedText>
-      <ThemedText variant="label" color={colors.texteGris}>
-        {(partner?.display_name ?? 'ELLE/LUI').toUpperCase()}
-      </ThemedText>
-      {partner && stale ? (
-        <Pressable
-          onPress={ask}
-          disabled={asked}
-          hitSlop={8}
-          style={[styles.ask, asked && { opacity: 0.6 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Demander son humeur à ${partner.display_name}`}
-        >
-          <Text style={styles.askText}>
-            {asked ? 'Demandé ✓' : missing ? 'Lui demander' : 'Et aujourd’hui ?'}
-          </Text>
-        </Pressable>
-      ) : null}
+      <View style={{ flex: 1 }}>
+        <ThemedText variant="bodyMedium" numberOfLines={1}>
+          {partner?.mood_label ?? 'En attente…'}
+        </ThemedText>
+        <View style={styles.line}>
+          <ThemedText variant="label" color={colors.texteGris} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {(partner?.display_name ?? 'ELLE/LUI').toUpperCase()}
+          </ThemedText>
+          {partner && stale ? (
+            <Pressable
+              onPress={ask}
+              disabled={asked}
+              hitSlop={10}
+              style={[styles.ask, asked && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Demander son humeur à ${partner.display_name}`}
+            >
+              <Text style={styles.askText}>{asked ? 'Demandé ✓' : missing ? 'Demander' : 'Et là ?'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -87,19 +89,21 @@ export function PartnerMoodChip({
 const styles = StyleSheet.create({
   chip: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 8,
     backgroundColor: colors.cremeDoux,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
-  emoji: { fontSize: 34 },
+  emoji: { fontSize: 26 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ask: {
-    marginTop: spacing.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: radius.md,
     backgroundColor: colors.ambre,
   },
-  askText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.encre },
+  askText: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.encre },
 });

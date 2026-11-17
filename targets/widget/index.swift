@@ -402,7 +402,7 @@ struct DrawingView: View {
             ctx.stroke(
               path,
               with: .color(colorFromHex(st.c)),
-              style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
+              style: StrokeStyle(lineWidth: max(1.5, st.w * 0.6), lineCap: .round, lineJoin: .round)
             )
           }
         }
@@ -410,7 +410,8 @@ struct DrawingView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .containerBackground(for: .widget) { Color.white }
+    // Même fond que la toile dans l'app (la gomme dessine avec cette couleur).
+    .containerBackground(for: .widget) { Color(red: 0.953, green: 0.925, blue: 0.882) }
   }
 }
 
@@ -708,16 +709,57 @@ struct MissWidget: Widget {
   }
 }
 
-// MARK: - Widget « Dernière photo » (arrive en direct, touche pour photographier)
+// MARK: - Widget « Photo du jour » (photos envoyées POUR le widget, en direct)
+
+struct LiveEntry: TimelineEntry {
+  let date: Date
+  let index: Int
+}
+
+func widgetDay(_ date: Date) -> String {
+  let f = DateFormatter()
+  f.calendar = Calendar(identifier: .gregorian)
+  f.locale = Locale(identifier: "en_US_POSIX")
+  f.timeZone = .current
+  f.dateFormat = "yyyy-MM-dd"
+  return f.string(from: date)
+}
+
+struct LiveProvider: TimelineProvider {
+  func placeholder(in context: Context) -> LiveEntry { LiveEntry(date: Date(), index: 0) }
+  func getSnapshot(in context: Context, completion: @escaping (LiveEntry) -> Void) {
+    completion(LiveEntry(date: Date(), index: max(0, Shared.int("wp_count") - 1)))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<LiveEntry>) -> Void) {
+    let count = Shared.int("wp_count")
+    let now = Date()
+    guard count > 1 else {
+      let next = Calendar.current.date(byAdding: .hour, value: 1, to: now) ?? now
+      completion(Timeline(entries: [LiveEntry(date: now, index: 0)], policy: .after(next)))
+      return
+    }
+    // On commence par la plus récente, puis elles défilent toutes les 20 s.
+    var entries: [LiveEntry] = []
+    for i in 0..<180 {
+      let index = ((count - 1 - i) % count + count) % count
+      entries.append(LiveEntry(date: now.addingTimeInterval(Double(i) * 20), index: index))
+    }
+    completion(Timeline(entries: entries, policy: .atEnd))
+  }
+}
 
 struct LivePhotoView: View {
-  var entry: DayEntry
+  var entry: LiveEntry
   var body: some View {
-    let b64 = Shared.str("live_photo_b64") ?? Shared.str("photo_b64_0") ?? Shared.str("photo_b64")
-    let from = Shared.str("live_photo_from")
-    let caption = Shared.str("live_photo_caption")
+    let count = Shared.int("wp_count")
+    let index = count > 0 ? min(entry.index, count - 1) : 0
+    let b64 = count > 0 ? Shared.str("wp_b64_\(index)") : nil
+    let caption = count > 0 ? Shared.str("wp_caption_\(index)") : nil
+    let from = Shared.str("wp_from")
+    let isToday = Shared.str("wp_day") == widgetDay(entry.date)
+    let total = max(Shared.int("wp_total"), count)
     let image: UIImage? = b64.flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0) }
-    ZStack(alignment: .bottomLeading) {
+    ZStack {
       if image == nil {
         VStack(spacing: 6) {
           Text("📷").font(.system(size: 40))
@@ -726,29 +768,43 @@ struct LivePhotoView: View {
             .foregroundStyle(Color.filCreme.opacity(0.85))
             .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-      } else if from != nil || caption != nil {
-        VStack(alignment: .leading, spacing: 1) {
-          if let from = from {
-            Text(from)
-              .font(.system(size: 12, weight: .bold))
-              .foregroundStyle(Color.white)
-              .lineLimit(1)
+        .padding(8)
+      } else {
+        // Nombre de photos reçues aujourd'hui, en haut à droite.
+        if isToday && total > 1 {
+          VStack {
+            HStack {
+              Spacer()
+              Text("\(total)")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.filEncre)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Color.filAmbre))
+            }
+            Spacer()
           }
-          if let caption = caption {
-            Text(caption)
-              .font(.system(size: 12))
-              .foregroundStyle(Color.white.opacity(0.92))
-              .lineLimit(2)
+          .padding(10)
+        }
+        if from != nil || caption != nil {
+          VStack {
+            Spacer()
+            HStack(spacing: 6) {
+              InitialBadge(name: from, size: 22)
+              Text(caption ?? from ?? "")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+              Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 20)
+            .padding(.bottom, 9)
+            .background(
+              LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+            )
           }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 22)
-        .padding(.bottom, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-          LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-        )
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -766,11 +822,11 @@ struct LivePhotoView: View {
 struct LivePhotoWidget: Widget {
   let kind = "FilLivePhoto"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+    StaticConfiguration(kind: kind, provider: LiveProvider()) { entry in
       LivePhotoView(entry: entry)
     }
-    .configurationDisplayName("Dernière photo")
-    .description("La photo que ta moitié vient d'envoyer. Touche le widget pour lui en envoyer une.")
+    .configurationDisplayName("Photo du jour")
+    .description("Les photos que ta moitié t'envoie pour ton widget. Touche-le pour lui en envoyer une.")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
   }

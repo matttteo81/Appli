@@ -31,6 +31,7 @@ import { fetchWeather, Weather } from '../../src/lib/weather';
 import { supabase } from '../../src/lib/supabase';
 import { syncWidgets, syncMediaWidgets } from '../../src/lib/widgets';
 import { distanceKm } from '../../src/lib/geo';
+import { HomeSections } from '../../src/components/HomeSections';
 import { useCoupleTable } from '../../src/hooks/useCoupleTable';
 import type { Countdown } from '../../src/types/db';
 import { loadHomeBadges, HomeSection } from '../../src/lib/homeBadges';
@@ -66,6 +67,9 @@ export default function Home() {
   const [picker, setPicker] = useState<null | 'together'>(null);
   const [tempDate, setTempDate] = useState<Date>(new Date());
   const [moodOpen, setMoodOpen] = useState(false);
+  // Mode « organiser l'accueil » (appui long sur un bloc).
+  const [editing, setEditing] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [bgUrl, setBgUrl] = useState<string | null>(null);
   const [togetherUrl, setTogetherUrl] = useState<string | null>(null);
   const [myWeather, setMyWeather] = useState<Weather | null>(null);
@@ -248,7 +252,10 @@ export default function Home() {
         </>
       ) : null}
 
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingBottom: 150 }}>
+      <ScrollView
+        scrollEnabled={!dragging}
+        contentContainerStyle={{ paddingTop: insets.top + spacing.sm, paddingBottom: 150 }}
+      >
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           {/* Présence en direct de la moitié */}
           {partner && presence ? (
@@ -262,48 +269,6 @@ export default function Home() {
 
           {/* Carte festive le jour d'un mensiversaire / anniversaire */}
           {milestone ? <MilestoneCard milestone={milestone} /> : null}
-
-          {/* Comptes à rebours (retrouvailles) — tout en haut */}
-          <CountdownsCard />
-
-          {/* Vos deux ciels : heure, météo et série, en bulle sous le compte à rebours */}
-          <TwinSky
-            streak={streak}
-            me={{
-              name: profile?.display_name ?? 'Moi',
-              city: profile?.city_name ?? null,
-              timezone: profile?.timezone ?? null,
-              weather: myWeather,
-            }}
-            partner={{
-              name: partner?.display_name ?? 'Ta moitié',
-              city: partner?.city_name ?? null,
-              timezone: partner?.timezone ?? null,
-              weather: partnerWeather,
-            }}
-          />
-
-          {/* Humeurs */}
-          <Card>
-            <ThemedText variant="label" color={colors.texteGris}>
-              VOS HUMEURS
-            </ThemedText>
-            <View style={styles.moodRow}>
-              <Pressable style={styles.moodChip} onPress={() => setMoodOpen(true)}>
-                <Text style={styles.moodEmoji}>{profile?.mood_emoji ?? '＋'}</Text>
-                <ThemedText variant="body" center>
-                  {profile?.mood_label ?? 'Ton humeur'}
-                </ThemedText>
-                <ThemedText variant="label" color={colors.corail}>
-                  TOI
-                </ThemedText>
-              </Pressable>
-              <PartnerMoodChip me={profile} partner={partner} />
-            </View>
-          </Card>
-
-          {/* Question du jour */}
-          <QuestionCard />
 
           {/* Invitation */}
           {!partner && couple && (
@@ -324,89 +289,184 @@ export default function Home() {
             </Card>
           )}
 
-          {/* Ensemble depuis */}
-          <View style={styles.togetherCard}>
-            {togetherUrl ? (
-              <>
-                <Image source={{ uri: togetherUrl }} style={styles.togetherBg} contentFit="cover" transition={250} />
-                <LinearGradient
-                  colors={['rgba(27,27,58,0.15)', 'rgba(27,27,58,0.75)']}
-                  style={StyleSheet.absoluteFill}
-                />
-              </>
-            ) : null}
-            <View style={styles.togetherContent}>
-              <ThemedText variant="label" color={togetherUrl ? colors.cremeDoux : colors.texteGris}>
-                ENSEMBLE DEPUIS
-              </ThemedText>
-              {couple?.together_since && together ? (
-                <>
-                  <View style={styles.countRow}>
-                    <CountUnit value={together.years} label="ans" light={!!togetherUrl} />
-                    <CountUnit value={together.months} label="mois" light={!!togetherUrl} />
-                    <CountUnit value={together.days} label="jours" light={!!togetherUrl} />
-                  </View>
-                  <ThemedText
-                    variant="body"
-                    color={togetherUrl ? colors.cremeDoux : colors.texteGris}
-                    style={{ marginTop: 6 }}
-                  >
-                    depuis le {formatDateFr(new Date(couple.together_since))}
-                  </ThemedText>
-                </>
-              ) : (
-                <ThemedText
-                  variant="body"
-                  color={togetherUrl ? colors.cremeDoux : colors.texteGris}
-                  style={{ marginTop: 6 }}
-                >
-                  Réglez la date de votre mise en couple 💞
-                </ThemedText>
-              )}
-              <Pressable onPress={openTogether} style={{ marginTop: spacing.sm }}>
-                <ThemedText variant="bodyMedium" color={colors.corail}>
-                  {couple?.together_since ? 'Modifier la date' : 'Choisir la date'}
-                </ThemedText>
-              </Pressable>
-            </View>
-          </View>
+          {/* Blocs réorganisables : appui long, puis on fait glisser la poignée ↕ */}
+          <HomeSections
+            editing={editing}
+            onEditing={setEditing}
+            onDragging={setDragging}
+            sections={[
+              {
+                key: 'countdowns',
+                node: (
+                  <>
+                    {/* Comptes à rebours (retrouvailles) — tout en haut */}
+                    <CountdownsCard />
 
-          {/* Nos espaces à deux, en grille compacte */}
-          <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.xs }}>
-            À DEUX
-          </ThemedText>
-          <View style={styles.tileGrid}>
-            {NAV_TILES.map((t) => {
-              const count = badges[t.route.slice(1) as HomeSection] ?? 0;
-              return (
-              <Pressable
-                key={t.route}
-                onPress={() => router.push(t.route as never)}
-                style={[styles.tile, { backgroundColor: t.color }]}
-              >
-                {count > 0 ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text>
+                  </>
+                ),
+              },
+              {
+                key: 'sky',
+                node: (
+                  <>
+                    {/* Vos deux ciels : heure, météo et série, en bulle sous le compte à rebours */}
+                    <TwinSky
+                      streak={streak}
+                      me={{
+                        name: profile?.display_name ?? 'Moi',
+                        city: profile?.city_name ?? null,
+                        timezone: profile?.timezone ?? null,
+                        weather: myWeather,
+                      }}
+                      partner={{
+                        name: partner?.display_name ?? 'Ta moitié',
+                        city: partner?.city_name ?? null,
+                        timezone: partner?.timezone ?? null,
+                        weather: partnerWeather,
+                      }}
+                    />
+
+                  </>
+                ),
+              },
+              {
+                key: 'moods',
+                node: (
+                  <>
+                    {/* Humeurs */}
+                    <Card>
+                      <ThemedText variant="label" color={colors.texteGris}>
+                        VOS HUMEURS
+                      </ThemedText>
+                      <View style={styles.moodRow}>
+                        <Pressable style={styles.moodChip} onPress={() => setMoodOpen(true)}>
+                          <Text style={styles.moodEmoji}>{profile?.mood_emoji ?? '＋'}</Text>
+                          <View style={{ flex: 1 }}>
+                            <ThemedText variant="bodyMedium" numberOfLines={1}>
+                              {profile?.mood_label ?? 'Ton humeur'}
+                            </ThemedText>
+                            <ThemedText variant="label" color={colors.corail}>
+                              TOI
+                            </ThemedText>
+                          </View>
+                        </Pressable>
+                        <PartnerMoodChip me={profile} partner={partner} />
+                      </View>
+                    </Card>
+
+                  </>
+                ),
+              },
+              {
+                key: 'question',
+                node: (
+                  <>
+                    {/* Question du jour */}
+                    <QuestionCard />
+
+                  </>
+                ),
+              },
+              {
+                key: 'together',
+                node: (
+                  <>
+                    {/* Ensemble depuis */}
+                    <View style={styles.togetherCard}>
+                      {togetherUrl ? (
+                        <>
+                          <Image source={{ uri: togetherUrl }} style={styles.togetherBg} contentFit="cover" transition={250} />
+                          <LinearGradient
+                            colors={['rgba(27,27,58,0.15)', 'rgba(27,27,58,0.75)']}
+                            style={StyleSheet.absoluteFill}
+                          />
+                        </>
+                      ) : null}
+                      <View style={styles.togetherContent}>
+                        <ThemedText variant="label" color={togetherUrl ? colors.cremeDoux : colors.texteGris}>
+                          ENSEMBLE DEPUIS
+                        </ThemedText>
+                        {couple?.together_since && together ? (
+                          <>
+                            <View style={styles.countRow}>
+                              <CountUnit value={together.years} label="ans" light={!!togetherUrl} />
+                              <CountUnit value={together.months} label="mois" light={!!togetherUrl} />
+                              <CountUnit value={together.days} label="jours" light={!!togetherUrl} />
+                            </View>
+                            <ThemedText
+                              variant="body"
+                              color={togetherUrl ? colors.cremeDoux : colors.texteGris}
+                              style={{ marginTop: 6 }}
+                            >
+                              depuis le {formatDateFr(new Date(couple.together_since))}
+                            </ThemedText>
+                          </>
+                        ) : (
+                          <ThemedText
+                            variant="body"
+                            color={togetherUrl ? colors.cremeDoux : colors.texteGris}
+                            style={{ marginTop: 6 }}
+                          >
+                            Réglez la date de votre mise en couple 💞
+                          </ThemedText>
+                        )}
+                        <Pressable onPress={openTogether} style={{ marginTop: spacing.sm }}>
+                          <ThemedText variant="bodyMedium" color={colors.corail}>
+                            {couple?.together_since ? 'Modifier la date' : 'Choisir la date'}
+                          </ThemedText>
+                        </Pressable>
+                      </View>
+                    </View>
+
+                  </>
+                ),
+              },
+              {
+                key: 'tiles',
+                node: (
+                  <View style={{ gap: spacing.md }}>
+                    {/* Nos espaces à deux, en grille compacte */}
+                    <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.xs }}>
+                      À DEUX
+                    </ThemedText>
+                    <View style={styles.tileGrid}>
+                      {NAV_TILES.map((t) => {
+                        const count = badges[t.route.slice(1) as HomeSection] ?? 0;
+                        return (
+                        <Pressable
+                          key={t.route}
+                          onPress={() => router.push(t.route as never)}
+                          style={[styles.tile, { backgroundColor: t.color }]}
+                        >
+                          {count > 0 ? (
+                            <View style={styles.badge}>
+                              <Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text>
+                            </View>
+                          ) : null}
+                          <Text style={styles.tileEmoji}>{t.emoji}</Text>
+                          <View>
+                            <ThemedText variant="bodyMedium" color={t.dark ? colors.encre : colors.creme}>
+                              {t.label}
+                            </ThemedText>
+                            <ThemedText
+                              variant="body"
+                              color={t.dark ? colors.encre : colors.creme}
+                              style={{ opacity: 0.8, fontSize: 13, lineHeight: 17, marginTop: 1 }}
+                              numberOfLines={2}
+                            >
+                              {t.sub}
+                            </ThemedText>
+                          </View>
+                        </Pressable>
+                        );
+                      })}
+                    </View>
+
                   </View>
-                ) : null}
-                <Text style={styles.tileEmoji}>{t.emoji}</Text>
-                <View>
-                  <ThemedText variant="bodyMedium" color={t.dark ? colors.encre : colors.creme}>
-                    {t.label}
-                  </ThemedText>
-                  <ThemedText
-                    variant="body"
-                    color={t.dark ? colors.encre : colors.creme}
-                    style={{ opacity: 0.8, fontSize: 13, lineHeight: 17, marginTop: 1 }}
-                    numberOfLines={2}
-                  >
-                    {t.sub}
-                  </ThemedText>
-                </View>
-              </Pressable>
-              );
-            })}
-          </View>
+                ),
+              },
+            ]}
+          />
 
           {/* Paramètres (page dédiée) */}
           <Pressable onPress={() => router.push('/parametres')}>
@@ -424,6 +484,16 @@ export default function Home() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {/* Mode « organiser » : bandeau avec le bouton pour terminer */}
+      {editing ? (
+        <View style={[styles.editBar, { top: insets.top + 6 }]}>
+          <Text style={styles.editHint}>Fais glisser ↕ pour déplacer</Text>
+          <Pressable onPress={() => setEditing(false)} style={styles.editDone} hitSlop={8}>
+            <Text style={styles.editDoneTxt}>Terminé</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {/* Sélecteur d'humeur */}
       <Modal visible={moodOpen} transparent animationType="slide" onRequestClose={() => setMoodOpen(false)}>
@@ -575,16 +645,39 @@ const styles = StyleSheet.create({
   },
   togetherBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   togetherContent: { padding: spacing.lg },
-  moodRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
+  moodRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 6 },
   moodChip: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 8,
     backgroundColor: colors.cremeDoux,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
-  moodEmoji: { fontSize: 34 },
+  moodEmoji: { fontSize: 26 },
+  editBar: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.encre,
+    borderRadius: 22,
+    paddingLeft: 16,
+    paddingRight: 6,
+    paddingVertical: 6,
+  },
+  editHint: { color: colors.creme, fontFamily: fonts.bodyMedium, fontSize: 14 },
+  editDone: {
+    backgroundColor: colors.ambre,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  editDoneTxt: { color: colors.encre, fontFamily: fonts.bodySemiBold, fontSize: 14 },
   moodGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

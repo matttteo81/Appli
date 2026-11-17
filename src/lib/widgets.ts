@@ -10,6 +10,14 @@ import { Platform } from 'react-native';
  * présent dans le build, c'est un simple no-op — aucun risque de plantage.
  */
 const APP_GROUP = 'group.com.matteo81.fil.widgets';
+/** Nombre maximum de photos « widget » gardées pour le défilement du jour. */
+const WIDGET_PHOTOS_MAX = 6;
+
+/** Jour local au format AAAA-MM-JJ (le même que côté widget). */
+function localDay(d: Date) {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 export type WidgetData = {
   // Compte à rebours (prochain à venir) + jours ensemble + série.
@@ -119,6 +127,8 @@ export async function syncMediaWidgets(
       .from('photos')
       .select('storage_path, caption, author_id')
       .eq('couple_id', coupleId)
+      // Les photos « pour le widget » ont leur propre widget (voir 1 ter).
+      .or('challenge.is.null,challenge.neq.widget')
       .order('created_at', { ascending: false })
       .limit(6);
     const rows = (phs ?? []).filter((p: any) => p.storage_path);
@@ -139,16 +149,6 @@ export async function syncMediaWidgets(
           if (out?.base64) {
             storage.set('photo_b64_' + count, out.base64);
             if (count === 0) storage.set('photo_b64', out.base64); // compat
-            // Widget « Dernière photo » : la plus récente, avec qui et légende.
-            // (À la réception d'une notification, c'est l'extension qui l'écrit.)
-            if (i === 0) {
-              storage.set('live_photo_b64', out.base64);
-              storage.set('live_photo_caption', rows[0]?.caption ?? '');
-              storage.set(
-                'live_photo_from',
-                me ? (rows[0]?.author_id === me.id ? 'Toi' : me.partnerName ?? '') : '',
-              );
-            }
             count++;
           }
         } catch {
@@ -179,6 +179,61 @@ export async function syncMediaWidgets(
     }
   } catch {
     // on garde l'ancienne
+  }
+
+  // 1 ter) Widget « Photo du jour » : les photos que ta moitié t'a envoyées
+  //        POUR ton widget aujourd'hui (elles défilent, avec leur nombre).
+  //        Aucune aujourd'hui → on garde la dernière reçue.
+  try {
+    if (me?.id) {
+      const { data: wps } = await supabase
+        .from('photos')
+        .select('storage_path, caption, created_at')
+        .eq('couple_id', coupleId)
+        .eq('challenge', 'widget')
+        .neq('author_id', me.id)
+        .order('created_at', { ascending: false })
+        .limit(WIDGET_PHOTOS_MAX);
+      const all = (wps ?? []).filter((p: any) => p.storage_path);
+      const today = localDay(new Date());
+      const todays = all.filter((p: any) => localDay(new Date(p.created_at)) === today);
+      // Du plus ancien au plus récent (le widget commence par la plus récente).
+      const shown = (todays.length > 0 ? todays : all.slice(0, 1)).reverse();
+      const signature = shown.map((p: any) => p.storage_path).join('|');
+      if (shown.length === 0) {
+        storage.set('wp_count', 0);
+        storage.set('wp_paths', '');
+      } else if (storage.get?.('wp_paths') !== signature) {
+        const { data: signed } = await supabase.storage
+          .from('photos')
+          .createSignedUrls(shown.map((p: any) => p.storage_path), 60 * 60);
+        const ImageManipulator = require('expo-image-manipulator');
+        let n = 0;
+        for (let i = 0; i < shown.length; i++) {
+          const url = signed?.[i]?.signedUrl;
+          if (!url) continue;
+          try {
+            const out = await ImageManipulator.manipulateAsync(
+              url,
+              [{ resize: { width: 600 } }],
+              { compress: 0.55, base64: true, format: ImageManipulator.SaveFormat.JPEG },
+            );
+            if (out?.base64) {
+              storage.set('wp_b64_' + n, out.base64);
+              storage.set('wp_caption_' + n, shown[i].caption ?? '');
+              n++;
+            }
+          } catch {}
+        }
+        storage.set('wp_count', n);
+        storage.set('wp_total', todays.length > 0 ? n : 0);
+        storage.set('wp_day', localDay(new Date(shown[shown.length - 1].created_at)));
+        storage.set('wp_from', me.partnerName ?? '');
+        storage.set('wp_paths', signature);
+      }
+    }
+  } catch {
+    // on garde les anciennes
   }
 
   // 2) Dessin libre → JSON compact de traits (dessinés par le widget)

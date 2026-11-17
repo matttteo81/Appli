@@ -48,6 +48,10 @@ import { VoiceRecorder } from '../../src/components/VoiceRecorder';
 import { usePartnerPresence } from '../../src/hooks/usePartnerPresence';
 import { TypingBubble } from '../../src/components/TypingBubble';
 
+/** Image vide affichée le temps de signer l'URL d'une photo de l'album. */
+const BLANK_IMAGE =
+  'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
 const MSG_REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
 
 type MsgAnim = 'send' | 'receive' | 'none';
@@ -438,8 +442,36 @@ export default function Messages() {
     await supabase.rpc('react_to_message', { p_message: message.id, p_emoji: emoji });
   };
 
+  // Photos de l'album partagées dans la conversation : URLs signées à la demande.
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const paths = rows
+      .map((m) => (m.image_url?.startsWith('photo:') ? m.image_url.slice(6) : null))
+      .filter((p): p is string => !!p && !photoUrls[p]);
+    if (paths.length === 0) return;
+    let active = true;
+    supabase.storage
+      .from('photos')
+      .createSignedUrls([...new Set(paths)], 60 * 60)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setPhotoUrls((prev) => {
+          const next = { ...prev };
+          data.forEach((d) => {
+            if (d.signedUrl && d.path) next[d.path] = d.signedUrl;
+          });
+          return next;
+        });
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
+
   const previewOf = (m: Message | undefined) => {
     if (!m) return 'Message supprimé';
+    if (m.image_url?.startsWith('photo:')) return '📷 Photo';
     if (m.image_url) return '🎞️ GIF';
     return m.body ?? '';
   };
@@ -609,7 +641,13 @@ export default function Messages() {
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => {
               const mine = item.author_id === profile?.id;
-              const src = item.image_url ? gifSource(item.image_url) : null;
+              // « photo:<chemin> » = photo de l'album partagée (bucket privé → URL signée).
+              const albumPath = item.image_url?.startsWith('photo:') ? item.image_url.slice(6) : null;
+              const src = albumPath
+                ? { uri: photoUrls[albumPath] ?? BLANK_IMAGE }
+                : item.image_url
+                  ? gifSource(item.image_url)
+                  : null;
               const reactionEmojis = Object.values(item.reactions ?? {});
               const repliedTo = item.reply_to ? msgById[item.reply_to] : undefined;
               return (

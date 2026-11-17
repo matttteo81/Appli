@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Input, ThemedText } from '../ui';
-import { SharedCanvas } from '../SharedCanvas';
+import { BRUSH_SIZES, BrushBar, CANVAS_BG, ERASER_SIZE, SharedCanvas } from '../SharedCanvas';
 import { colors } from '../../theme/colors';
 import { fonts, radius, spacing } from '../../theme/typography';
 import { useAuth } from '../../store/auth';
@@ -32,6 +32,8 @@ export function DrawGuessGame() {
 
   const [round, setRound] = useState<Pictionary | null>(null);
   const [color, setColor] = useState<string>(colors.encre);
+  const [size, setSize] = useState<number>(BRUSH_SIZES[1]);
+  const [eraser, setEraser] = useState(false);
   const [guess, setGuess] = useState('');
   const [wrong, setWrong] = useState(false);
 
@@ -159,21 +161,22 @@ export function DrawGuessGame() {
         authorId={profile.id}
         board="game"
         editable={!!isDrawer}
-        color={color}
+        color={eraser ? CANVAS_BG : color}
+        width={eraser ? ERASER_SIZE : size}
         style={{ minHeight: 260 }}
       />
 
       {isDrawer ? (
         <>
-          <View style={styles.palette}>
-            {PALETTE.map((c) => (
-              <Pressable
-                key={c}
-                onPress={() => setColor(c)}
-                style={[styles.swatch, { backgroundColor: c }, color === c && styles.swatchOn]}
-              />
-            ))}
-          </View>
+          <BrushBar
+            palette={PALETTE}
+            color={color}
+            onColor={setColor}
+            size={size}
+            onSize={setSize}
+            eraser={eraser}
+            onEraser={setEraser}
+          />
           <Pressable onPress={newWord} style={styles.ghost}>
             <Text style={styles.ghostTxt}>↻ Autre mot</Text>
           </Pressable>
