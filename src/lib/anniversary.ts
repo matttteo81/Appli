@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { t } from '../i18n';
 
 /**
  * Anniversaires de couple : « mensiversaires » (chaque mois, le jour de mise en
@@ -34,9 +35,9 @@ export function getTodayMilestone(sinceStr?: string | null): Milestone | null {
 
   if (months % 12 === 0) {
     const years = months / 12;
-    return { kind: 'year', count: years, label: `${years} an${years > 1 ? 's' : ''} ensemble` };
+    return { kind: 'year', count: years, label: t('anniversary.yearsTogether', { count: years }) };
   }
-  return { kind: 'month', count: months, label: `${months} mois ensemble` };
+  return { kind: 'month', count: months, label: t('anniversary.monthsTogether', { count: months }) };
 }
 
 /** Date du PROCHAIN mensiversaire (à 9 h), pour programmer la notification. */
@@ -75,15 +76,16 @@ export async function scheduleAnniversaryNotification(
     if (months <= 0) return;
     const isYear = months % 12 === 0;
     const label = isYear
-      ? `${months / 12} an${months / 12 > 1 ? 's' : ''}`
-      : `${months} mois`;
-    const withWhom = partnerName ? ` avec ${partnerName}` : '';
+      ? t('anniversary.years', { count: months / 12 })
+      : t('anniversary.months', { count: months });
 
     await Notifications.scheduleNotificationAsync({
       identifier: NOTIF_ID,
       content: {
-        title: isYear ? '🎉 Joyeux anniversaire !' : '💞 Joyeux mensiversaire !',
-        body: `Aujourd'hui, ça fait ${label} ensemble${withWhom} 💛`,
+        title: isYear ? t('anniversary.notifTitleYear') : t('anniversary.notifTitleMonth'),
+        body: partnerName
+          ? t('anniversary.notifBodyWith', { label, name: partnerName })
+          : t('anniversary.notifBody', { label }),
         data: { type: 'anniversary' },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },

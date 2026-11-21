@@ -11,6 +11,7 @@ import Svg, {
 } from 'react-native-svg';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
+import { useT } from '../i18n';
 
 type Place = { lat: number; lng: number; name: string | null };
 
@@ -50,6 +51,7 @@ function bezier(t: number, p0: number, p1: number, p2: number) {
 
 /** Globe stylisé : océan, graticule, les deux villes, l'arc et l'avion. */
 export function Globe({ me, partner, size }: Props) {
+  const tr = useT();
   const R = size * 0.42;
   const cx = size / 2;
   const cy = size / 2;
@@ -230,12 +232,12 @@ export function Globe({ me, partner, size }: Props) {
       {/* étiquettes des villes */}
       {pMe?.visible && me ? (
         <Text style={[styles.label, { left: pMe.x - 40, top: pMe.y + 12, color: colors.ambre }]} numberOfLines={1}>
-          {me.name ?? 'Moi'}
+          {me.name ?? tr('globe.me')}
         </Text>
       ) : null}
       {pPa?.visible && partner ? (
         <Text style={[styles.label, { left: pPa.x - 40, top: pPa.y + 12, color: colors.corail }]} numberOfLines={1}>
-          {partner.name ?? 'Ma moitié'}
+          {partner.name ?? tr('globe.myPartner')}
         </Text>
       ) : null}
     </View>

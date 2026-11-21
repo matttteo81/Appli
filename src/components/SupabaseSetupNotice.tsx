@@ -4,38 +4,30 @@ import { Screen, ThemedText, Card } from './ui';
 import { colors } from '../theme/colors';
 import { fonts, spacing } from '../theme/typography';
 import { Text } from 'react-native';
+import { useT } from '../i18n';
 
 /**
  * S'affiche tant que le fichier .env n'est pas rempli.
  * Guide l'utilisateur pour brancher Supabase.
  */
 export function SupabaseSetupNotice() {
+  const t = useT();
   return (
     <Screen background={colors.encre}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
         <ThemedText variant="display" color={colors.ambre}>
-          Presque prêt 🌙
+          {t('setup.title')}
         </ThemedText>
         <ThemedText variant="body" color={colors.creme}>
-          Il reste à connecter l'appli à ta base de données Supabase. C'est
-          rapide :
+          {t('setup.intro')}
         </ThemedText>
 
         <Card color={colors.encreDoux}>
-          <Step n={1} text="Va sur supabase.com et crée un projet (gratuit)." />
-          <Step
-            n={2}
-            text="Dans le SQL Editor, colle le contenu de supabase/schema.sql et clique sur Run."
-          />
-          <Step
-            n={3}
-            text="Ouvre Project Settings > API et copie l'URL du projet et la clé « anon public »."
-          />
-          <Step
-            n={4}
-            text="À la racine du projet, crée un fichier .env (copie .env.example) et colle tes deux valeurs."
-          />
-          <Step n={5} text="Relance l'app (appuie sur r dans le terminal Expo)." />
+          <Step n={1} text={t('setup.step1')} />
+          <Step n={2} text={t('setup.step2')} />
+          <Step n={3} text={t('setup.step3')} />
+          <Step n={4} text={t('setup.step4')} />
+          <Step n={5} text={t('setup.step5')} />
         </Card>
 
         <Card color={colors.encreDoux}>

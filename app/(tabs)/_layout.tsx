@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Tabs, usePathname } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { colors } from '../../src/theme/colors';
 import { fonts } from '../../src/theme/typography';
-import { TAB_BAR_HEIGHT, TAB_BAR_MARGIN, useTabBarBottom, useTabBarSpace } from '../../src/theme/tabBar';
-import { MissYouButton } from '../../src/components/MissYouButton';
+import { TAB_BAR_HEIGHT, TAB_BAR_MARGIN, useTabBarBottom } from '../../src/theme/tabBar';
 import { useAuth } from '../../src/store/auth';
 import { supabase } from '../../src/lib/supabase';
 import { loadTabBadges } from '../../src/lib/homeBadges';
 import { useBadgeRefresh } from '../../src/store/badges';
+import { useT } from '../../src/i18n';
 
 /** Pastilles de non-lus des onglets (Messages, Album). */
 function useTabBadges() {
@@ -77,11 +77,9 @@ function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
 }
 
 export default function TabsLayout() {
+  const t = useT();
   const badges = useTabBadges();
-  const pathname = usePathname();
-  const onMessages = pathname === '/messages';
   const barBottom = useTabBarBottom();
-  const barSpace = useTabBarSpace();
 
   return (
     <View style={{ flex: 1 }}>
@@ -136,7 +134,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Accueil',
+            title: t('tabs.home'),
             tabBarIcon: ({ focused }) => (
               <TabIcon emoji="🏠" focused={focused} />
             ),
@@ -145,7 +143,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="messages"
           options={{
-            title: 'Messages',
+            title: t('tabs.messages'),
             tabBarBadge: badges.messages > 0 ? (badges.messages > 9 ? '9+' : badges.messages) : undefined,
             tabBarBadgeStyle: { backgroundColor: '#E5484D', fontSize: 11 },
             tabBarIcon: ({ focused }) => (
@@ -156,7 +154,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="activites"
           options={{
-            title: 'Activités',
+            title: t('tabs.activities'),
             tabBarIcon: ({ focused }) => (
               <TabIcon emoji="🎮" focused={focused} />
             ),
@@ -169,7 +167,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="album"
           options={{
-            title: 'Album',
+            title: t('tabs.album'),
             tabBarBadge: badges.album > 0 ? (badges.album > 9 ? '9+' : badges.album) : undefined,
             tabBarBadgeStyle: { backgroundColor: '#E5484D', fontSize: 11 },
             tabBarIcon: ({ focused }) => (
@@ -180,7 +178,7 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="map"
           options={{
-            title: 'Carte',
+            title: t('tabs.map'),
             tabBarIcon: ({ focused }) => (
               <TabIcon emoji="🗺️" focused={focused} />
             ),
@@ -188,9 +186,6 @@ export default function TabsLayout() {
         />
       </Tabs>
 
-      {/* Cœur flottant « Tu me manques » — masqué sur Messages où il est déjà
-          dans le header (pour éviter le doublon). */}
-      {!onMessages ? <MissYouButton bottom={barSpace + 12} /> : null}
     </View>
   );
 }

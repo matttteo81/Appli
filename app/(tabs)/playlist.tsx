@@ -25,14 +25,17 @@ import { useAuth } from '../../src/store/auth';
 import { useTabBarSpace } from '../../src/theme/tabBar';
 import { supabase } from '../../src/lib/supabase';
 import type { Track } from '../../src/types/db';
+import { SharedSongCard } from '../../src/components/SharedSongCard';
 import {
   MUSIC_SERVICES,
   openInLinks,
   searchTracks,
   TrackResult,
 } from '../../src/lib/music';
+import { useT } from '../../src/i18n';
 
 export default function Playlist() {
+  const t = useT();
   const tabSpace = useTabBarSpace();
   const router = useRouter();
   const { rows } = useCoupleTable<Track>('playlist_tracks');
@@ -81,13 +84,13 @@ export default function Playlist() {
   };
 
   const authorName = (id: string) =>
-    id === profile?.id ? 'Toi' : partner?.display_name ?? 'Ta moitié';
+    id === profile?.id ? t('common.you') : partner?.display_name ?? t('common.partner');
 
   return (
     <Screen>
       <ScreenHeader
-        title="Playlist"
-        subtitle="Vos morceaux à deux"
+        title={t('playlist.title')}
+        subtitle={t('playlist.subtitle')}
         onBack={() => router.navigate('/(tabs)/activites')}
       />
       <FlatList
@@ -98,11 +101,12 @@ export default function Playlist() {
           gap: spacing.sm,
           paddingBottom: tabSpace + 110,
         }}
+        ListHeaderComponent={<SharedSongCard onAdd={add} />}
         ListEmptyComponent={
           <EmptyState
             emoji="🎵"
-            title="Playlist vide"
-            subtitle="Cherchez une chanson à ajouter ci-dessous."
+            title={t('playlist.emptyTitle')}
+            subtitle={t('playlist.emptySubtitle')}
           />
         }
         renderItem={({ item }) => (
@@ -111,7 +115,7 @@ export default function Playlist() {
       />
 
       <View style={[styles.addBar, { bottom: tabSpace }]}>
-        <Button title="🔎 Chercher une chanson" onPress={() => setSearchOpen(true)} />
+        <Button title={`🔎 ${t('playlist.searchSong')}`} onPress={() => setSearchOpen(true)} />
       </View>
 
       {/* Recherche */}
@@ -119,15 +123,15 @@ export default function Playlist() {
         <Screen>
           <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md }}>
             <View style={styles.searchHead}>
-              <ThemedText variant="displaySmall">Chercher</ThemedText>
+              <ThemedText variant="displaySmall">{t('musicSearch.title')}</ThemedText>
               <Pressable onPress={() => setSearchOpen(false)}>
                 <ThemedText variant="bodyMedium" color={colors.corail}>
-                  Fermer
+                  {t('common.close')}
                 </ThemedText>
               </Pressable>
             </View>
             <Input
-              placeholder="Titre ou artiste…"
+              placeholder={t('musicSearch.placeholder')}
               value={query}
               onChangeText={setQuery}
               autoFocus
@@ -164,10 +168,10 @@ export default function Playlist() {
                   style={{ marginTop: spacing.lg }}
                 >
                   {searching
-                    ? 'Recherche…'
+                    ? t('musicSearch.searching')
                     : query.trim().length < 2
-                      ? 'Tape le titre d’une chanson.'
-                      : 'Aucun résultat.'}
+                      ? t('musicSearch.typeTitle')
+                      : t('musicSearch.noResults')}
                 </ThemedText>
               }
             />
@@ -187,6 +191,7 @@ function TrackRow({
   author: string;
   onLongPress: () => void;
 }) {
+  const t = useT();
   const links = useMemo(() => openInLinks(item.title, item.artist), [item]);
   return (
     <Pressable onLongPress={onLongPress} style={styles.track}>
@@ -208,7 +213,7 @@ function TrackRow({
             </ThemedText>
           ) : null}
           <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: 2 }}>
-            AJOUTÉ PAR {author.toUpperCase()}
+            {t('playlist.addedBy', { name: author }).toUpperCase()}
           </ThemedText>
         </View>
       </View>

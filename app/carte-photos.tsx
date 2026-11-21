@@ -9,13 +9,14 @@ import { useCoupleTable } from '../src/hooks/useCoupleTable';
 import { useAuth } from '../src/store/auth';
 import type { Photo, Memory } from '../src/types/db';
 import type { Pin } from '../src/components/PhotoMap';
+import { lang, useT } from '../src/i18n';
 
 // Chargé à la demande : le module natif de la carte n'est touché que
 // lorsqu'on ouvre cet écran, jamais au démarrage de l'app.
 const PhotoMap = React.lazy(() => import('../src/components/PhotoMap'));
 
 function frShort(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(lang(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** Choisit un niveau de zoom qui englobe toutes les épingles. */
@@ -33,6 +34,7 @@ function zoomForSpan(pins: Pin[]): number {
 }
 
 export default function CartePhotos() {
+  const t = useT();
   const router = useRouter();
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -48,7 +50,7 @@ export default function CartePhotos() {
         id: 'me',
         latitude: profile.city_lat,
         longitude: profile.city_lng,
-        title: `${profile.display_name ?? 'Toi'} · ${profile.city_name ?? ''}`.trim(),
+        title: `${profile.display_name ?? t('common.you')} · ${profile.city_name ?? ''}`.trim(),
         kind: 'me',
       });
     }
@@ -57,7 +59,7 @@ export default function CartePhotos() {
         id: 'partner',
         latitude: partner.city_lat,
         longitude: partner.city_lng,
-        title: `${partner.display_name ?? 'Ta moitié'} · ${partner.city_name ?? ''}`.trim(),
+        title: `${partner.display_name ?? t('common.partner')} · ${partner.city_name ?? ''}`.trim(),
         kind: 'partner',
       });
     }
@@ -79,7 +81,7 @@ export default function CartePhotos() {
         id: `photo-${key}`,
         latitude: c.lat / n,
         longitude: c.lng / n,
-        title: n > 1 ? `${n} souvenirs ici` : first.caption?.trim() || frShort(first.created_at),
+        title: n > 1 ? t('photoMap.memoriesHere', { count: n }) : first.caption?.trim() || frShort(first.created_at),
         kind: 'photo',
       });
     }
@@ -96,7 +98,7 @@ export default function CartePhotos() {
       });
     }
     return out;
-  }, [rows, memories, profile, partner]);
+  }, [rows, memories, profile, partner, t]);
 
   const center = useMemo(() => {
     if (pins.length === 0) return { latitude: 20, longitude: 0 };
@@ -108,11 +110,11 @@ export default function CartePhotos() {
   const header = (
     <View style={styles.head}>
       <Pressable onPress={() => router.back()} hitSlop={12}>
-        <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+        <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
       </Pressable>
-      <ThemedText variant="title">Notre carte 🗺️</ThemedText>
+      <ThemedText variant="title">{t('photoMap.title')} 🗺️</ThemedText>
       <Pressable onPress={() => router.push('/souvenirs')} hitSlop={12}>
-        <ThemedText variant="bodyMedium" color={colors.corail}>Liste</ThemedText>
+        <ThemedText variant="bodyMedium" color={colors.corail}>{t('photoMap.list')}</ThemedText>
       </Pressable>
     </View>
   );
@@ -121,10 +123,10 @@ export default function CartePhotos() {
     <View style={{ flex: 1, justifyContent: 'center' }}>
       <EmptyState
         emoji="🗺️"
-        title="Carte indisponible"
-        subtitle="La carte n'a pas pu se charger sur cet appareil. Vos souvenirs restent consultables en liste."
+        title={t('photoMap.unavailableTitle')}
+        subtitle={t('photoMap.unavailableSubtitle')}
       />
-      <Button title="📸 Voir la liste par lieu" onPress={() => router.push('/souvenirs')} style={{ margin: spacing.lg }} />
+      <Button title={`📸 ${t('photoMap.seeListByPlace')}`} onPress={() => router.push('/souvenirs')} style={{ margin: spacing.lg }} />
     </View>
   );
 
@@ -138,8 +140,8 @@ export default function CartePhotos() {
       ) : pins.length === 0 ? (
         <EmptyState
           emoji="📍"
-          title="Rien à afficher pour l'instant"
-          subtitle="Choisissez vos villes et ajoutez des photos géolocalisées : elles apparaîtront ici comme des épingles."
+          title={t('photoMap.emptyTitle')}
+          subtitle={t('photoMap.emptySubtitle')}
         />
       ) : (
         <View style={{ flex: 1 }}>
@@ -163,10 +165,10 @@ export default function CartePhotos() {
             </Suspense>
           </ErrorBoundary>
           <View style={styles.legend}>
-            <Text style={styles.legendItem}>💛 Toi</Text>
-            <Text style={styles.legendItem}>💚 Ta moitié</Text>
-            <Text style={styles.legendItem}>📷 Photos</Text>
-            <Text style={styles.legendItem}>📔 Journal</Text>
+            <Text style={styles.legendItem}>💛 {t('common.you')}</Text>
+            <Text style={styles.legendItem}>💚 {t('common.partner')}</Text>
+            <Text style={styles.legendItem}>📷 {t('photoMap.legendPhotos')}</Text>
+            <Text style={styles.legendItem}>📔 {t('photoMap.legendJournal')}</Text>
           </View>
         </View>
       )}

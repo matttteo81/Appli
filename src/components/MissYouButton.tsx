@@ -14,12 +14,15 @@ import { fonts } from '../theme/typography';
 import { useAuth } from '../store/auth';
 import { supabase } from '../lib/supabase';
 import { VoiceRecorder } from './VoiceRecorder';
+import { useT } from '../i18n';
 
 // Les petites attentions envoyables d'un tap. On réutilise le système de
 // « nudge » (notification push + popup en temps réel chez la moitié).
+// `message` est la valeur enregistrée en base (gardée en français) ;
+// `key` sert à l'afficher dans la langue de l'app.
 const ATTENTIONS = [
-  { emoji: '😢', message: 'Tu me manques' },
-  { emoji: '💗', message: 'Je pense fort à toi' },
+  { emoji: '😢', message: 'Tu me manques', key: 'nudge.missYou' },
+  { emoji: '💗', message: 'Je pense fort à toi', key: 'nudge.thinkingOfYou' },
 ];
 
 /**
@@ -28,6 +31,7 @@ const ATTENTIONS = [
  *  - 🎙️ message vocal (aussi accessible en appui long)
  */
 export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
+  const t = useT();
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
   const couple = useAuth((s) => s.couple);
@@ -54,8 +58,8 @@ export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
 
   const notLinked = () => {
     Alert.alert(
-      'Ta moitié n’est pas encore reliée',
-      'Partage ton code de couple depuis l’accueil pour vous relier.',
+      t('missYou.notLinkedTitle'),
+      t('missYou.notLinkedBody'),
     );
   };
 
@@ -85,7 +89,7 @@ export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
       setJustSent(true);
       setTimeout(() => setJustSent(false), 1800);
     } catch (e) {
-      Alert.alert('Oups', "L'envoi a échoué. Vérifie ta connexion.");
+      Alert.alert(t('common.oops'), t('messages.sendFailed'));
     } finally {
       setSending(false);
     }
@@ -111,7 +115,7 @@ export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
           { bottom },
           pressed && { transform: [{ scale: 0.92 }] },
         ]}
-        accessibilityLabel="Envoyer une attention à ta moitié. Appui long pour un message vocal."
+        accessibilityLabel={t('missYou.a11y')}
       >
         <View style={styles.inner}>
           <Text style={styles.heart}>{justSent ? '💛' : '🤍'}</Text>
@@ -121,7 +125,7 @@ export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
         </View>
         {justSent ? (
           <View style={styles.toast}>
-            <Text style={styles.toastText}>Envoyé 💛</Text>
+            <Text style={styles.toastText}>{t('missYou.sent')}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -137,12 +141,12 @@ export function MissYouButton({ bottom = 90 }: { bottom?: number }) {
                 onPress={() => sendAttention(a.message)}
               >
                 <Text style={styles.optionEmoji}>{a.emoji}</Text>
-                <Text style={styles.optionText}>{a.message}</Text>
+                <Text style={styles.optionText}>{t(a.key)}</Text>
               </Pressable>
             ))}
             <Pressable style={styles.option} onPress={openRecorder}>
               <Text style={styles.optionEmoji}>🎙️</Text>
-              <Text style={styles.optionText}>Message vocal</Text>
+              <Text style={styles.optionText}>{t('messages.missVoice')}</Text>
             </Pressable>
           </View>
         </Pressable>

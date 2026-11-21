@@ -2,16 +2,29 @@
  * « La journée à deux » : chaque jour, sept moments à immortaliser, chacun
  * de son côté. Les photos sont taguées `AAAA-MM-JJ#clé` dans photos.challenge.
  */
-export type DaySlot = { key: string; label: string; emoji: string };
+import { t } from '../i18n';
+
+export type DaySlot = { key: string; readonly label: string; emoji: string };
+
+/** Le libellé est traduit à chaque lecture (`album.daySlot.<clé>`). */
+function slot(key: string, emoji: string): DaySlot {
+  return {
+    key,
+    emoji,
+    get label() {
+      return t(`album.daySlot.${key}`);
+    },
+  };
+}
 
 export const DAY_SLOTS: DaySlot[] = [
-  { key: 'matin', label: 'Le matin', emoji: '🌅' },
-  { key: 'petitdej', label: 'Petit-déjeuner', emoji: '☕' },
-  { key: 'act_matin', label: 'Activité du matin', emoji: '🏃' },
-  { key: 'dejeuner', label: 'Déjeuner', emoji: '🍽️' },
-  { key: 'act_aprem', label: "Activité de l'après-midi", emoji: '🎨' },
-  { key: 'diner', label: 'Dîner', emoji: '🍷' },
-  { key: 'soir', label: 'Le soir', emoji: '🌙' },
+  slot('matin', '🌅'),
+  slot('petitdej', '☕'),
+  slot('act_matin', '🏃'),
+  slot('dejeuner', '🍽️'),
+  slot('act_aprem', '🎨'),
+  slot('diner', '🍷'),
+  slot('soir', '🌙'),
 ];
 
 /** Clé du jour au format AAAA-MM-JJ. */

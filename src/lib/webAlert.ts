@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { t } from '../i18n';
 
 /**
  * Sur le web, `Alert.alert` de React Native ne fait RIEN (aucune fenêtre, aucun
@@ -14,7 +15,7 @@ type Btn = { text?: string; style?: string; onPress?: () => void };
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   (Alert as any).alert = (title?: string, message?: string, buttons?: Btn[]) => {
-    const list: Btn[] = buttons && buttons.length > 0 ? buttons : [{ text: 'OK' }];
+    const list: Btn[] = buttons && buttons.length > 0 ? buttons : [{ text: t('common.ok') }];
 
     const overlay = document.createElement('div');
     overlay.style.cssText =
@@ -47,7 +48,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     const ordered = [...list.filter((b) => b.style !== 'cancel'), ...list.filter((b) => b.style === 'cancel')];
     for (const b of ordered) {
       const btn = document.createElement('button');
-      btn.textContent = b.text ?? 'OK';
+      btn.textContent = b.text ?? t('common.ok');
       const bg =
         b.style === 'cancel' ? 'transparent' : b.style === 'destructive' ? '#EF8C7C' : '#F2A65A';
       btn.style.cssText =

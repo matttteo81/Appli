@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, Edge } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { fonts, radius, spacing } from '../theme/typography';
+import { useT } from '../i18n';
 
 /** Conteneur d'écran avec zone sûre et fond. */
 export function Screen({
@@ -225,6 +226,7 @@ export function ScreenHeader({
   /** Si fourni, affiche une flèche de retour à gauche du titre. */
   onBack?: () => void;
 }) {
+  const t = useT();
   return (
     <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -233,7 +235,7 @@ export function ScreenHeader({
             <Pressable
               onPress={onBack}
               hitSlop={12}
-              accessibilityLabel="Retour"
+              accessibilityLabel={t('common.back')}
               style={{
                 width: 34,
                 height: 34,

@@ -4,9 +4,12 @@ import { useRouter } from 'expo-router';
 import { Screen, ThemedText } from '../src/components/ui';
 import { colors } from '../src/theme/colors';
 import { spacing } from '../src/theme/typography';
+import { useT } from '../src/i18n';
+import { longDate } from '../src/i18n/format';
 
 const CONTACT = 'support.application1@gmail.com';
-const UPDATED = '13 novembre 2026';
+// Date de dernière mise à jour (13 novembre 2026), affichée dans la langue choisie.
+const UPDATED = new Date(2026, 10, 13);
 
 function P({ children }: { children: React.ReactNode }) {
   return (
@@ -25,82 +28,47 @@ function H({ children }: { children: React.ReactNode }) {
 
 export default function Confidentialite() {
   const router = useRouter();
+  const t = useT();
   return (
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Confidentialité</ThemedText>
+        <ThemedText variant="title">{t('privacy.title')}</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }}>
-        <ThemedText variant="body" color={colors.texteGris}>Dernière mise à jour : {UPDATED}</ThemedText>
+        <ThemedText variant="body" color={colors.texteGris}>{t('privacy.updated', { date: longDate(UPDATED) })}</ThemedText>
 
-        <P>
-          Fil est une application privée conçue pour un couple. Nous prenons ta vie privée
-          très au sérieux : tes données servent uniquement à faire fonctionner l’app entre
-          toi et ta moitié. Elles ne sont ni vendues, ni utilisées à des fins publicitaires.
-        </P>
+        <P>{t('privacy.intro')}</P>
 
-        <H>Les données que nous utilisons</H>
-        <P>• Compte : ton adresse e-mail et ton nom d’affichage, pour te connecter.</P>
-        <P>
-          • Profil : ta ville (celle que tu choisis, ou ta position si tu actives la
-          position automatique) et ses coordonnées, pour calculer la distance,
-          la météo et le fuseau horaire ; ton humeur et ton avatar ; un jeton de notification
-          pour t’envoyer les alertes.
-        </P>
-        <P>
-          • Contenu que tu partages avec ta moitié : photos (y compris leur lieu si la photo
-          en contient un), messages, petits mots, souvenirs, dates, événements et réponses
-          aux jeux.
-        </P>
+        <H>{t('privacy.dataTitle')}</H>
+        <P>{t('privacy.dataAccount')}</P>
+        <P>{t('privacy.dataProfile')}</P>
+        <P>{t('privacy.dataContent')}</P>
 
-        <H>À quoi elles servent</H>
-        <P>
-          Uniquement à faire vivre l’app : afficher vos informations à l’autre, envoyer les
-          notifications, calculer la distance et la météo, et situer vos souvenirs sur la carte.
-        </P>
+        <H>{t('privacy.useTitle')}</H>
+        <P>{t('privacy.useBody')}</P>
 
-        <H>Avec qui elles sont partagées</H>
-        <P>
-          Seulement avec la personne à qui tu es appairé(e) dans Fil. Personne d’autre n’y a
-          accès. Nous ne revendons aucune donnée et n’affichons aucune publicité.
-        </P>
+        <H>{t('privacy.shareTitle')}</H>
+        <P>{t('privacy.shareBody')}</P>
 
-        <H>Où elles sont stockées</H>
-        <P>
-          Tes données sont hébergées de façon sécurisée par notre prestataire technique
-          (Supabase), avec un accès restreint : chaque couple ne peut voir que ses propres
-          données.
-        </P>
+        <H>{t('privacy.storageTitle')}</H>
+        <P>{t('privacy.storageBody')}</P>
 
-        <H>La localisation</H>
-        <P>
-          La position sert seulement à afficher ta ville, la distance, la météo et le lieu des
-          photos. Si tu actives « Position automatique » dans les Paramètres, Fil relève ta
-          position à l’ouverture de l’app et l’affiche à ta moitié sur votre carte ; tu peux la
-          désactiver à tout moment. Fil ne suit jamais ta position en arrière-plan.
-        </P>
+        <H>{t('privacy.locationTitle')}</H>
+        <P>{t('privacy.locationBody')}</P>
 
-        <H>Conserver et supprimer</H>
-        <P>
-          Tes données sont conservées tant que ton compte existe. Tu peux supprimer ton compte
-          à tout moment depuis Paramètres → « Supprimer mon compte » : ton profil et tes
-          contenus sont alors effacés définitivement. Ta moitié conserve son propre compte.
-        </P>
+        <H>{t('privacy.retentionTitle')}</H>
+        <P>{t('privacy.retentionBody')}</P>
 
-        <H>Enfants</H>
-        <P>
-          Fil n’est pas destinée aux personnes de moins de 13 ans.
-        </P>
+        <H>{t('privacy.childrenTitle')}</H>
+        <P>{t('privacy.childrenBody')}</P>
 
-        <H>Nous contacter</H>
-        <P>
-          Pour toute question sur tes données : {CONTACT}
-        </P>
+        <H>{t('privacy.contactTitle')}</H>
+        <P>{t('privacy.contactBody', { contact: CONTACT })}</P>
       </ScrollView>
     </Screen>
   );

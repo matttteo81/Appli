@@ -26,13 +26,14 @@ import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
 import { pushToPartner } from '../src/lib/push';
 import type { Capsule } from '../src/types/db';
+import { lang, useT } from '../src/i18n';
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 function frDate(iso: string) {
   try {
-    return new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(iso + 'T00:00:00').toLocaleDateString(lang(), { day: 'numeric', month: 'long', year: 'numeric' });
   } catch {
     return iso;
   }
@@ -40,6 +41,7 @@ function frDate(iso: string) {
 
 export default function Capsules() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -94,8 +96,8 @@ export default function Capsules() {
           await Notifications.scheduleNotificationAsync({
             identifier: `capsule-${c.id}`,
             content: {
-              title: '🎁 Une capsule s’ouvre aujourd’hui !',
-              body: `${c.author_name ?? 'Ta moitié'} t’a laissé un message scellé. Ouvre Fil 💛`,
+              title: t('capsules.notifOpenTitle'),
+              body: t('capsules.notifOpenBody', { name: c.author_name ?? t('common.partner') }),
               data: { type: 'capsule' },
             },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
@@ -108,7 +110,7 @@ export default function Capsules() {
   const pickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Accès refusé', 'Autorise l’accès aux photos dans les réglages.');
+      Alert.alert(t('capsules.permDeniedTitle'), t('capsules.permDeniedBody'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, base64: true });
@@ -122,7 +124,7 @@ export default function Capsules() {
 
   const create = async () => {
     const message = msg.trim();
-    if (!message && !pic) { Alert.alert('Capsule vide', 'Ajoute un petit mot ou une photo 💛'); return; }
+    if (!message && !pic) { Alert.alert(t('capsules.emptyTitle'), t('capsules.emptyBody')); return; }
     if (!couple || !profile) return;
     setSending(true);
     try {
@@ -145,20 +147,20 @@ export default function Capsules() {
         open_date,
       });
       if (error) throw error;
-      pushToPartner(partner?.id, `🔒 ${profile.display_name}`, `t’a laissé une capsule à ouvrir le ${frDate(open_date)}`);
+      pushToPartner(partner?.id, `🔒 ${profile.display_name}`, t('capsules.pushBody', { date: frDate(open_date) }));
       setCreating(false);
       resetForm();
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? 'La capsule n’a pas pu être créée.');
+      Alert.alert(t('common.oops'), e?.message ?? t('capsules.createError'));
       setSending(false);
     }
   };
 
   const removeCapsule = async (c: Capsule) => {
     if (c.author_id !== profile?.id) return;
-    Alert.alert('Supprimer', 'Retirer cette capsule ?', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => supabase.from('capsules').delete().eq('id', c.id) },
+    Alert.alert(t('common.delete'), t('capsules.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => supabase.from('capsules').delete().eq('id', c.id) },
     ]);
   };
 
@@ -171,9 +173,9 @@ export default function Capsules() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Capsules 🔒</ThemedText>
+        <ThemedText variant="title">{t('capsules.title')} 🔒</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -185,8 +187,8 @@ export default function Capsules() {
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <EmptyState
             emoji="🔒"
-            title="Capsules temporelles"
-            subtitle="Laissez-vous un mot ou une photo scellés, à ouvrir à une date précise (vos retrouvailles, un anniversaire…)."
+            title={t('capsules.emptyStateTitle')}
+            subtitle={t('capsules.emptyStateSubtitle')}
           />
         </View>
       ) : (
@@ -208,13 +210,13 @@ export default function Capsules() {
                 <View style={{ flex: 1 }}>
                   <ThemedText variant="bodyMedium" color={colors.encre}>
                     {sealed
-                      ? `Capsule de ${item.author_name ?? 'ta moitié'}`
-                      : mine ? 'Ta capsule' : `Capsule de ${item.author_name ?? 'ta moitié'}`}
+                      ? t('capsules.capsuleFrom', { name: item.author_name ?? t('capsules.yourPartnerLower') })
+                      : mine ? t('capsules.yourCapsule') : t('capsules.capsuleFrom', { name: item.author_name ?? t('capsules.yourPartnerLower') })}
                   </ThemedText>
                   <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>
                     {item.open_date > todayISO()
-                      ? `Scellée · s’ouvre le ${frDate(item.open_date)}`
-                      : `Ouverte · ${frDate(item.open_date)}`}
+                      ? t('capsules.sealedOpensOn', { date: frDate(item.open_date) })
+                      : t('capsules.openedOn', { date: frDate(item.open_date) })}
                   </ThemedText>
                 </View>
                 {!sealed ? <Text style={{ fontSize: 20, color: colors.texteGris }}>›</Text> : null}
@@ -225,7 +227,7 @@ export default function Capsules() {
       )}
 
       <Pressable style={styles.fab} onPress={() => setCreating(true)}>
-        <Text style={styles.fabText}>＋ Nouvelle capsule</Text>
+        <Text style={styles.fabText}>＋ {t('capsules.newCapsule')}</Text>
       </Pressable>
 
       {/* Création */}
@@ -233,9 +235,9 @@ export default function Capsules() {
         <Screen edges={['top']}>
           <View style={styles.head}>
             <Pressable onPress={() => { setCreating(false); resetForm(); }} hitSlop={12}>
-              <ThemedText variant="bodyMedium" color={colors.corail}>Annuler</ThemedText>
+              <ThemedText variant="bodyMedium" color={colors.corail}>{t('common.cancel')}</ThemedText>
             </Pressable>
-            <ThemedText variant="title">Nouvelle capsule</ThemedText>
+            <ThemedText variant="title">{t('capsules.newCapsule')}</ThemedText>
             <View style={{ width: 60 }} />
           </View>
           <KeyboardAvoidingView
@@ -246,10 +248,10 @@ export default function Capsules() {
             <ScrollView keyboardShouldPersistTaps="handled">
               <View style={{ padding: spacing.lg, gap: spacing.md }}>
                 <ThemedText variant="body" color={colors.texteGris}>
-                  Écris un petit mot et/ou ajoute une photo. La capsule restera scellée jusqu'à la date choisie 💛
+                  {t('capsules.formIntro')}
                 </ThemedText>
                 <Input
-                  placeholder="Ton message scellé…"
+                  placeholder={t('capsules.messagePlaceholder')}
                   value={msg}
                   onChangeText={setMsg}
                   multiline
@@ -260,18 +262,18 @@ export default function Capsules() {
                   <View>
                     <Image source={{ uri: `data:image/${pic.ext};base64,${pic.base64}` }} style={styles.preview} contentFit="cover" />
                     <Pressable onPress={() => setPic(null)} style={{ marginTop: 6 }}>
-                      <ThemedText variant="bodyMedium" color={colors.corail}>Retirer la photo</ThemedText>
+                      <ThemedText variant="bodyMedium" color={colors.corail}>{t('capsules.removePhoto')}</ThemedText>
                     </Pressable>
                   </View>
                 ) : (
                   <Pressable onPress={pickImage} style={styles.addPhoto}>
                     <Text style={{ fontSize: 22 }}>🖼️</Text>
-                    <ThemedText variant="bodyMedium" color={colors.prune}>Ajouter une photo (facultatif)</ThemedText>
+                    <ThemedText variant="bodyMedium" color={colors.prune}>{t('capsules.addPhoto')}</ThemedText>
                   </Pressable>
                 )}
 
                 <Pressable onPress={() => setShowPicker(true)} style={styles.dateRow}>
-                  <ThemedText variant="bodyMedium">📅 À ouvrir le</ThemedText>
+                  <ThemedText variant="bodyMedium">📅 {t('capsules.openOn')}</ThemedText>
                   <ThemedText variant="bodyMedium" color={colors.corail}>{frDate(openDate.toISOString().slice(0, 10))}</ThemedText>
                 </Pressable>
                 {showPicker ? (
@@ -289,7 +291,7 @@ export default function Capsules() {
                   />
                 ) : null}
 
-                <Button title="Sceller la capsule 🔒" onPress={create} loading={sending} />
+                <Button title={t('capsules.seal')} onPress={create} loading={sending} />
               </View>
             </ScrollView>
           </KeyboardAvoidingView>
@@ -310,7 +312,7 @@ export default function Capsules() {
             <ThemedText variant="label" color={colors.texteGris} center style={{ marginTop: spacing.md }}>
               {viewer?.author_name ?? ''} · {viewer ? frDate(viewer.open_date) : ''}
             </ThemedText>
-            <Button title="Fermer" variant="ghost" onPress={() => setViewer(null)} style={{ marginTop: spacing.md }} />
+            <Button title={t('common.close')} variant="ghost" onPress={() => setViewer(null)} style={{ marginTop: spacing.md }} />
           </Pressable>
         </Pressable>
       </Modal>

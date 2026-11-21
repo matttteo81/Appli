@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
+import { useT } from '../i18n';
 
 const { width: W } = Dimensions.get('window');
 
@@ -47,6 +48,7 @@ export function AnimatedSplash({
   onDone: () => void;
   onReveal?: () => void;
 }) {
+  const t = useT();
   const animation = useMemo(() => {
     try {
       return Skia.Skottie.Make(LOTTIE);
@@ -114,7 +116,7 @@ export function AnimatedSplash({
 
         <Animated.Text style={[styles.title, titleStyle]}>FIL</Animated.Text>
         <Animated.Text style={[styles.tagline, taglineStyle]}>
-          loin des yeux, près du cœur
+          {t('splash.tagline')}
         </Animated.Text>
       </View>
     </Animated.View>

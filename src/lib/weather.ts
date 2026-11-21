@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /**
  * Météo actuelle via l'API Open-Meteo (gratuite, sans clé, mondiale).
  * Renvoie aussi le fuseau horaire IANA déduit des coordonnées.
@@ -9,6 +11,8 @@ export type Weather = {
   emoji: string;
   label: string;
   kind: WeatherKind;
+  /** Code météo WMO (pour retraduire le libellé à l'affichage). */
+  code: number;
   timezone: string;
 };
 
@@ -41,6 +45,7 @@ export async function fetchWeather(
       emoji: info.emoji,
       label: info.label,
       kind: codeKind(code),
+      code,
       timezone: json?.timezone ?? 'UTC',
     };
   } catch {
@@ -48,18 +53,18 @@ export async function fetchWeather(
   }
 }
 
-/** Correspondance code météo WMO → emoji + description (français). */
+/** Correspondance code météo WMO → emoji + description (langue courante). */
 export function codeInfo(code: number): { emoji: string; label: string } {
-  if (code === 0) return { emoji: '☀️', label: 'Dégagé' };
-  if (code === 1) return { emoji: '🌤️', label: 'Peu nuageux' };
-  if (code === 2) return { emoji: '⛅', label: 'Partiellement nuageux' };
-  if (code === 3) return { emoji: '☁️', label: 'Couvert' };
-  if (code === 45 || code === 48) return { emoji: '🌫️', label: 'Brouillard' };
-  if (code >= 51 && code <= 57) return { emoji: '🌦️', label: 'Bruine' };
-  if (code >= 61 && code <= 67) return { emoji: '🌧️', label: 'Pluie' };
-  if (code >= 71 && code <= 77) return { emoji: '🌨️', label: 'Neige' };
-  if (code >= 80 && code <= 82) return { emoji: '🌦️', label: 'Averses' };
-  if (code >= 85 && code <= 86) return { emoji: '🌨️', label: 'Averses de neige' };
-  if (code >= 95) return { emoji: '⛈️', label: 'Orage' };
+  if (code === 0) return { emoji: '☀️', label: t('weather.clear') };
+  if (code === 1) return { emoji: '🌤️', label: t('weather.mostlyClear') };
+  if (code === 2) return { emoji: '⛅', label: t('weather.partlyCloudy') };
+  if (code === 3) return { emoji: '☁️', label: t('weather.overcast') };
+  if (code === 45 || code === 48) return { emoji: '🌫️', label: t('weather.fog') };
+  if (code >= 51 && code <= 57) return { emoji: '🌦️', label: t('weather.drizzle') };
+  if (code >= 61 && code <= 67) return { emoji: '🌧️', label: t('weather.rain') };
+  if (code >= 71 && code <= 77) return { emoji: '🌨️', label: t('weather.snow') };
+  if (code >= 80 && code <= 82) return { emoji: '🌦️', label: t('weather.showers') };
+  if (code >= 85 && code <= 86) return { emoji: '🌨️', label: t('weather.snowShowers') };
+  if (code >= 95) return { emoji: '⛈️', label: t('weather.storm') };
   return { emoji: '🌡️', label: '' };
 }

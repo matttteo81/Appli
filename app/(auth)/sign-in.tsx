@@ -13,6 +13,7 @@ import { spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
 import { isSupabaseConfigured } from '../../src/lib/supabase';
 import { SupabaseSetupNotice } from '../../src/components/SupabaseSetupNotice';
+import { t as tr, useT } from '../../src/i18n';
 
 /**
  * « Mot de passe oublié » : l'écran est prêt (app/(auth)/mot-de-passe.tsx) mais
@@ -23,6 +24,7 @@ import { SupabaseSetupNotice } from '../../src/components/SupabaseSetupNotice';
 const PASSWORD_RESET_ENABLED = false;
 
 export default function SignIn() {
+  const t = useT();
   const signIn = useAuth((s) => s.signIn);
   const loading = useAuth((s) => s.loading);
   const [email, setEmail] = useState('');
@@ -63,19 +65,19 @@ export default function SignIn() {
             center
             style={{ marginTop: 6, marginBottom: spacing.xl }}
           >
-            Le fil qui vous relie, où que vous soyez.
+            {t('auth.tagline')}
           </ThemedText>
 
           <View style={{ gap: spacing.md }}>
             <Input
-              placeholder="Adresse e-mail"
+              placeholder={t('auth.email')}
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
               onChangeText={setEmail}
             />
             <Input
-              placeholder="Mot de passe"
+              placeholder={t('auth.password')}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
@@ -85,11 +87,11 @@ export default function SignIn() {
                 {error}
               </ThemedText>
             ) : null}
-            <Button title="Se connecter" onPress={onSubmit} loading={loading} />
+            <Button title={t('auth.signIn')} onPress={onSubmit} loading={loading} />
             {PASSWORD_RESET_ENABLED ? (
               <Link href="/(auth)/mot-de-passe" style={{ alignSelf: 'center' }}>
                 <ThemedText variant="body" color={colors.cremeDoux}>
-                  Mot de passe oublié ?
+                  {t('auth.forgotPassword')}
                 </ThemedText>
               </Link>
             ) : null}
@@ -97,11 +99,11 @@ export default function SignIn() {
 
           <View style={{ marginTop: spacing.xl, alignItems: 'center' }}>
             <ThemedText variant="body" color={colors.cremeDoux}>
-              Pas encore de compte ?
+              {t('auth.noAccount')}
             </ThemedText>
             <Link href="/(auth)/sign-up" style={{ marginTop: 4 }}>
               <ThemedText variant="bodyMedium" color={colors.ambre}>
-                Créer un compte
+                {t('auth.createAccount')}
               </ThemedText>
             </Link>
           </View>
@@ -112,13 +114,13 @@ export default function SignIn() {
 }
 
 export function traduireErreur(msg?: string): string {
-  if (!msg) return 'Une erreur est survenue.';
-  if (msg.includes('Invalid login')) return 'E-mail ou mot de passe incorrect.';
+  if (!msg) return tr('common.error');
+  if (msg.includes('Invalid login')) return tr('auth.errInvalidLogin');
   if (msg.includes('already registered'))
-    return 'Cette adresse e-mail a déjà un compte.';
+    return tr('auth.errAlreadyRegistered');
   if (msg.toLowerCase().includes('password'))
-    return 'Le mot de passe doit faire au moins 6 caractères.';
+    return tr('auth.errPasswordShort');
   if (msg.includes('Email not confirmed'))
-    return 'Confirme ton e-mail avant de te connecter.';
+    return tr('auth.errEmailNotConfirmed');
   return msg;
 }

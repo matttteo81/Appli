@@ -24,6 +24,7 @@ import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
 import { supabase } from '../lib/supabase';
 import type { Profile, Couple } from '../types/db';
+import { useT } from '../i18n';
 
 const MAX_SECONDS = 30;
 
@@ -41,6 +42,7 @@ type Props = {
  * part dans le storage et une notification prévient sa moitié.
  */
 export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Props) {
+  const t = useT();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder);
   const [recordedUri, setRecordedUri] = useState<string | null>(null);
@@ -72,8 +74,8 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
       const perm = await AudioModule.requestRecordingPermissionsAsync();
       if (!perm.granted) {
         Alert.alert(
-          'Micro refusé',
-          'Autorise le micro dans les réglages pour enregistrer ta voix.',
+          t('voice.micDeniedTitle'),
+          t('voice.micDeniedBody'),
         );
         return;
       }
@@ -83,7 +85,7 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
       recorder.record();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? "L'enregistrement a échoué.");
+      Alert.alert(t('common.oops'), e?.message ?? t('voice.recordFailed'));
     }
   };
 
@@ -146,7 +148,7 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       onClose();
     } catch (e: any) {
-      Alert.alert('Oups', "L'envoi a échoué. Vérifie ta connexion.");
+      Alert.alert(t('common.oops'), t('messages.sendFailed'));
       setSending(false);
     }
   };
@@ -161,13 +163,13 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
       <Pressable style={styles.backdrop} onPress={close} />
       <View style={styles.sheet}>
         <View style={styles.handle} />
-        <Text style={styles.title}>Message vocal 🎙️</Text>
+        <Text style={styles.title}>{t('voice.title')}</Text>
         <Text style={styles.subtitle}>
           {recordedUri
-            ? 'Écoute-le, puis envoie-le à ta moitié.'
+            ? t('voice.listenThenSend')
             : recState.isRecording
-              ? 'Parle… (30 s max)'
-              : `Appuie pour enregistrer ta voix pour ${partner.display_name}.`}
+              ? t('voice.speak', { max: MAX_SECONDS })
+              : t('voice.tapToRecord', { name: partner.display_name })}
         </Text>
 
         {/* Zone principale */}
@@ -206,7 +208,7 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
               onPress={() => setRecordedUri(null)}
               style={styles.redoBtn}
             >
-              <Text style={styles.redoText}>↺ Recommencer</Text>
+              <Text style={styles.redoText}>{t('voice.redo')}</Text>
             </Pressable>
           </View>
         )}
@@ -222,12 +224,12 @@ export function VoiceRecorder({ visible, onClose, couple, profile, partner }: Pr
               {sending ? (
                 <ActivityIndicator color={colors.creme} />
               ) : (
-                <Text style={styles.sendText}>Envoyer 💛</Text>
+                <Text style={styles.sendText}>{t('voice.send')}</Text>
               )}
             </Pressable>
           ) : null}
           <Pressable onPress={close} style={styles.cancelBtn}>
-            <Text style={styles.cancelText}>Annuler</Text>
+            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
           </Pressable>
         </View>
       </View>

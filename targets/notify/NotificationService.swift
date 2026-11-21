@@ -57,12 +57,15 @@ final class NotificationService: UNNotificationServiceExtension {
       }
     }
 
+    _ = touched
     guard
       let raw = data["widget_photo_url"] as? String,
       let url = URL(string: raw),
       url.scheme == "https"
     else {
-      if touched { WidgetCenter.shared.reloadAllTimelines() }
+      // Dessin, message, « tu me manques »… : les widgets vont chercher
+      // eux-mêmes le nouveau contenu (voir Feed dans le widget).
+      WidgetCenter.shared.reloadAllTimelines()
       finish()
       return
     }

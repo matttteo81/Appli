@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import UIKit
+import ImageIO
 
 // MARK: - Données partagées (App Group écrit par l'app React Native)
 
@@ -68,7 +69,7 @@ struct FilProvider: TimelineProvider {
 struct CountdownView: View {
   var entry: DayEntry
   var body: some View {
-    let label = Shared.str("reunion_label") ?? "Retrouvailles"
+    let label = Shared.str("reunion_label") ?? W.t("reunion")
     let target = parseDay(Shared.str("reunion_date"))
     VStack(spacing: 4) {
       Text("💛 \(label)")
@@ -81,11 +82,11 @@ struct CountdownView: View {
           Text("\(d)")
             .font(.system(size: 44, weight: .bold, design: .rounded))
             .foregroundStyle(Color.filAmbre)
-          Text(d == 1 ? "jour" : "jours")
+          Text(d == 1 ? W.t("day") : W.t("days"))
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Color.filCreme.opacity(0.8))
         } else if d == 0 {
-          Text("C'est aujourd'hui !")
+          Text(W.t("today"))
             .font(.system(size: 18, weight: .bold))
             .foregroundStyle(Color.filAmbre)
             .multilineTextAlignment(.center)
@@ -94,7 +95,7 @@ struct CountdownView: View {
             .font(.system(size: 40))
         }
       } else {
-        Text("Ajoute une date dans Fil")
+        Text(W.t("addDate"))
           .font(.system(size: 13))
           .foregroundStyle(Color.filCreme.opacity(0.7))
           .multilineTextAlignment(.center)
@@ -112,9 +113,10 @@ struct CountdownWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       CountdownView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Compte à rebours")
-    .description("Les jours avant vos retrouvailles.")
+    .configurationDisplayName(W.t("countdownName"))
+    .description(W.t("countdownDesc"))
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -127,7 +129,7 @@ struct TogetherView: View {
     let since = parseDay(Shared.str("together_since"))
     let streak = Shared.int("streak")
     VStack(spacing: 4) {
-      Text("💞 Ensemble depuis")
+      Text("💞 " + W.t("togetherSince"))
         .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(Color.filCreme.opacity(0.85))
         .lineLimit(1)
@@ -136,17 +138,17 @@ struct TogetherView: View {
         Text("\(d)")
           .font(.system(size: 44, weight: .bold, design: .rounded))
           .foregroundStyle(Color.filCreme)
-        Text(d == 1 ? "jour" : "jours")
+        Text(d == 1 ? W.t("day") : W.t("days"))
           .font(.system(size: 14, weight: .medium))
           .foregroundStyle(Color.filCreme.opacity(0.8))
       } else {
-        Text("Réglez votre date dans Fil")
+        Text(W.t("setDate"))
           .font(.system(size: 13))
           .foregroundStyle(Color.filCreme.opacity(0.7))
           .multilineTextAlignment(.center)
       }
       if streak > 0 {
-        Text("🔥 \(streak) j. d'affilée")
+        Text("🔥 " + W.t("streak").replacingOccurrences(of: "%@", with: "\(streak)"))
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(Color.filAmbre)
       }
@@ -163,9 +165,10 @@ struct TogetherWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       TogetherView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Jours ensemble")
-    .description("Depuis combien de temps vous êtes ensemble, et votre série 🔥.")
+    .configurationDisplayName(W.t("togetherName"))
+    .description(W.t("togetherDesc"))
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -196,7 +199,7 @@ struct MinuteProvider: TimelineProvider {
 struct PartnerView: View {
   var entry: DayEntry
   var body: some View {
-    let name = Shared.str("partner_name") ?? "Ta moitié"
+    let name = Shared.str("partner_name") ?? W.t("partner")
     let city = Shared.str("partner_city")
     let tzId = Shared.str("partner_timezone")
     let wEmoji = Shared.str("partner_weather_emoji")
@@ -242,9 +245,10 @@ struct PartnerWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: MinuteProvider()) { entry in
       PartnerView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Ta moitié")
-    .description("L'heure locale, la météo et la ville de ta moitié.")
+    .configurationDisplayName(W.t("partner"))
+    .description(W.t("partnerDesc"))
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -254,9 +258,9 @@ struct PartnerWidget: Widget {
 struct MoodView: View {
   var entry: DayEntry
   var body: some View {
-    let name = Shared.str("partner_name") ?? "Ta moitié"
+    let name = Shared.str("partner_name") ?? W.t("partner")
     let emoji = Shared.str("partner_mood_emoji") ?? "🌙"
-    let label = Shared.str("partner_mood_label") ?? "En attente…"
+    let label = Shared.str("partner_mood_label") ?? W.t("waiting")
     VStack(spacing: 6) {
       Text(emoji)
         .font(.system(size: 48))
@@ -282,9 +286,10 @@ struct MoodWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       MoodView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Humeur de ta moitié")
-    .description("L'humeur du moment de ta moitié.")
+    .configurationDisplayName(W.t("moodName"))
+    .description(W.t("moodDesc"))
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -331,7 +336,7 @@ struct PhotoView: View {
       } else {
         VStack(spacing: 6) {
           Text("📷").font(.system(size: 40))
-          Text("Ajoutez une photo dans Fil")
+          Text(W.t("addPhoto"))
             .font(.system(size: 12))
             .foregroundStyle(Color.filCreme.opacity(0.85))
             .multilineTextAlignment(.center)
@@ -348,9 +353,10 @@ struct PhotoWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: PhotoProvider()) { entry in
       PhotoView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Photos partagées")
-    .description("La photo choisie par ta moitié, ou vos dernières photos en défilement.")
+    .configurationDisplayName(W.t("photosName"))
+    .description(W.t("photosDesc"))
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
@@ -386,7 +392,7 @@ struct DrawingView: View {
       if strokes.isEmpty {
         VStack(spacing: 6) {
           Text("🎨").font(.system(size: 40))
-          Text("Dessinez à deux dans Fil")
+          Text(W.t("drawTogether"))
             .font(.system(size: 12))
             .foregroundStyle(Color.filEncre.opacity(0.6))
             .multilineTextAlignment(.center)
@@ -415,14 +421,28 @@ struct DrawingView: View {
   }
 }
 
+struct DrawingProvider: TimelineProvider {
+  func placeholder(in context: Context) -> DayEntry { DayEntry(date: Date()) }
+  func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
+    completion(DayEntry(date: Date()))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
+    Feed.refresh {
+      let now = Date()
+      completion(Timeline(entries: [DayEntry(date: now)], policy: .after(now.addingTimeInterval(15 * 60))))
+    }
+  }
+}
+
 struct DrawingWidget: Widget {
   let kind = "FilDrawing"
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
+    StaticConfiguration(kind: kind, provider: DrawingProvider()) { entry in
       DrawingView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Dessin partagé")
-    .description("Votre dessin libre partagé.")
+    .configurationDisplayName(W.t("drawingName"))
+    .description(W.t("drawingDesc"))
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }
@@ -468,10 +488,10 @@ struct DistanceView: View {
     Group {
       switch family {
       case .accessoryInline:
-        Text(km == nil ? "Fil 💛" : together ? "💞 Enfin ensemble" : "💞 \(formatKm(km ?? 0))")
+        Text(km == nil ? "Fil 💛" : together ? "💞 " + W.t("finallyTogether") : "💞 \(formatKm(km ?? 0))")
       case .accessoryRectangular:
         VStack(alignment: .leading, spacing: 1) {
-          Text(together ? "Enfin ensemble" : "Notre distance")
+          Text(together ? W.t("finallyTogether") : W.t("ourDistance"))
             .font(.system(size: 12, weight: .semibold))
           Text(km == nil ? "—" : together ? "💞" : formatKm(km ?? 0))
             .font(.system(size: 22, weight: .bold, design: .rounded))
@@ -482,7 +502,7 @@ struct DistanceView: View {
       default:
         VStack(spacing: 8) {
           if let km = km {
-            Text(together ? "Enfin ensemble !" : "Notre distance")
+            Text(together ? W.t("finallyTogetherExcl") : W.t("ourDistance"))
               .font(.system(size: 13, weight: .semibold))
               .foregroundStyle(Color.filCreme.opacity(0.85))
               .lineLimit(1)
@@ -508,7 +528,7 @@ struct DistanceView: View {
             }
           } else {
             Text("📍").font(.system(size: 34))
-            Text("Activez la position dans Fil")
+            Text(W.t("enableLocation"))
               .font(.system(size: 12))
               .foregroundStyle(Color.filCreme.opacity(0.75))
               .multilineTextAlignment(.center)
@@ -539,9 +559,10 @@ struct DistanceWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       DistanceView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Notre distance")
-    .description("Les kilomètres qui vous séparent — jusqu'aux retrouvailles.")
+    .configurationDisplayName(W.t("ourDistance"))
+    .description(W.t("distanceDesc"))
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -559,10 +580,10 @@ struct TimerView: View {
         let days = max(0, daysBetween(since, entry.date))
         if family == .accessoryRectangular {
           VStack(alignment: .leading, spacing: 1) {
-            Text("Ensemble depuis")
+            Text(W.t("togetherSince"))
               .font(.system(size: 12, weight: .semibold))
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-              Text("\(days) j")
+              Text(W.t("daysShort").replacingOccurrences(of: "%@", with: "\(days)"))
                 .font(.system(size: 20, weight: .bold, design: .rounded))
               Text(midnight, style: .timer)
                 .font(.system(size: 15, weight: .medium, design: .rounded))
@@ -572,7 +593,7 @@ struct TimerView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         } else {
           VStack(spacing: 4) {
-            Text("💞 Ensemble depuis")
+            Text("💞 " + W.t("togetherSince"))
               .font(.system(size: 13, weight: .semibold))
               .foregroundStyle(Color.filCreme.opacity(0.9))
               .lineLimit(1)
@@ -582,7 +603,7 @@ struct TimerView: View {
                 .foregroundStyle(Color.filCreme)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-              Text(days == 1 ? "jour" : "jours")
+              Text(days == 1 ? W.t("day") : W.t("days"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Color.filCreme.opacity(0.8))
               Text(midnight, style: .timer)
@@ -594,7 +615,7 @@ struct TimerView: View {
               HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(days)")
                   .font(.system(size: 40, weight: .bold, design: .rounded))
-                Text(days == 1 ? "jour" : "jours")
+                Text(days == 1 ? W.t("day") : W.t("days"))
                   .font(.system(size: 15, weight: .medium))
                   .opacity(0.85)
                 Text(midnight, style: .timer)
@@ -605,7 +626,7 @@ struct TimerView: View {
               .foregroundStyle(Color.filCreme)
               .minimumScaleFactor(0.6)
               .lineLimit(1)
-              Text("et chaque seconde compte")
+              Text(W.t("everySecond"))
                 .font(.system(size: 12))
                 .foregroundStyle(Color.filCreme.opacity(0.75))
             }
@@ -613,7 +634,7 @@ struct TimerView: View {
           .padding(.horizontal, 6)
         }
       } else {
-        Text("Réglez votre date dans Fil")
+        Text(W.t("setDate"))
           .font(.system(size: 13))
           .foregroundStyle(Color.filCreme.opacity(0.75))
           .multilineTextAlignment(.center)
@@ -631,9 +652,10 @@ struct TimerWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       TimerView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Compteur ensemble")
-    .description("Jours, heures, minutes et secondes depuis votre premier jour.")
+    .configurationDisplayName(W.t("timerName"))
+    .description(W.t("timerDesc"))
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
   }
 }
@@ -650,10 +672,10 @@ struct MissView: View {
     Group {
       if family == .accessoryRectangular {
         VStack(alignment: .leading, spacing: 1) {
-          Text(from ?? "Ta moitié")
+          Text(from ?? W.t("partner"))
             .font(.system(size: 12, weight: .semibold))
             .lineLimit(1)
-          Text(message ?? "pense à toi 💛")
+          Text(message ?? W.t("thinksOfYou"))
             .font(.system(size: 15, weight: .bold))
             .lineLimit(2)
         }
@@ -663,14 +685,14 @@ struct MissView: View {
           HStack(spacing: 8) {
             InitialBadge(name: from, size: family == .systemSmall ? 30 : 38)
             if family != .systemSmall {
-              Text(from ?? "Ta moitié")
+              Text(from ?? W.t("partner"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color.filCreme.opacity(0.9))
                 .lineLimit(1)
               Spacer(minLength: 0)
             }
           }
-          Text(message ?? "Ta moitié pense à toi 💛")
+          Text(message ?? W.t("missDefault"))
             .font(.system(size: family == .systemSmall ? 15 : 17, weight: .semibold))
             .foregroundStyle(Color.filCreme)
             .multilineTextAlignment(.center)
@@ -681,7 +703,7 @@ struct MissView: View {
             .frame(maxWidth: .infinity)
             .background(RoundedRectangle(cornerRadius: 14).fill(Color.filCreme.opacity(0.16)))
           if let at = at, message != nil {
-            (Text("il y a ") + Text(at, style: .relative))
+            Text(at, format: .relative(presentation: .named))
               .font(.system(size: 11))
               .foregroundStyle(Color.filCreme.opacity(0.7))
               .lineLimit(1)
@@ -702,11 +724,148 @@ struct MissWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: FilProvider()) { entry in
       MissView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Tu me manques")
-    .description("La dernière attention envoyée par ta moitié, dès qu'elle arrive.")
+    .configurationDisplayName(W.t("missName"))
+    .description(W.t("missDesc"))
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
   }
+}
+
+// MARK: - Flux du widget (photos « widget » + dessin), lu directement en ligne
+
+/// Les widgets n'attendent pas l'ouverture de l'app : à chaque rechargement
+/// (déclenché par une notification ou toutes les 15 min), ils interrogent la
+/// fonction serveur widget-feed avec la clé rangée par l'app dans l'App Group,
+/// puis mettent en cache photos et dessin.
+enum Feed {
+  static let maxPhotos = 6
+  private static let lock = NSLock()
+
+  static func refresh(_ done: @escaping () -> Void) {
+    guard
+      let base = Shared.str("feed_url"),
+      let token = Shared.str("feed_token"),
+      var comps = URLComponents(string: base)
+    else { done(); return }
+    let since = ISO8601DateFormatter().string(from: Calendar.current.startOfDay(for: Date()))
+    comps.queryItems = [URLQueryItem(name: "t", value: token), URLQueryItem(name: "since", value: since)]
+    guard let url = comps.url else { done(); return }
+    var req = URLRequest(url: url)
+    req.timeoutInterval = 10
+
+    URLSession.shared.dataTask(with: req) { data, _, _ in
+      // On quitte la file de URLSession : les téléchargements ci-dessous
+      // attendent leur réponse, ce qui la bloquerait.
+      DispatchQueue.global(qos: .utility).async { handle(data, done) }
+    }.resume()
+  }
+
+  private static func handle(_ data: Data?, _ done: @escaping () -> Void) {
+      guard
+        let data = data,
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+        obj["error"] == nil
+      else { done(); return }
+      let d = Shared.defaults
+      if let drawing = obj["drawing"] as? String { d?.set(drawing, forKey: "drawing_json") }
+      if let name = obj["partnerName"] as? String, !name.isEmpty { d?.set(name, forKey: "wp_from") }
+      storeMusic(obj["music"] as? [String: Any])
+
+      let photos = (obj["photos"] as? [[String: Any]]) ?? []
+      let today = (obj["today"] as? Bool) ?? false
+      let signature = photos.compactMap { $0["path"] as? String }.joined(separator: "|")
+      if photos.isEmpty {
+        d?.set(0, forKey: "wp_count")
+        d?.set("", forKey: "wp_paths")
+        done()
+        return
+      }
+      if signature == d?.string(forKey: "wp_paths") { done(); return }
+
+      // Téléchargement des photos (réduites) l'une après l'autre.
+      var images: [(String, String)] = []
+      for p in photos.prefix(maxPhotos) {
+        guard let raw = p["url"] as? String, let u = URL(string: raw) else { continue }
+        let sem = DispatchSemaphore(value: 0)
+        var jpeg: Data?
+        URLSession.shared.downloadTask(with: u) { file, _, _ in
+          if let file = file { jpeg = thumbnailJPEG(at: file, maxPixel: 600) }
+          sem.signal()
+        }.resume()
+        _ = sem.wait(timeout: .now() + 12)
+        if let jpeg = jpeg {
+          images.append((jpeg.base64EncodedString(), (p["caption"] as? String) ?? ""))
+        }
+      }
+      lock.lock()
+      for (i, img) in images.enumerated() {
+        d?.set(img.0, forKey: "wp_b64_\(i)")
+        d?.set(img.1, forKey: "wp_caption_\(i)")
+      }
+      d?.set(images.count, forKey: "wp_count")
+      d?.set(today ? images.count : 0, forKey: "wp_total")
+      d?.set(today ? widgetDay(Date()) : "", forKey: "wp_day")
+      if images.count == photos.prefix(maxPhotos).count { d?.set(signature, forKey: "wp_paths") }
+      lock.unlock()
+      done()
+  }
+}
+
+extension Feed {
+  /// Dernier morceau envoyé par ta moitié (« Partager → Fil ») : texte +
+  /// pochette réduite (en cache).
+  static func storeMusic(_ m: [String: Any]?) {
+    let d = Shared.defaults
+    guard let m = m, (m["connected"] as? Bool) == true, let title = m["title"] as? String, !title.isEmpty else {
+      d?.set(m == nil ? "" : "0", forKey: "music_connected")
+      d?.set("", forKey: "music_title")
+      return
+    }
+    d?.set("1", forKey: "music_connected")
+    d?.set(title, forKey: "music_title")
+    d?.set((m["artist"] as? String) ?? "", forKey: "music_artist")
+    d?.set((m["playing"] as? Bool) == true ? "1" : "0", forKey: "music_playing")
+    d?.set((m["url"] as? String) ?? "", forKey: "music_url")
+    d?.set((m["played_at"] as? String) ?? (m["at"] as? String) ?? "", forKey: "music_when")
+    d?.set((m["note"] as? String) ?? "", forKey: "music_note")
+    let art = (m["art"] as? String) ?? ""
+    if art != d?.string(forKey: "music_art_url") {
+      var b64 = ""
+      if let u = URL(string: art), !art.isEmpty {
+        let sem = DispatchSemaphore(value: 0)
+        URLSession.shared.downloadTask(with: u) { file, _, _ in
+          if let file = file, let jpeg = thumbnailJPEG(at: file, maxPixel: 360) {
+            b64 = jpeg.base64EncodedString()
+          }
+          sem.signal()
+        }.resume()
+        _ = sem.wait(timeout: .now() + 8)
+      }
+      d?.set(b64, forKey: "music_art_b64")
+      d?.set(b64.isEmpty ? "" : art, forKey: "music_art_url")
+    }
+  }
+}
+
+/// Réduit une image sans la charger entièrement (les widgets ont peu de mémoire).
+func thumbnailJPEG(at url: URL, maxPixel: Int) -> Data? {
+  guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+  let options: [CFString: Any] = [
+    kCGImageSourceCreateThumbnailFromImageAlways: true,
+    kCGImageSourceCreateThumbnailWithTransform: true,
+    kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+  ]
+  guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+    return nil
+  }
+  let out = NSMutableData()
+  guard let dest = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil) else {
+    return nil
+  }
+  CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.6] as CFDictionary)
+  guard CGImageDestinationFinalize(dest) else { return nil }
+  return out as Data
 }
 
 // MARK: - Widget « Photo du jour » (photos envoyées POUR le widget, en direct)
@@ -731,20 +890,23 @@ struct LiveProvider: TimelineProvider {
     completion(LiveEntry(date: Date(), index: max(0, Shared.int("wp_count") - 1)))
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<LiveEntry>) -> Void) {
-    let count = Shared.int("wp_count")
-    let now = Date()
-    guard count > 1 else {
-      let next = Calendar.current.date(byAdding: .hour, value: 1, to: now) ?? now
-      completion(Timeline(entries: [LiveEntry(date: now, index: 0)], policy: .after(next)))
-      return
+    Feed.refresh {
+      let count = Shared.int("wp_count")
+      let now = Date()
+      let later = now.addingTimeInterval(15 * 60)
+      guard count > 1 else {
+        completion(Timeline(entries: [LiveEntry(date: now, index: 0)], policy: .after(later)))
+        return
+      }
+      // On commence par la plus récente, puis elles défilent toutes les 20 s
+      // pendant 15 min ; ensuite le widget revérifie s'il y en a de nouvelles.
+      var entries: [LiveEntry] = []
+      for i in 0..<45 {
+        let index = ((count - 1 - i) % count + count) % count
+        entries.append(LiveEntry(date: now.addingTimeInterval(Double(i) * 20), index: index))
+      }
+      completion(Timeline(entries: entries, policy: .after(later)))
     }
-    // On commence par la plus récente, puis elles défilent toutes les 20 s.
-    var entries: [LiveEntry] = []
-    for i in 0..<180 {
-      let index = ((count - 1 - i) % count + count) % count
-      entries.append(LiveEntry(date: now.addingTimeInterval(Double(i) * 20), index: index))
-    }
-    completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
 
@@ -763,7 +925,7 @@ struct LivePhotoView: View {
       if image == nil {
         VStack(spacing: 6) {
           Text("📷").font(.system(size: 40))
-          Text("Touchez pour envoyer une photo à ta moitié")
+          Text(W.t("tapToSend"))
             .font(.system(size: 12))
             .foregroundStyle(Color.filCreme.opacity(0.85))
             .multilineTextAlignment(.center)
@@ -824,11 +986,144 @@ struct LivePhotoWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: LiveProvider()) { entry in
       LivePhotoView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
     }
-    .configurationDisplayName("Photo du jour")
-    .description("Les photos que ta moitié t'envoie pour ton widget. Touche-le pour lui en envoyer une.")
+    .configurationDisplayName(W.t("livePhotoName"))
+    .description(W.t("livePhotoDesc"))
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     .contentMarginsDisabled()
+  }
+}
+
+// MARK: - Widget « Ce que ta moitié t'a fait écouter »
+
+struct MusicProvider: TimelineProvider {
+  func placeholder(in context: Context) -> DayEntry { DayEntry(date: Date()) }
+  func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
+    completion(DayEntry(date: Date()))
+  }
+  func getTimeline(in context: Context, completion: @escaping (Timeline<DayEntry>) -> Void) {
+    Feed.refresh {
+      let now = Date()
+      // iOS limite les rafraîchissements : on redemande toutes les 10 min.
+      completion(Timeline(entries: [DayEntry(date: now)], policy: .after(now.addingTimeInterval(10 * 60))))
+    }
+  }
+}
+
+func isoDate(_ s: String?) -> Date? {
+  guard let s = s, !s.isEmpty else { return nil }
+  let f = ISO8601DateFormatter()
+  f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  if let d = f.date(from: s) { return d }
+  f.formatOptions = [.withInternetDateTime]
+  return f.date(from: s)
+}
+
+struct MusicView: View {
+  @Environment(\.widgetFamily) var family
+  var entry: DayEntry
+  var body: some View {
+    let name = Shared.str("partner_name") ?? Shared.str("wp_from") ?? W.t("partner")
+    let title = Shared.str("music_title")
+    let artist = Shared.str("music_artist") ?? ""
+    let playing = Shared.str("music_playing") == "1"
+    let when = isoDate(Shared.str("music_when"))
+    let art: UIImage? = Shared.str("music_art_b64").flatMap { Data(base64Encoded: $0) }.flatMap { UIImage(data: $0) }
+    let note = Shared.str("music_note") ?? ""
+    let status: Text = playing
+      ? Text("● " + W.t("listening"))
+      : (when.map { Text(W.t("sharedPrefix")) + Text($0, format: .relative(presentation: .named)) } ?? Text(""))
+
+    Group {
+      if family == .accessoryRectangular {
+        VStack(alignment: .leading, spacing: 1) {
+          Text("🎧 \(name)").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+          Text(title ?? W.t("noSong")).font(.system(size: 15, weight: .bold)).lineLimit(1)
+          if !artist.isEmpty { Text(artist).font(.system(size: 12)).lineLimit(1) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      } else if let title = title {
+        HStack(spacing: 12) {
+          if family != .systemSmall {
+            artView(art, size: 96)
+          }
+          VStack(alignment: .leading, spacing: 3) {
+            Text("🎧 \(name.uppercased())")
+              .font(.system(size: 11, weight: .bold))
+              .foregroundStyle(Color.filAmbre)
+              .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(title)
+              .font(.system(size: family == .systemSmall ? 15 : 17, weight: .bold))
+              .foregroundStyle(Color.filCreme)
+              .lineLimit(2)
+            Text(artist)
+              .font(.system(size: 13))
+              .foregroundStyle(Color.filCreme.opacity(0.8))
+              .lineLimit(1)
+            if !note.isEmpty && family != .systemSmall {
+              Text(W.t("quote").replacingOccurrences(of: "%@", with: note))
+                .font(.system(size: 12).italic())
+                .foregroundStyle(Color.filCreme.opacity(0.9))
+                .lineLimit(1)
+            }
+            status
+              .font(.system(size: 11, weight: .semibold))
+              .foregroundStyle(playing ? Color(red: 0.11, green: 0.73, blue: 0.33) : Color.filCreme.opacity(0.6))
+              .lineLimit(1)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(family == .systemSmall ? 2 : 0)
+      } else {
+        VStack(spacing: 6) {
+          Text("🎧").font(.system(size: 34))
+          Text(W.t("musicEmpty").replacingOccurrences(of: "%@", with: name))
+            .font(.system(size: 12))
+            .foregroundStyle(Color.filCreme.opacity(0.8))
+            .multilineTextAlignment(.center)
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .containerBackground(for: .widget) {
+      ZStack {
+        Color.filEncre
+        // Petite pochette : en fond flouté sur le petit format.
+        if family == .systemSmall, let art = art {
+          Image(uiImage: art).resizable().scaledToFill().blur(radius: 14).opacity(0.55)
+          Color.filEncre.opacity(0.35)
+        }
+      }
+    }
+    .widgetURL(URL(string: "fil:///playlist"))
+  }
+
+  @ViewBuilder
+  func artView(_ art: UIImage?, size: CGFloat) -> some View {
+    if let art = art {
+      Image(uiImage: art).resizable().scaledToFill()
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    } else {
+      RoundedRectangle(cornerRadius: 12).fill(Color.filPrune)
+        .frame(width: size, height: size)
+        .overlay(Text("🎵").font(.system(size: 34)))
+    }
+  }
+}
+
+struct MusicWidget: Widget {
+  let kind = "FilMusic"
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: MusicProvider()) { entry in
+      MusicView(entry: entry)
+        .environment(\.locale, Locale(identifier: W.lang))
+    }
+    .configurationDisplayName(W.t("musicName"))
+    .description(W.t("musicDesc"))
+    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
   }
 }
 
@@ -847,5 +1142,6 @@ struct FilWidgets: WidgetBundle {
     TimerWidget()
     MissWidget()
     LivePhotoWidget()
+    MusicWidget()
   }
 }

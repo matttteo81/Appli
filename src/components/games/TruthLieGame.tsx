@@ -7,6 +7,7 @@ import { useCoupleTable } from '../../hooks/useCoupleTable';
 import { useAuth } from '../../store/auth';
 import { supabase } from '../../lib/supabase';
 import type { GameResponse } from '../../types/db';
+import { useT } from '../../i18n';
 
 type TLSet = { s: [string, string, string]; lie: number };
 
@@ -20,6 +21,7 @@ function parseSet(value?: string): TLSet | null {
 }
 
 export function TruthLieGame() {
+  const t = useT();
   const { rows } = useCoupleTable<GameResponse>('game_responses');
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -88,9 +90,9 @@ export function TruthLieGame() {
     <View style={{ gap: spacing.lg }}>
       {/* Section 1 : mes affirmations */}
       <View style={styles.block}>
-        <ThemedText variant="title">Tes affirmations</ThemedText>
+        <ThemedText variant="title">{t('truthLie.yourStatements')}</ThemedText>
         <ThemedText variant="body" color={colors.texteGris} style={{ marginBottom: spacing.sm }}>
-          Écris 2 vérités et 1 mensonge, puis marque le mensonge.
+          {t('truthLie.instructions')}
         </ThemedText>
 
         {!mySet ? (
@@ -102,7 +104,7 @@ export function TruthLieGame() {
             ].map((row) => (
               <View key={row.i} style={styles.stmtRow}>
                 <Input
-                  placeholder={`Affirmation ${row.i + 1}`}
+                  placeholder={t('truthLie.statementN', { n: row.i + 1 })}
                   value={row.v}
                   onChangeText={row.set}
                   style={{ flex: 1 }}
@@ -112,28 +114,27 @@ export function TruthLieGame() {
                   style={[styles.lieTag, lie === row.i && styles.lieTagOn]}
                 >
                   <Text style={[styles.lieTagTxt, lie === row.i && { color: colors.creme }]}>
-                    mensonge
+                    {t('truthLie.lieTag')}
                   </Text>
                 </Pressable>
               </View>
             ))}
             <Pressable onPress={submitSet} style={styles.primary}>
-              <Text style={styles.primaryTxt}>Envoyer à {partner?.display_name ?? 'ta moitié'}</Text>
+              <Text style={styles.primaryTxt}>{t('truthLie.sendTo', { name: partner?.display_name ?? t('gameplay.yourPartner') })}</Text>
             </Pressable>
           </>
         ) : (
           <View style={styles.doneBox}>
-            <ThemedText variant="bodyMedium" color={colors.encre}>✅ Envoyé !</ThemedText>
+            <ThemedText variant="bodyMedium" color={colors.encre}>{t('truthLie.sent')}</ThemedText>
             {partnerGuessRow ? (
               <ThemedText variant="body" color={Number(partnerGuessRow.value) === mySet.lie ? '#5E7A54' : colors.corail} style={{ marginTop: 4 }}>
-                {partner?.display_name ?? 'Ta moitié'}{' '}
                 {Number(partnerGuessRow.value) === mySet.lie
-                  ? 'a trouvé ton mensonge ! 🎯'
-                  : 's’est trompé·e 😄'}
+                  ? t('truthLie.partnerFound', { name: partner?.display_name ?? t('gameplay.yourPartnerCap') })
+                  : t('truthLie.partnerWrong', { name: partner?.display_name ?? t('gameplay.yourPartnerCap') })}
               </ThemedText>
             ) : (
               <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 4 }}>
-                En attente que {partner?.display_name ?? 'ta moitié'} devine…
+                {t('truthLie.waitingGuess', { name: partner?.display_name ?? t('gameplay.yourPartner') })}
               </ThemedText>
             )}
           </View>
@@ -142,15 +143,15 @@ export function TruthLieGame() {
 
       {/* Section 2 : deviner le partenaire */}
       <View style={styles.block}>
-        <ThemedText variant="title">Devine {partner?.display_name ?? 'ta moitié'}</ThemedText>
+        <ThemedText variant="title">{t('truthLie.guessTitle', { name: partner?.display_name ?? t('gameplay.yourPartner') })}</ThemedText>
         {!partnerSet ? (
           <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 4 }}>
-            En attente de ses affirmations…
+            {t('truthLie.waitingStatements')}
           </ThemedText>
         ) : (
           <>
             <ThemedText variant="body" color={colors.texteGris} style={{ marginBottom: spacing.sm }}>
-              {myGuessIdx == null ? 'Lequel est le mensonge ?' : 'Résultat :'}
+              {myGuessIdx == null ? t('truthLie.whichIsLie') : t('truthLie.result')}
             </ThemedText>
             {partnerSet.s.map((stmt, i) => {
               const chosen = myGuessIdx === i;
@@ -169,14 +170,14 @@ export function TruthLieGame() {
                   <ThemedText variant="bodyMedium" color={colors.texteSombre}>
                     {stmt}
                   </ThemedText>
-                  {revealed && isLie ? <Text style={styles.lieMark}>🤥 le mensonge</Text> : null}
+                  {revealed && isLie ? <Text style={styles.lieMark}>{t('truthLie.theLie')}</Text> : null}
                 </Pressable>
               );
             })}
             {myGuessIdx != null ? (
               <View style={[styles.reveal, { backgroundColor: myGuessIdx === partnerSet.lie ? '#EEF3EC' : '#FBEFEA' }]}>
                 <ThemedText variant="bodyMedium" center color={myGuessIdx === partnerSet.lie ? '#5E7A54' : colors.corail}>
-                  {myGuessIdx === partnerSet.lie ? '🎯 Bien vu, c’était le mensonge !' : '😄 Raté !'}
+                  {myGuessIdx === partnerSet.lie ? t('truthLie.rightGuess') : t('truthLie.wrongGuess')}
                 </ThemedText>
               </View>
             ) : null}
@@ -185,7 +186,7 @@ export function TruthLieGame() {
       </View>
 
       <Pressable onPress={() => setRound((r) => r + 1)} style={styles.newRound}>
-        <Text style={styles.newRoundTxt}>↻ Nouvelle manche</Text>
+        <Text style={styles.newRoundTxt}>{t('truthLie.newRound')}</Text>
       </Pressable>
     </View>
   );

@@ -7,9 +7,11 @@ import { useCoupleTable } from '../../hooks/useCoupleTable';
 import { useAuth } from '../../store/auth';
 import { supabase } from '../../lib/supabase';
 import type { GameResponse } from '../../types/db';
-import { Q36_QUESTIONS } from '../../lib/gamesData';
+import { Q36_QUESTIONS_COUNT, q36Question } from '../../lib/gamesData';
+import { useT } from '../../i18n';
 
 export function Q36Game() {
+  const t = useT();
   const { rows } = useCoupleTable<GameResponse>('game_responses');
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -42,23 +44,23 @@ export function Q36Game() {
     );
   };
 
-  const serie = idx < 12 ? 'Série 1' : idx < 24 ? 'Série 2' : 'Série 3';
+  const serie = t('q36.series', { n: idx < 12 ? 1 : idx < 24 ? 2 : 3 });
 
   return (
     <View style={{ flex: 1, justifyContent: 'space-between' }}>
       <View>
         <ThemedText variant="label" color={colors.texteGris} center>
-          {serie} · {idx + 1} / {Q36_QUESTIONS.length}
+          {serie} · {idx + 1} / {Q36_QUESTIONS_COUNT}
         </ThemedText>
         <View style={styles.card}>
           <Text style={{ fontSize: 34 }}>💞</Text>
           <ThemedText variant="title" center color={colors.encre} style={{ marginTop: spacing.sm }}>
-            {Q36_QUESTIONS[idx]}
+            {q36Question(idx)}
           </ThemedText>
         </View>
 
         <Input
-          placeholder="Ta réponse (optionnel)…"
+          placeholder={t('q36.answerPlaceholder')}
           value={draft}
           onChangeText={setDraft}
           onBlur={save}
@@ -67,22 +69,22 @@ export function Q36Game() {
         />
         {theirs ? (
           <View style={styles.theirs}>
-            <Text style={styles.theirsLabel}>{(partner?.display_name ?? 'Ta moitié').toUpperCase()}</Text>
+            <Text style={styles.theirsLabel}>{(partner?.display_name ?? t('gameplay.yourPartnerCap')).toUpperCase()}</Text>
             <ThemedText variant="body" color={colors.encre}>{theirs.value}</ThemedText>
           </View>
         ) : (
           <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.md }}>
-            {partner?.display_name ?? 'Ta moitié'} n’a pas encore répondu.
+            {t('q36.notAnswered', { name: partner?.display_name ?? t('gameplay.yourPartnerCap') })}
           </ThemedText>
         )}
       </View>
 
       <View style={styles.nav}>
         <Pressable onPress={() => { save(); setIdx((i) => Math.max(0, i - 1)); }} disabled={idx === 0} style={[styles.navBtn, idx === 0 && { opacity: 0.4 }]}>
-          <Text style={styles.navTxt}>‹ Précédent</Text>
+          <Text style={styles.navTxt}>{t('gameplay.previous')}</Text>
         </Pressable>
-        <Pressable onPress={() => { save(); setIdx((i) => Math.min(Q36_QUESTIONS.length - 1, i + 1)); }} disabled={idx === Q36_QUESTIONS.length - 1} style={[styles.navBtn, idx === Q36_QUESTIONS.length - 1 && { opacity: 0.4 }]}>
-          <Text style={styles.navTxt}>Suivant ›</Text>
+        <Pressable onPress={() => { save(); setIdx((i) => Math.min(Q36_QUESTIONS_COUNT - 1, i + 1)); }} disabled={idx === Q36_QUESTIONS_COUNT - 1} style={[styles.navBtn, idx === Q36_QUESTIONS_COUNT - 1 && { opacity: 0.4 }]}>
+          <Text style={styles.navTxt}>{t('gameplay.next')}</Text>
         </Pressable>
       </View>
     </View>

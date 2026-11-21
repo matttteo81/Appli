@@ -24,15 +24,17 @@ import { supabase } from '../src/lib/supabase';
 import { markSeen } from '../src/lib/homeBadges';
 import { pushToPartner } from '../src/lib/push';
 import type { LoveNote } from '../src/types/db';
+import { t as tr, useT } from '../src/i18n';
+import { longDate, timeOf } from '../src/i18n/format';
 
 function frDate(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-    + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return tr('notes.dateAt', { date: longDate(d, false), time: timeOf(d) });
 }
 
 export default function Notes() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -50,20 +52,20 @@ export default function Notes() {
   const now = Date.now();
 
   const send = async () => {
-    const t = body.trim();
-    if (!t || !couple || !profile) return;
+    const text = body.trim();
+    if (!text || !couple || !profile) return;
     setSending(true);
     await supabase.from('love_notes').insert({
       couple_id: couple.id,
       author_id: profile.id,
       to_id: partner?.id ?? null,
-      body: t,
+      body: text,
       reveal_at: scheduled ? revealAt.toISOString() : null,
     });
     pushToPartner(
       partner?.id,
       `💌 ${profile.display_name}`,
-      scheduled ? 't’a laissé une surprise scellée 🔒' : 't’a envoyé un petit mot 💌',
+      scheduled ? t('notes.pushSealed') : t('notes.pushSent'),
     );
     setSending(false);
     setBody('');
@@ -97,17 +99,17 @@ export default function Notes() {
           <Text style={styles.stamp}>➤</Text>
           <View style={{ flex: 1 }}>
             <ThemedText variant="label" color={colors.texteGris}>
-              ENVOYÉE À {partner?.display_name?.toUpperCase() ?? '❤'}
+              {t('notes.sentTo', { name: partner?.display_name?.toUpperCase() ?? '❤' })}
             </ThemedText>
             <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
               {n.body}
             </ThemedText>
             <ThemedText variant="body" color={locked ? colors.corail : colors.sauge} style={{ marginTop: 4, fontSize: 13 }}>
               {locked
-                ? `🔒 scellée jusqu'au ${frDate(n.reveal_at!)}`
+                ? t('notes.sealedUntil', { date: frDate(n.reveal_at!) })
                 : n.opened
-                ? `💗 ouverte le ${n.opened_at ? frDate(n.opened_at) : ''}`
-                : '📬 pas encore ouverte'}
+                ? t('notes.openedOn', { date: n.opened_at ? frDate(n.opened_at) : '' })
+                : t('notes.notOpenedYet')}
             </ThemedText>
           </View>
         </Pressable>
@@ -120,9 +122,9 @@ export default function Notes() {
         <View style={[styles.env, styles.locked]}>
           <Text style={styles.stampBig}>🔒</Text>
           <View style={{ flex: 1 }}>
-            <ThemedText variant="title" color={colors.creme}>Une surprise scellée…</ThemedText>
+            <ThemedText variant="title" color={colors.creme}>{t('notes.sealedSurprise')}</ThemedText>
             <ThemedText variant="body" color={colors.creme} style={{ opacity: 0.85, marginTop: 2 }}>
-              Ouvrable le {frDate(n.reveal_at!)}
+              {t('notes.openableOn', { date: frDate(n.reveal_at!) })}
             </ThemedText>
           </View>
         </View>
@@ -135,7 +137,7 @@ export default function Notes() {
         <Text style={styles.stampBig}>{n.opened ? '💌' : '✉️'}</Text>
         <View style={{ flex: 1 }}>
           <ThemedText variant="title" color={n.opened ? colors.encre : colors.creme}>
-            {n.opened ? 'Un mot de ' + (partner?.display_name ?? '❤') : 'Un mot t’attend 💛'}
+            {n.opened ? t('notes.noteFrom', { name: partner?.display_name ?? '❤' }) : t('notes.noteWaiting')}
           </ThemedText>
           {n.opened ? (
             <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
@@ -143,7 +145,7 @@ export default function Notes() {
             </ThemedText>
           ) : (
             <ThemedText variant="body" color={colors.creme} style={{ opacity: 0.9, marginTop: 2 }}>
-              Touche pour l’ouvrir
+              {t('notes.tapToOpen')}
             </ThemedText>
           )}
         </View>
@@ -155,9 +157,9 @@ export default function Notes() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Petits mots 💌</ThemedText>
+        <ThemedText variant="title">{t('notes.title')} 💌</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -166,7 +168,7 @@ export default function Notes() {
           <ActivityIndicator color={colors.prune} />
         </View>
       ) : rows.length === 0 ? (
-        <EmptyState emoji="💌" title="Des mots doux, quand il le faut" subtitle="Écris un petit mot scellé. Ouvrable tout de suite, ou programmé pour une date qui compte." />
+        <EmptyState emoji="💌" title={t('notes.emptyTitle')} subtitle={t('notes.emptySubtitle')} />
       ) : (
         <FlatList
           data={rows}
@@ -184,9 +186,9 @@ export default function Notes() {
       <Modal visible={composing} animationType="slide" transparent onRequestClose={() => setComposing(false)}>
         <KeyboardAvoidingView style={styles.modalWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.sheet}>
-            <ThemedText variant="title" center>Un mot pour {partner?.display_name ?? '❤'}</ThemedText>
+            <ThemedText variant="title" center>{t('notes.noteFor', { name: partner?.display_name ?? '❤' })}</ThemedText>
             <TextInput
-              placeholder="Écris ce que tu ressens…"
+              placeholder={t('notes.bodyPlaceholder')}
               placeholderTextColor={colors.texteGris}
               value={body}
               onChangeText={setBody}
@@ -195,9 +197,9 @@ export default function Notes() {
             />
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
-                <ThemedText variant="bodyMedium">Programmer l’ouverture</ThemedText>
+                <ThemedText variant="bodyMedium">{t('notes.scheduleOpening')}</ThemedText>
                 <ThemedText variant="body" color={colors.texteGris} style={{ fontSize: 13 }}>
-                  {scheduled ? `Scellé jusqu’au ${frDate(revealAt.toISOString())}` : 'Ouvrable tout de suite'}
+                  {scheduled ? t('notes.sealedUntilShort', { date: frDate(revealAt.toISOString()) }) : t('notes.openableNow')}
                 </ThemedText>
               </View>
               <Switch value={scheduled} onValueChange={setScheduled} trackColor={{ true: colors.ambre }} />
@@ -221,8 +223,8 @@ export default function Notes() {
               />
             ) : null}
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-              <Button title="Annuler" variant="ghost" onPress={() => setComposing(false)} style={{ flex: 1 }} />
-              <Button title="Sceller 💌" onPress={send} loading={sending} disabled={!body.trim()} style={{ flex: 1 }} />
+              <Button title={t('common.cancel')} variant="ghost" onPress={() => setComposing(false)} style={{ flex: 1 }} />
+              <Button title={t('notes.seal')} onPress={send} loading={sending} disabled={!body.trim()} style={{ flex: 1 }} />
             </View>
           </View>
         </KeyboardAvoidingView>

@@ -11,8 +11,10 @@ import { Button, Input, ThemedText } from '../src/components/ui';
 import { colors, skyGradients } from '../src/theme/colors';
 import { fonts, spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
+import { useT } from '../src/i18n';
 
 export default function Pair() {
+  const t = useT();
   const createCouple = useAuth((s) => s.createCouple);
   const joinCouple = useAuth((s) => s.joinCouple);
   const signOut = useAuth((s) => s.signOut);
@@ -32,7 +34,7 @@ export default function Pair() {
     try {
       await createCouple();
     } catch (e: any) {
-      setError(e?.message ?? 'Erreur');
+      setError(e?.message ?? t('pair.error'));
       setBusy(false);
     }
   };
@@ -43,7 +45,7 @@ export default function Pair() {
     try {
       await joinCouple(joinCode);
     } catch (e: any) {
-      setError(e?.message ?? 'Erreur');
+      setError(e?.message ?? t('pair.error'));
       setBusy(false);
     }
   };
@@ -63,7 +65,7 @@ export default function Pair() {
           keyboardShouldPersistTaps="handled"
         >
           <ThemedText variant="display" color={colors.encre} center>
-            Bonjour {profile?.display_name} 🌸
+            {t('pair.hello', { name: profile?.display_name ?? '' })}
           </ThemedText>
           <ThemedText
             variant="body"
@@ -71,18 +73,18 @@ export default function Pair() {
             center
             style={{ marginTop: 6, marginBottom: spacing.xl, opacity: 0.85 }}
           >
-            Reliez vos deux téléphones pour commencer.
+            {t('pair.subtitle')}
           </ThemedText>
 
           {mode === 'choix' && (
             <View style={{ gap: spacing.md }}>
               <Button
-                title="Créer notre couple"
+                title={t('pair.create')}
                 onPress={onCreate}
                 loading={busy}
               />
               <Button
-                title="J'ai un code d'invitation"
+                title={t('pair.haveCode')}
                 variant="secondary"
                 onPress={() => setMode('rejoindre')}
               />
@@ -92,7 +94,7 @@ export default function Pair() {
           {mode === 'rejoindre' && (
             <View style={{ gap: spacing.md }}>
               <Input
-                placeholder="Code (ex : ABC123)"
+                placeholder={t('pair.codePlaceholder')}
                 autoCapitalize="characters"
                 value={joinCode}
                 onChangeText={setJoinCode}
@@ -104,9 +106,9 @@ export default function Pair() {
                   letterSpacing: 4,
                 }}
               />
-              <Button title="Nous relier" onPress={onJoin} loading={busy} />
+              <Button title={t('pair.join')} onPress={onJoin} loading={busy} />
               <Button
-                title="Retour"
+                title={t('common.back')}
                 variant="ghost"
                 onPress={() => {
                   setMode('choix');
@@ -136,7 +138,7 @@ export default function Pair() {
               color={colors.encre}
               style={{ opacity: 0.7 }}
             >
-              Se déconnecter
+              {t('pair.signOut')}
             </ThemedText>
           </Pressable>
         </ScrollView>

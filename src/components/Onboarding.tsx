@@ -14,29 +14,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedText } from './ui';
 import { colors } from '../theme/colors';
 import { fonts, radius, spacing } from '../theme/typography';
+import { useT } from '../i18n';
 
 const KEY = 'fil_onboarding_seen_v1';
 const { width } = Dimensions.get('window');
 
+// Textes traduits à l'affichage : onboarding.<id>Title / onboarding.<id>Body.
 const SLIDES = [
-  {
-    emoji: '🧵',
-    title: 'Bienvenue sur Fil',
-    body: 'Une petite app rien qu’à vous deux, pour garder le fil malgré la distance. 💛',
-  },
-  {
-    emoji: '🔗',
-    title: 'Reliez-vous',
-    body: 'Partagez votre code de couple : messages, photos et souvenirs se synchronisent entre vos deux téléphones.',
-  },
-  {
-    emoji: '🔔',
-    title: 'Restez proches',
-    body: 'Autorisez les notifications pour ne rien manquer : petits mots, retrouvailles, jour de marché… On y va !',
-  },
+  { id: 'welcome', emoji: '🧵' },
+  { id: 'link', emoji: '🔗' },
+  { id: 'close', emoji: '🔔' },
 ];
 
 export function Onboarding() {
+  const t = useT();
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
   const scroller = useRef<ScrollView>(null);
@@ -71,7 +62,7 @@ export function Onboarding() {
       <LinearGradient colors={['#4A3B6B', '#1B1B3A']} style={StyleSheet.absoluteFill} />
       <View style={styles.top}>
         <Pressable onPress={finish} hitSlop={12}>
-          <Text style={styles.skip}>Passer</Text>
+          <Text style={styles.skip}>{t('onboarding.skip')}</Text>
         </Pressable>
       </View>
 
@@ -83,13 +74,13 @@ export function Onboarding() {
         onMomentumScrollEnd={onScroll}
       >
         {SLIDES.map((s) => (
-          <View key={s.title} style={[styles.slide, { width }]}>
+          <View key={s.id} style={[styles.slide, { width }]}>
             <Text style={styles.emoji}>{s.emoji}</Text>
             <ThemedText variant="display" center color={colors.creme} style={{ marginTop: spacing.lg }}>
-              {s.title}
+              {t(`onboarding.${s.id}Title`)}
             </ThemedText>
             <ThemedText variant="body" center color={colors.cremeDoux} style={styles.body}>
-              {s.body}
+              {t(`onboarding.${s.id}Body`)}
             </ThemedText>
           </View>
         ))}
@@ -102,7 +93,7 @@ export function Onboarding() {
           ))}
         </View>
         <Pressable style={styles.btn} onPress={next}>
-          <Text style={styles.btnTxt}>{index >= SLIDES.length - 1 ? 'Commencer 💛' : 'Suivant'}</Text>
+          <Text style={styles.btnTxt}>{index >= SLIDES.length - 1 ? t('onboarding.start') : t('onboarding.next')}</Text>
         </Pressable>
       </View>
     </View>

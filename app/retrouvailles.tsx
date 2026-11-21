@@ -20,19 +20,14 @@ import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
 import { pushToPartner } from '../src/lib/push';
 import type { ReunionTask } from '../src/types/db';
+import { useT } from '../src/i18n';
 
-/** Quelques idées pour démarrer la liste (ajoutées d'un tap). */
-const SUGGESTIONS = [
-  '✈️ Réserver les billets',
-  '📅 Poser les congés',
-  '🏨 Réserver le logement',
-  '🍽️ Choisir un resto',
-  '🎁 Préparer une surprise',
-  '💶 Prévoir le budget',
-];
+/** Quelques idées pour démarrer la liste (ajoutées d'un tap) : `reunion.suggestion.<i>`. */
+const SUGGESTIONS = [0, 1, 2, 3, 4, 5];
 
 export default function Retrouvailles() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -46,11 +41,11 @@ export default function Retrouvailles() {
   const todo = rows.filter((t) => !t.done).length;
 
   const add = async (value?: string) => {
-    const t = (value ?? text).trim();
-    if (!t || !couple || !profile) return;
+    const v = (value ?? text).trim();
+    if (!v || !couple || !profile) return;
     if (!value) setText('');
-    await supabase.from('reunion_tasks').insert({ couple_id: couple.id, author_id: profile.id, text: t });
-    pushToPartner(partner?.id, `🧳 ${profile.display_name}`, `a ajouté « ${t} » aux préparatifs`);
+    await supabase.from('reunion_tasks').insert({ couple_id: couple.id, author_id: profile.id, text: v });
+    pushToPartner(partner?.id, `🧳 ${profile.display_name}`, t('reunion.pushBody', { text: v }));
   };
 
   const toggle = async (task: ReunionTask) => {
@@ -74,9 +69,9 @@ export default function Retrouvailles() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Retrouvailles 🧳</ThemedText>
+        <ThemedText variant="title">{t('reunion.title')} 🧳</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -88,23 +83,23 @@ export default function Retrouvailles() {
         ) : rows.length === 0 ? (
           <FlatList
             data={SUGGESTIONS}
-            keyExtractor={(s) => s}
+            keyExtractor={(s) => String(s)}
             contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
             ListHeaderComponent={
               <View style={{ marginBottom: spacing.md }}>
                 <EmptyState
                   emoji="🧳"
-                  title="Préparez votre prochaine visite"
-                  subtitle="Une check-list à deux : billets, congés, logement, idées de sorties…"
+                  title={t('reunion.emptyTitle')}
+                  subtitle={t('reunion.emptySubtitle')}
                 />
                 <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.lg }}>
-                  IDÉES POUR DÉMARRER
+                  {t('reunion.ideasToStart')}
                 </ThemedText>
               </View>
             }
             renderItem={({ item }) => (
-              <Pressable onPress={() => add(item)} style={styles.suggestion}>
-                <ThemedText variant="body">{item}</ThemedText>
+              <Pressable onPress={() => add(t(`reunion.suggestion.${item}`))} style={styles.suggestion}>
+                <ThemedText variant="body">{t(`reunion.suggestion.${item}`)}</ThemedText>
                 <Text style={{ fontSize: 20, color: colors.corail }}>＋</Text>
               </Pressable>
             )}
@@ -117,7 +112,7 @@ export default function Retrouvailles() {
             contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 20 }}
             ListHeaderComponent={
               <ThemedText variant="label" color={colors.texteGris} style={{ marginBottom: spacing.sm }}>
-                {todo} À FAIRE · {rows.length - todo} PRÊT{rows.length - todo > 1 ? 'S' : ''}
+                {t('reunion.todoCount', { n: todo })} · {t('reunion.readyCount', { count: rows.length - todo })}
               </ThemedText>
             }
             renderItem={({ item }) => (
@@ -133,7 +128,7 @@ export default function Retrouvailles() {
                   {item.text}
                 </ThemedText>
                 {item.done && item.done_by ? (
-                  <Text style={styles.by}>{item.done_by === profile?.id ? 'toi' : partner?.display_name ?? '❤'}</Text>
+                  <Text style={styles.by}>{item.done_by === profile?.id ? t('reunion.you') : partner?.display_name ?? '❤'}</Text>
                 ) : null}
               </Pressable>
             )}
@@ -141,7 +136,7 @@ export default function Retrouvailles() {
         )}
 
         <View style={styles.inputBar}>
-          <Input placeholder="À préparer…" value={text} onChangeText={setText} style={{ flex: 1 }} onSubmitEditing={() => add()} />
+          <Input placeholder={t('reunion.inputPlaceholder')} value={text} onChangeText={setText} style={{ flex: 1 }} onSubmitEditing={() => add()} />
           <Pressable onPress={() => add()} disabled={!text.trim()} style={[styles.add, !text.trim() && { opacity: 0.4 }]}>
             <Text style={{ fontSize: 24, color: colors.encre }}>＋</Text>
           </Pressable>

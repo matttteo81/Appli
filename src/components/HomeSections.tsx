@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/typography';
+import { useT } from '../i18n';
 
 const ORDER_KEY = 'fil_home_order_v1';
 const GAP = spacing.md;
@@ -27,6 +28,7 @@ export function HomeSections({
   /** Pour bloquer le défilement de la page pendant qu'on déplace un bloc. */
   onDragging: (on: boolean) => void;
 }) {
+  const t = useT();
   const [saved, setSaved] = useState<string[]>([]);
   const [dragKey, setDragKey] = useState<string | null>(null);
   const dragY = useRef(new Animated.Value(0)).current;
@@ -156,7 +158,7 @@ export function HomeSections({
               <View
                 {...responderFor(key).panHandlers}
                 style={styles.grip}
-                accessibilityLabel="Déplacer ce bloc"
+                accessibilityLabel={t('home.moveBlock')}
               >
                 <Text style={styles.gripTxt}>↕</Text>
               </View>

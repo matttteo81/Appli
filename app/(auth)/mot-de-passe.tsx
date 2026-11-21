@@ -13,6 +13,7 @@ import { spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
 import { supabase, isSupabaseConfigured } from '../../src/lib/supabase';
 import { SupabaseSetupNotice } from '../../src/components/SupabaseSetupNotice';
+import { t as tr, useT } from '../../src/i18n';
 
 /**
  * Mot de passe oublié — en deux temps, sans quitter l'app :
@@ -23,6 +24,7 @@ import { SupabaseSetupNotice } from '../../src/components/SupabaseSetupNotice';
  * le modèle d'e-mail « Reset Password » de Supabase doit afficher {{ .Token }}.
  */
 export default function MotDePasseOublie() {
+  const t = useT();
   const router = useRouter();
   const setRecovering = useAuth((s) => s.setRecovering);
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -43,7 +45,7 @@ export default function MotDePasseOublie() {
     setInfo(null);
     const mail = email.trim();
     if (!mail.includes('@')) {
-      setError('Indique ton adresse e-mail.');
+      setError(t('auth.errEmailRequired'));
       return;
     }
     setBusy(true);
@@ -51,9 +53,7 @@ export default function MotDePasseOublie() {
       const { error: e } = await supabase.auth.resetPasswordForEmail(mail);
       if (e) throw e;
       setStep('code');
-      setInfo(
-        "Si un compte existe pour cette adresse, un code vient de t'être envoyé par e-mail.",
-      );
+      setInfo(t('auth.resetCodeSent'));
     } catch (e: any) {
       setError(traduire(e?.message));
     } finally {
@@ -65,11 +65,11 @@ export default function MotDePasseOublie() {
     setError(null);
     setInfo(null);
     if (code.trim().length < 6) {
-      setError('Saisis le code reçu par e-mail.');
+      setError(t('auth.errCodeRequired'));
       return;
     }
     if (password.length < 6) {
-      setError('Le mot de passe doit faire au moins 6 caractères.');
+      setError(t('auth.errPasswordShort'));
       return;
     }
     setBusy(true);
@@ -111,7 +111,7 @@ export default function MotDePasseOublie() {
           keyboardShouldPersistTaps="handled"
         >
           <ThemedText variant="title" color={colors.creme} center>
-            Mot de passe oublié
+            {t('auth.resetTitle')}
           </ThemedText>
           <ThemedText
             variant="body"
@@ -120,14 +120,14 @@ export default function MotDePasseOublie() {
             style={{ marginTop: 6, marginBottom: spacing.xl }}
           >
             {step === 'email'
-              ? 'Indique ton adresse : on t’envoie un code pour en choisir un nouveau.'
-              : 'Saisis le code reçu par e-mail, puis ton nouveau mot de passe.'}
+              ? t('auth.resetEmailHint')
+              : t('auth.resetCodeHint')}
           </ThemedText>
 
           <View style={{ gap: spacing.md }}>
             {step === 'email' ? (
               <Input
-                placeholder="Adresse e-mail"
+                placeholder={t('auth.email')}
                 autoCapitalize="none"
                 keyboardType="email-address"
                 value={email}
@@ -136,14 +136,14 @@ export default function MotDePasseOublie() {
             ) : (
               <>
                 <Input
-                  placeholder="Code reçu par e-mail"
+                  placeholder={t('auth.codePlaceholder')}
                   autoCapitalize="none"
                   keyboardType="number-pad"
                   value={code}
                   onChangeText={setCode}
                 />
                 <Input
-                  placeholder="Nouveau mot de passe"
+                  placeholder={t('auth.newPassword')}
                   secureTextEntry
                   value={password}
                   onChangeText={setPassword}
@@ -161,16 +161,16 @@ export default function MotDePasseOublie() {
               </ThemedText>
             ) : null}
             {step === 'email' ? (
-              <Button title="Recevoir un code" onPress={sendCode} loading={busy} />
+              <Button title={t('auth.getCode')} onPress={sendCode} loading={busy} />
             ) : (
               <>
                 <Button
-                  title="Changer mon mot de passe"
+                  title={t('auth.changePassword')}
                   onPress={changePassword}
                   loading={busy}
                 />
                 <Button
-                  title="Renvoyer un code"
+                  title={t('auth.resendCode')}
                   variant="ghost"
                   onPress={sendCode}
                   disabled={busy}
@@ -182,7 +182,7 @@ export default function MotDePasseOublie() {
           <View style={{ marginTop: spacing.xl, alignItems: 'center' }}>
             <Link href="/(auth)/sign-in">
               <ThemedText variant="bodyMedium" color={colors.ambre}>
-                Retour à la connexion
+                {t('auth.backToSignIn')}
               </ThemedText>
             </Link>
           </View>
@@ -193,15 +193,15 @@ export default function MotDePasseOublie() {
 }
 
 function traduire(msg?: string): string {
-  if (!msg) return 'Une erreur est survenue.';
+  if (!msg) return tr('common.error');
   const m = msg.toLowerCase();
   if (m.includes('expired') || m.includes('invalid'))
-    return 'Code incorrect ou expiré. Demande-en un nouveau.';
+    return tr('auth.errCodeInvalid');
   if (m.includes('rate limit') || m.includes('security purposes'))
-    return 'Trop de demandes. Patiente une minute avant de réessayer.';
+    return tr('auth.errRateLimit');
   if (m.includes('different from the old'))
-    return 'Choisis un mot de passe différent de l’ancien.';
+    return tr('auth.errSamePassword');
   if (m.includes('password'))
-    return 'Le mot de passe doit faire au moins 6 caractères.';
+    return tr('auth.errPasswordShort');
   return msg;
 }

@@ -14,6 +14,7 @@ import { colors } from '../src/theme/colors';
 import { fonts, spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
+import { useT } from '../src/i18n';
 
 const PALETTE = [
   colors.encre,
@@ -25,6 +26,7 @@ const PALETTE = [
 ];
 
 export default function Dessin() {
+  const t = useT();
   const router = useRouter();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -34,10 +36,10 @@ export default function Dessin() {
 
   const clearAll = () => {
     if (!couple) return;
-    Alert.alert('Effacer la toile ?', 'Le dessin sera effacé pour vous deux.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('drawing.clearConfirmTitle'), t('drawing.clearConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Effacer',
+        text: t('drawing.clear'),
         style: 'destructive',
         onPress: async () => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -56,13 +58,13 @@ export default function Dessin() {
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <ThemedText variant="bodyMedium" color={colors.corail}>
-            ‹ Retour
+            ‹ {t('common.back')}
           </ThemedText>
         </Pressable>
-        <ThemedText variant="title">Dessin partagé ✏️</ThemedText>
+        <ThemedText variant="title">{t('drawing.title')} ✏️</ThemedText>
         <Pressable onPress={clearAll} hitSlop={12}>
           <ThemedText variant="bodyMedium" color={colors.texteGris}>
-            Effacer
+            {t('drawing.clear')}
           </ThemedText>
         </Pressable>
       </View>
@@ -82,7 +84,7 @@ export default function Dessin() {
       )}
 
       <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.sm }}>
-        Dessine avec ton doigt — ta moitié voit tes traits en direct.
+        {t('drawing.hint')}
       </ThemedText>
 
       <BrushBar

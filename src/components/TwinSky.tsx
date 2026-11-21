@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors, momentForHour, skyGradients } from '../theme/colors';
 import { fonts, radius } from '../theme/typography';
 import { localHour, localTime } from '../lib/geo';
-import type { Weather } from '../lib/weather';
+import { codeInfo, type Weather } from '../lib/weather';
+import { useT } from '../i18n';
 
 type Side = {
   name: string;
@@ -26,6 +27,7 @@ export function TwinSky({
   partner: Side;
   streak?: number | null;
 }) {
+  const t = useT();
   // On rafraîchit l'heure chaque minute.
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -42,7 +44,7 @@ export function TwinSky({
       {streak && streak > 0 ? (
         <View style={styles.streakWrap} pointerEvents="none">
           <View style={styles.streakBadge}>
-            <Text style={styles.streakText}>🔥 {streak} jour{streak > 1 ? 's' : ''}</Text>
+            <Text style={styles.streakText}>🔥 {t('sky.streakDays', { count: streak })}</Text>
           </View>
         </View>
       ) : null}
@@ -57,6 +59,7 @@ function SkyHalf({
   side: Side;
   align: 'flex-start' | 'flex-end';
 }) {
+  const t = useT();
   const tz =
     side.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const hour = localHour(tz);
@@ -79,11 +82,11 @@ function SkyHalf({
         {side.name}
       </Text>
       <Text style={[styles.city, { color: textColor }]} numberOfLines={1}>
-        {side.city ?? 'Ville non choisie'}
+        {side.city ?? t('sky.noCity')}
       </Text>
       {side.weather ? (
         <Text style={[styles.weather, { color: textColor }]} numberOfLines={1}>
-          {side.weather.emoji} {side.weather.temp}° · {side.weather.label}
+          {side.weather.emoji} {side.weather.temp}° · {codeInfo(side.weather.code).label}
         </Text>
       ) : null}
     </LinearGradient>

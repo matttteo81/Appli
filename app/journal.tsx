@@ -27,17 +27,19 @@ import { useCoupleTable } from '../src/hooks/useCoupleTable';
 import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
 import type { Memory } from '../src/types/db';
+import { lang, useT } from '../src/i18n';
 
 function toISODate(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function formatDate(iso: string) {
   const d = new Date(iso + 'T12:00:00');
-  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return new Intl.DateTimeFormat(lang(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 }
 
 export default function Journal() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -82,7 +84,7 @@ export default function Journal() {
 
   const pickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Accès refusé', 'Autorise l’accès aux photos dans les réglages.'); return; }
+    if (!perm.granted) { Alert.alert(t('journal.permDeniedTitle'), t('journal.permDeniedBody')); return; }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: true, exif: true });
     if (res.canceled || !res.assets[0]?.base64) return;
     const asset = res.assets[0];
@@ -100,7 +102,7 @@ export default function Journal() {
   const save = async () => {
     if (!couple || !profile) return;
     if (!body.trim() && !title.trim() && !photo) {
-      Alert.alert('Souvenir vide', 'Ajoute au moins un mot ou une photo 💛');
+      Alert.alert(t('journal.emptyTitle'), t('journal.emptyBody'));
       return;
     }
     setSaving(true);
@@ -123,11 +125,11 @@ export default function Journal() {
         lat: photo?.lat ?? null,
         lng: photo?.lng ?? null,
       });
-      pushToPartner(partner?.id, `📔 ${profile.display_name}`, 'a ajouté un souvenir au journal 💛');
+      pushToPartner(partner?.id, `📔 ${profile.display_name}`, t('journal.pushBody'));
       setOpen(false);
       reset();
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? 'Impossible d’enregistrer.');
+      Alert.alert(t('common.oops'), e?.message ?? t('journal.saveError'));
     } finally {
       setSaving(false);
     }
@@ -135,9 +137,9 @@ export default function Journal() {
 
   const remove = (m: Memory) => {
     if (m.author_id !== profile?.id) return;
-    Alert.alert('Supprimer ce souvenir ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => { await supabase.from('memories').delete().eq('id', m.id); } },
+    Alert.alert(t('journal.deleteConfirm'), undefined, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: async () => { await supabase.from('memories').delete().eq('id', m.id); } },
     ]);
   };
 
@@ -145,9 +147,9 @@ export default function Journal() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Notre journal 📔</ThemedText>
+        <ThemedText variant="title">{t('journal.title')} 📔</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -156,7 +158,7 @@ export default function Journal() {
           <ActivityIndicator color={colors.prune} />
         </View>
       ) : rows.length === 0 ? (
-        <EmptyState emoji="📔" title="Votre histoire commence ici" subtitle="Ajoutez votre premier souvenir : une date, quelques mots, une photo." />
+        <EmptyState emoji="📔" title={t('journal.emptyStateTitle')} subtitle={t('journal.emptyStateSubtitle')} />
       ) : (
         <FlatList
           data={rows}
@@ -188,20 +190,20 @@ export default function Journal() {
       )}
 
       <View style={styles.addBar}>
-        <Button title="＋ Ajouter un souvenir" onPress={() => { reset(); setOpen(true); }} />
+        <Button title={`＋ ${t('journal.addMemory')}`} onPress={() => { reset(); setOpen(true); }} />
       </View>
 
       {/* Modal d'ajout */}
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <Screen>
           <View style={styles.head}>
-            <ThemedText variant="displaySmall">Nouveau souvenir</ThemedText>
+            <ThemedText variant="displaySmall">{t('journal.newMemory')}</ThemedText>
             <Pressable onPress={() => setOpen(false)}>
-              <ThemedText variant="bodyMedium" color={colors.corail}>Fermer</ThemedText>
+              <ThemedText variant="bodyMedium" color={colors.corail}>{t('common.close')}</ThemedText>
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-            <ThemedText variant="label" color={colors.texteGris}>QUAND ?</ThemedText>
+            <ThemedText variant="label" color={colors.texteGris}>{t('journal.when')}</ThemedText>
             {Platform.OS === 'android' && (
               <Button title={formatDate(toISODate(date))} variant="secondary" onPress={() => setShowPicker(true)} />
             )}
@@ -219,13 +221,13 @@ export default function Journal() {
                 }}
               />
             )}
-            <Input placeholder="Titre (optionnel)" value={title} onChangeText={setTitle} />
-            <Input placeholder="Racontez ce moment…" value={body} onChangeText={setBody} multiline style={{ minHeight: 100 }} />
+            <Input placeholder={t('journal.titlePlaceholder')} value={title} onChangeText={setTitle} />
+            <Input placeholder={t('journal.bodyPlaceholder')} value={body} onChangeText={setBody} multiline style={{ minHeight: 100 }} />
             {photo ? (
               <Image source={{ uri: `data:image/${photo.ext};base64,${photo.base64}` }} style={styles.preview} contentFit="cover" />
             ) : null}
-            <Button title={photo ? '📷 Changer la photo' : '📷 Ajouter une photo'} variant="secondary" onPress={pickPhoto} />
-            <Button title="Enregistrer le souvenir 💛" onPress={save} loading={saving} />
+            <Button title={photo ? t('journal.changePhoto') : t('journal.addPhoto')} variant="secondary" onPress={pickPhoto} />
+            <Button title={t('journal.saveMemory')} onPress={save} loading={saving} />
           </ScrollView>
         </Screen>
       </Modal>

@@ -2,6 +2,7 @@ import 'react-native-gesture-handler';
 // Doit être importé très tôt : neutralise le plantage natif du fetch Expo SDK 57
 // (en-têtes non conformes) qui fermait l'app au moment de la connexion.
 import '../src/lib/fetchFix';
+import { loadSavedLanguage, t } from '../src/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -75,6 +76,7 @@ export default function RootLayout() {
   const [mountApp, setMountApp] = useState(false);
 
   useEffect(() => {
+    loadSavedLanguage();
     init();
     initLock();
   }, [init, initLock]);
@@ -365,7 +367,7 @@ function NotificationBridge() {
         router.push({
           pathname: '/nudge',
           params: {
-            message: String(data.message ?? 'Tu me manques'),
+            message: String(data.message ?? t('root.missYou')),
             from: String(data.from_name ?? ''),
             audio: String(data.audio_url ?? ''),
           },
@@ -378,6 +380,7 @@ function NotificationBridge() {
       // Toucher la notification ouvre le bon écran.
       if (data?.type === 'message') router.push('/(tabs)/messages');
       else if (data?.type === 'photo') router.push('/(tabs)/album');
+      else if (data?.type === 'song') router.push('/(tabs)/playlist');
     };
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
       open(resp.notification.request.content.data);
@@ -409,7 +412,7 @@ function NotificationBridge() {
           router.push({
             pathname: '/nudge',
             params: {
-              message: String(n.message ?? 'Tu me manques'),
+              message: String(n.message ?? t('root.missYou')),
               from: '',
               audio: String(n.audio_url ?? ''),
             },

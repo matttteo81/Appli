@@ -2,9 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 import { radius } from '../theme/typography';
+import { useT } from '../i18n';
 
 /** Bulle « … » animée : ta moitié est en train d'écrire (comme sur iPhone). */
 export function TypingBubble() {
+  const t = useT();
   const dots = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
   const appear = useRef(new Animated.Value(0)).current;
 
@@ -31,7 +33,7 @@ export function TypingBubble() {
 
   return (
     <Animated.View
-      accessibilityLabel="En train d'écrire"
+      accessibilityLabel={t('messages.typingA11y')}
       style={[
         styles.bubble,
         {

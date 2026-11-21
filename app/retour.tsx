@@ -7,12 +7,14 @@ import { spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
 import { toast } from '../src/store/toast';
+import { useT } from '../src/i18n';
 
 /**
  * Écran « Nous écrire » : l'utilisateur envoie un message, enregistré dans la
  * table `feedback` (lisible dans le tableau de bord Supabase).
  */
 export default function Retour() {
+  const t = useT();
   const router = useRouter();
   const profile = useAuth((s) => s.profile);
   const couple = useAuth((s) => s.couple);
@@ -31,18 +33,18 @@ export default function Retour() {
     });
     setSending(false);
     if (error) {
-      Alert.alert('Oups', "L'envoi a échoué. Vérifie ta connexion et réessaie.");
+      Alert.alert(t('common.oops'), t('feedback.sendFailed'));
       return;
     }
-    toast('Merci pour ton retour 💛');
+    toast(t('feedback.thanks'));
     router.back();
   };
 
   return (
     <Screen edges={['top']}>
       <ScreenHeader
-        title="Nous écrire"
-        subtitle="Une question, une idée, un mot doux…"
+        title={t('feedback.title')}
+        subtitle={t('feedback.subtitle')}
         onBack={() => router.back()}
       />
       <KeyboardAvoidingView
@@ -52,18 +54,17 @@ export default function Retour() {
       >
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
           <ThemedText variant="body" color={colors.texteGris}>
-            Une question, une envie, un petit mot ? Écris-nous — on lit chaque
-            message avec attention 💛
+            {t('feedback.intro')}
           </ThemedText>
           <Input
-            placeholder="Ton message…"
+            placeholder={t('feedback.placeholder')}
             value={msg}
             onChangeText={setMsg}
             multiline
             style={{ minHeight: 150, textAlignVertical: 'top' }}
           />
           <Button
-            title="Envoyer"
+            title={t('common.send')}
             onPress={send}
             loading={sending}
             disabled={msg.trim().length === 0}

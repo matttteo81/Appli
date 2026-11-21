@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Milestone } from '../lib/anniversary';
+import { useT } from '../i18n';
 import { colors } from '../theme/colors';
 import { fonts, radius, spacing } from '../theme/typography';
 
@@ -10,6 +11,7 @@ import { fonts, radius, spacing } from '../theme/typography';
  * Petite carte festive affichée le jour d'un mensiversaire / anniversaire.
  */
 export function MilestoneCard({ milestone }: { milestone: Milestone }) {
+  const t = useT();
   const isYear = milestone.kind === 'year';
   const v = useSharedValue(0);
   useEffect(() => {
@@ -30,9 +32,13 @@ export function MilestoneCard({ milestone }: { milestone: Milestone }) {
       >
         <Text style={styles.confetti}>🎉✨💞✨🎉</Text>
         <Text style={styles.emoji}>{isYear ? '🥂' : '💞'}</Text>
-        <Text style={styles.title}>{milestone.label} aujourd'hui !</Text>
+        <Text style={styles.title}>
+          {isYear
+            ? t('milestones.todayYears', { count: milestone.count })
+            : t('milestones.todayMonths', { count: milestone.count })}
+        </Text>
         <Text style={styles.sub}>
-          {isYear ? 'Joyeux anniversaire à vous deux 💛' : 'Joyeux mensiversaire 💛'}
+          {isYear ? t('milestones.happyAnniversary') : t('milestones.happyMonthiversary')}
         </Text>
       </LinearGradient>
     </Animated.View>

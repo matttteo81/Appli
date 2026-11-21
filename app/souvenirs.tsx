@@ -18,10 +18,12 @@ import { fonts, radius, spacing } from '../src/theme/typography';
 import { useCoupleTable } from '../src/hooks/useCoupleTable';
 import { supabase } from '../src/lib/supabase';
 import type { Photo } from '../src/types/db';
+import { useT } from '../src/i18n';
 
 type Place = { name: string; count: number; photos: Photo[] };
 
 export default function Souvenirs() {
+  const t = useT();
   const router = useRouter();
   const { rows, loading } = useCoupleTable<Photo>('photos');
   const [places, setPlaces] = useState<Place[] | null>(null);
@@ -57,7 +59,7 @@ export default function Souvenirs() {
       }));
       const out: Place[] = [];
       for (const c of list) {
-        let name = 'Quelque part 🌍';
+        let name = t('memories.somewhere');
         try {
           const g = await Location.reverseGeocodeAsync({ latitude: c.lat, longitude: c.lng });
           const a = g[0];
@@ -95,9 +97,9 @@ export default function Souvenirs() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Nos souvenirs 📍</ThemedText>
+        <ThemedText variant="title">{t('memories.title')} 📍</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -108,8 +110,8 @@ export default function Souvenirs() {
       ) : places.length === 0 ? (
         <EmptyState
           emoji="🗺️"
-          title="Pas encore de lieu"
-          subtitle="Ajoutez des photos à l'album : celles qui contiennent leur position apparaîtront ici, regroupées par endroit."
+          title={t('memories.emptyTitle')}
+          subtitle={t('memories.emptySubtitle')}
         />
       ) : (
         <FlatList
@@ -118,8 +120,8 @@ export default function Souvenirs() {
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 40 }}
           ListHeaderComponent={
             <ThemedText variant="body" color={colors.texteGris} style={{ marginBottom: spacing.sm }}>
-              {geoPhotos.length} photo{geoPhotos.length > 1 ? 's' : ''} · {places.length} lieu{places.length > 1 ? 'x' : ''}
-              {noPlaceCount > 0 ? ` · ${noPlaceCount} sans position` : ''}
+              {t('memories.photoCount', { count: geoPhotos.length })} · {t('memories.placeCount', { count: places.length })}
+              {noPlaceCount > 0 ? ` · ${t('memories.noPlaceCount', { count: noPlaceCount })}` : ''}
             </ThemedText>
           }
           renderItem={({ item }) => (

@@ -39,15 +39,17 @@ import { useBadgeRefresh } from '../../src/store/badges';
 import type { Photo } from '../../src/types/db';
 import { DAY_SLOTS, slotTag, todayKey } from '../../src/lib/dayphotos';
 import { toast } from '../../src/store/toast';
+import { lang, t, useT } from '../../src/i18n';
+import { shortDate } from '../../src/i18n/format';
 
 /** Marque une photo envoyée pour le widget de ta moitié (colonne `challenge`). */
 export const WIDGET_TAG = 'widget';
 
 function photoDate(iso: string) {
   const d = new Date(iso);
-  const day = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(d);
-  return `${day} à ${time}`;
+  const day = new Intl.DateTimeFormat(lang(), { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  const time = new Intl.DateTimeFormat(lang(), { hour: '2-digit', minute: '2-digit' }).format(d);
+  return t('album.photoDateAt', { day, time });
 }
 import { fonts } from '../../src/theme/typography';
 
@@ -56,6 +58,7 @@ const COLS = 3;
 const SIZE = (Dimensions.get('window').width - GAP * (COLS - 1)) / COLS;
 
 export default function Album() {
+  const t = useT();
   const tabSpace = useTabBarSpace();
   const { rows, loading, reload } = useCoupleTable<Photo>('photos');
   const [refreshing, setRefreshing] = useState(false);
@@ -160,8 +163,8 @@ export default function Album() {
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        fromCamera ? 'Accès à l’appareil photo refusé' : 'Accès aux photos refusé',
-        'Autorise l’accès dans les réglages pour ajouter des photos.',
+        fromCamera ? t('album.cameraDeniedTitle') : t('album.photosDeniedTitle'),
+        t('album.permissionDeniedBody'),
       );
       return;
     }
@@ -210,24 +213,24 @@ export default function Album() {
 
   // Ajout simple à l'album : appareil photo ou photothèque.
   const addToAlbum = () => {
-    Alert.alert('Ajouter à l’album', undefined, [
-      { text: 'Prendre une photo', onPress: () => pick(undefined, undefined, true) },
-      { text: 'Choisir dans mes photos', onPress: () => pick() },
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('album.addToAlbumTitle'), undefined, [
+      { text: t('album.takePhoto'), onPress: () => pick(undefined, undefined, true) },
+      { text: t('album.chooseFromLibrary'), onPress: () => pick() },
+      { text: t('common.cancel'), style: 'cancel' },
     ]);
   };
 
   const removePhoto = (photo: Photo) => {
-    Alert.alert('Supprimer cette photo ?', 'Elle sera retirée de l’album pour vous deux.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('album.deleteConfirmTitle'), t('album.deleteConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Supprimer',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           setViewer(null);
           const { error } = await supabase.from('photos').delete().eq('id', photo.id);
           if (error) {
-            Alert.alert('Oups', 'Suppression impossible.');
+            Alert.alert(t('common.oops'), t('album.deleteFailed'));
             return;
           }
           supabase.storage.from('photos').remove([photo.storage_path]).then(() => {}, () => {});
@@ -248,11 +251,11 @@ export default function Album() {
       image_url: `photo:${photo.storage_path}`,
     });
     if (error) {
-      Alert.alert('Oups', 'Partage impossible.');
+      Alert.alert(t('common.oops'), t('album.shareFailed'));
       return;
     }
-    pushToPartner(partner?.id, `💬 ${profile.display_name}`, '📷 t’a partagé une photo', 'message');
-    toast('Partagée dans la conversation 💬');
+    pushToPartner(partner?.id, `💬 ${profile.display_name}`, t('album.pushSharedPhoto'), 'message');
+    toast(t('album.sharedToChatToast'));
   };
 
   const upload = async () => {
@@ -290,7 +293,7 @@ export default function Album() {
         pushToPartner(
           partner?.id,
           `📸 ${profile.display_name}`,
-          legend || 't’a envoyé une photo sur ton widget 💛',
+          legend || t('album.pushWidgetPhoto'),
           'photo',
           {
             widget_photo_url: widgetUrl,
@@ -298,12 +301,12 @@ export default function Album() {
             widget_photo_from: profile.display_name,
           },
         );
-        toast(`Envoyée sur le widget de ${partner?.display_name ?? 'ta moitié'} 📸`);
+        toast(t('album.sentToWidgetToast', { name: partner?.display_name ?? t('common.partner') }));
       } else {
         pushToPartner(
           partner?.id,
           `📸 ${profile.display_name}`,
-          legend || 'a ajouté une photo à l’album 💛',
+          legend || t('album.pushAddedPhoto'),
           'photo',
         );
       }
@@ -316,7 +319,7 @@ export default function Album() {
       setCaption('');
       setPendingChallenge(null);
     } catch (e: any) {
-      Alert.alert('Envoi impossible', e?.message ?? 'Réessaie.');
+      Alert.alert(t('album.uploadFailedTitle'), e?.message ?? t('album.tryAgain'));
     } finally {
       setUploading(false);
     }
@@ -324,7 +327,7 @@ export default function Album() {
 
   return (
     <Screen>
-      <ScreenHeader title="Album" subtitle="Vos souvenirs partagés" />
+      <ScreenHeader title={t('album.title')} subtitle={t('album.subtitle')} />
       <FlatList
         data={rows}
         keyExtractor={(p) => p.id}
@@ -336,9 +339,9 @@ export default function Album() {
           <View style={styles.routineCard}>
             <Pressable onPress={toggleDay} style={styles.routineHead}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.challengeTag}>📸 VOTRE JOURNÉE À DEUX</Text>
+                <Text style={styles.challengeTag}>📸 {t('album.dayTitle')}</Text>
                 <ThemedText variant="body" color={colors.cremeDoux} style={{ marginTop: 2 }}>
-                  {dayOpen ? 'Immortalisez chaque moment, chacun de votre côté 💛' : 'Touche pour dérouler les moments du jour'}
+                  {dayOpen ? t('album.dayOpenHint') : t('album.dayClosedHint')}
                 </ThemedText>
               </View>
               <Text style={styles.routineChevron}>{dayOpen ? '⌃' : '⌄'}</Text>
@@ -356,7 +359,7 @@ export default function Album() {
                   </View>
                   <View style={styles.slotThumbs}>
                     <ChallengeSlot
-                      label="Toi"
+                      label={t('common.you')}
                       photo={mine}
                       url={mine ? urls[mine.storage_path] : undefined}
                       onAdd={() => pick(slot.key, slot.label)}
@@ -364,7 +367,7 @@ export default function Album() {
                       isMine
                     />
                     <ChallengeSlot
-                      label={partner?.display_name ?? 'Ta moitié'}
+                      label={partner?.display_name ?? t('common.partner')}
                       photo={theirs}
                       url={theirs ? urls[theirs.storage_path] : undefined}
                       onView={() => theirs && setViewer(theirs)}
@@ -381,8 +384,8 @@ export default function Album() {
           ) : (
             <EmptyState
               emoji="📸"
-              title="Album vide"
-              subtitle="Ajoutez votre première photo ci-dessous."
+              title={t('album.emptyTitle')}
+              subtitle={t('album.emptySubtitle')}
             />
           )
         }
@@ -395,9 +398,7 @@ export default function Album() {
               transition={200}
             />
             <Text style={styles.thumbDate}>
-              {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
-                new Date(item.created_at),
-              )}
+              {shortDate(item.created_at)}
             </Text>
             {item.challenge === WIDGET_TAG ? <Text style={styles.thumbTag}>📲</Text> : null}
           </Pressable>
@@ -423,7 +424,7 @@ export default function Album() {
         <Pressable style={styles.backdrop} onPress={() => setPending(null)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            {pendingWidget ? `Pour le widget de ${partner?.display_name ?? 'ta moitié'}` : 'Ajouter une légende'}
+            {pendingWidget ? t('album.forWidgetOf', { name: partner?.display_name ?? t('common.partner') }) : t('album.addCaption')}
           </ThemedText>
           {pending ? (
             <Image
@@ -433,12 +434,12 @@ export default function Album() {
             />
           ) : null}
           <Input
-            placeholder="Une petite légende…"
+            placeholder={t('album.captionPlaceholder')}
             value={caption}
             onChangeText={setCaption}
           />
           <Button
-            title={pendingWidget ? 'Envoyer sur son widget' : "Ajouter à l'album"}
+            title={pendingWidget ? t('album.sendToWidget') : t('album.addToAlbum')}
             onPress={upload}
             loading={uploading}
           />
@@ -460,18 +461,18 @@ export default function Album() {
               ) : null}
               <Text style={styles.viewerMeta}>
                 {photoDate(viewer.created_at)} ·{' '}
-                {viewer.author_id === profile?.id ? 'par toi' : `par ${partner?.display_name ?? 'ta moitié'}`}
-                {viewer.challenge === WIDGET_TAG ? ' · photo widget' : ''}
+                {viewer.author_id === profile?.id ? t('album.byYou') : t('album.byName', { name: partner?.display_name ?? t('common.partner') })}
+                {viewer.challenge === WIDGET_TAG ? ` · ${t('album.widgetPhoto')}` : ''}
               </Text>
               <View style={styles.viewerActions}>
                 <Pressable style={styles.viewerBtn} onPress={() => shareToChat(viewer)}>
-                  <Text style={styles.viewerBtnTxt}>💬 Partager dans la conversation</Text>
+                  <Text style={styles.viewerBtnTxt}>💬 {t('album.shareToChat')}</Text>
                 </Pressable>
                 <Pressable
                   style={[styles.viewerBtn, styles.viewerBtnDanger]}
                   onPress={() => removePhoto(viewer)}
                 >
-                  <Text style={styles.viewerBtnTxt}>🗑️ Supprimer</Text>
+                  <Text style={styles.viewerBtnTxt}>🗑️ {t('common.delete')}</Text>
                 </Pressable>
               </View>
             </>
@@ -497,6 +498,7 @@ function ChallengeSlot({
   onView?: () => void;
   isMine?: boolean;
 }) {
+  const t = useT();
   return (
     <View style={styles.slot}>
       {photo ? (
@@ -506,12 +508,12 @@ function ChallengeSlot({
       ) : isMine ? (
         <Pressable onPress={onAdd} style={[styles.slotImg, styles.slotEmpty]}>
           <Text style={{ fontSize: 26 }}>＋</Text>
-          <Text style={styles.slotAddTxt}>Relève le défi</Text>
+          <Text style={styles.slotAddTxt}>{t('album.takeChallenge')}</Text>
         </Pressable>
       ) : (
         <View style={[styles.slotImg, styles.slotEmpty]}>
           <Text style={{ fontSize: 22, opacity: 0.6 }}>⏳</Text>
-          <Text style={styles.slotWaitTxt}>En attente…</Text>
+          <Text style={styles.slotWaitTxt}>{t('album.waiting')}</Text>
         </View>
       )}
       <Text style={styles.slotLabel} numberOfLines={1}>
@@ -581,8 +583,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     flexDirection: 'row',
     gap: spacing.sm,
-    // place pour le bouton « tu me manques » flottant à droite
-    paddingRight: 92,
   },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheet: {

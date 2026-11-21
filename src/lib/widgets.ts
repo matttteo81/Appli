@@ -14,6 +14,15 @@ const APP_GROUP = 'group.com.matteo81.fil.widgets';
 const WIDGET_PHOTOS_MAX = 6;
 
 /** Jour local au format AAAA-MM-JJ (le même que côté widget). */
+/** Traduction chargée à la demande (comme le reste de ce module). */
+function tr(key: string): string {
+  try {
+    return require('../i18n').t(key);
+  } catch {
+    return key;
+  }
+}
+
 function localDay(d: Date) {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -39,6 +48,19 @@ export type WidgetData = {
   myName?: string | null;
 };
 
+/** Langue de l'app → widgets et extension de partage (même langue partout). */
+export function syncLanguageToWidgets() {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const { ExtensionStorage } = require('@bacons/apple-targets');
+    const { lang } = require('../i18n');
+    new ExtensionStorage(APP_GROUP).set('lang', String(lang()).split('-')[0]);
+    ExtensionStorage.reloadWidget();
+  } catch {
+    // pas de widget dans ce build
+  }
+}
+
 export function syncWidgets(data: WidgetData) {
   if (Platform.OS !== 'ios') return;
   try {
@@ -48,7 +70,7 @@ export function syncWidgets(data: WidgetData) {
     const s = (k: string, v?: string | null) => storage.set(k, v ?? '');
 
     s('reunion_date', data.reunionDate);
-    s('reunion_label', data.reunionLabel ?? 'Retrouvailles');
+    s('reunion_label', data.reunionLabel ?? tr('root.widgetReunion'));
     s('together_since', data.togetherSince);
     storage.set('streak', typeof data.streak === 'number' ? data.streak : 0);
 
@@ -62,6 +84,11 @@ export function syncWidgets(data: WidgetData) {
     s('partner_mood_label', data.partnerMoodLabel);
     s('distance_km', typeof data.distanceKm === 'number' ? String(data.distanceKm) : '');
     s('my_name', data.myName);
+    try {
+      s('lang', String(require('../i18n').lang()).split('-')[0]);
+    } catch {
+      // langue du téléphone
+    }
 
     ExtensionStorage.reloadWidget();
   } catch {
@@ -90,6 +117,20 @@ export async function syncMediaWidgets(
     return; // pas de widget dans ce build
   }
   const { supabase } = require('./supabase');
+
+  // Clé personnelle du widget : il va chercher lui-même photos et dessin
+  // (voir la fonction serveur widget-feed), même quand l'app est fermée.
+  try {
+    if (!storage.get?.('feed_token')) {
+      const { data } = await supabase.functions.invoke('widget-feed', { body: { action: 'token' } });
+      if (data?.token) {
+        storage.set('feed_token', data.token);
+        storage.set('feed_url', `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/widget-feed`);
+      }
+    }
+  } catch {
+    // sans clé, les widgets se mettent à jour à l'ouverture de l'app
+  }
 
   // 0) Photo choisie par ta moitié : si elle existe, le widget « Photos »
   //    l'affiche à la place du défilement. Chaîne vide = pas de photo choisie.
@@ -172,7 +213,7 @@ export async function syncMediaWidgets(
         .limit(1);
       const n = last?.[0];
       if (n) {
-        storage.set('nudge_message', n.message || (n.audio_url ? '🎙️ Message vocal' : 'Tu me manques'));
+        storage.set('nudge_message', n.message || (n.audio_url ? tr('root.widgetVoiceMessage') : tr('root.missYou')));
         storage.set('nudge_from', me.partnerName ?? '');
         storage.set('nudge_at', String(Math.floor(new Date(n.created_at).getTime() / 1000)));
       }

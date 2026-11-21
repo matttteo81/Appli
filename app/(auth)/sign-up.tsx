@@ -14,8 +14,10 @@ import { useAuth } from '../../src/store/auth';
 import { isSupabaseConfigured } from '../../src/lib/supabase';
 import { SupabaseSetupNotice } from '../../src/components/SupabaseSetupNotice';
 import { traduireErreur } from './sign-in';
+import { useT } from '../../src/i18n';
 
 export default function SignUp() {
+  const t = useT();
   const signUp = useAuth((s) => s.signUp);
   const loading = useAuth((s) => s.loading);
   const [name, setName] = useState('');
@@ -30,14 +32,12 @@ export default function SignUp() {
     setError(null);
     setInfo(null);
     if (name.trim().length === 0) {
-      setError('Indique ton prénom.');
+      setError(t('auth.errNameRequired'));
       return;
     }
     try {
       await signUp(email, password, name);
-      setInfo(
-        "Compte créé ! Si l'app te renvoie ici, confirme ton e-mail puis connecte-toi.",
-      );
+      setInfo(t('auth.accountCreated'));
     } catch (e: any) {
       setError(traduireErreur(e?.message));
     }
@@ -58,7 +58,7 @@ export default function SignUp() {
           keyboardShouldPersistTaps="handled"
         >
           <ThemedText variant="display" color={colors.encre} center>
-            Créer un compte
+            {t('auth.createAccount')}
           </ThemedText>
           <ThemedText
             variant="body"
@@ -66,20 +66,20 @@ export default function SignUp() {
             center
             style={{ marginTop: 6, marginBottom: spacing.xl, opacity: 0.8 }}
           >
-            Puis relie-toi à ta moitié.
+            {t('auth.signUpSubtitle')}
           </ThemedText>
 
           <View style={{ gap: spacing.md }}>
-            <Input placeholder="Ton prénom" value={name} onChangeText={setName} />
+            <Input placeholder={t('auth.firstName')} value={name} onChangeText={setName} />
             <Input
-              placeholder="Adresse e-mail"
+              placeholder={t('auth.email')}
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
               onChangeText={setEmail}
             />
             <Input
-              placeholder="Mot de passe (6 caractères min.)"
+              placeholder={t('auth.passwordMin')}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
@@ -95,7 +95,7 @@ export default function SignUp() {
               </ThemedText>
             ) : null}
             <Button
-              title="Créer mon compte"
+              title={t('auth.createMyAccount')}
               onPress={onSubmit}
               loading={loading}
             />
@@ -104,7 +104,7 @@ export default function SignUp() {
           <View style={{ marginTop: spacing.xl, alignItems: 'center' }}>
             <Link href="/(auth)/sign-in">
               <ThemedText variant="bodyMedium" color={colors.encre}>
-                J'ai déjà un compte
+                {t('auth.haveAccount')}
               </ThemedText>
             </Link>
           </View>

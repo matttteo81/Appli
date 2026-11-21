@@ -26,8 +26,8 @@ import { usePartnerPresence } from '../../src/hooks/usePartnerPresence';
 import { colors } from '../../src/theme/colors';
 import { fonts, radius, spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
-import { MOODS } from '../../src/lib/moods';
-import { fetchWeather, Weather } from '../../src/lib/weather';
+import { MOODS, moodLabel } from '../../src/lib/moods';
+import { codeInfo, fetchWeather, Weather } from '../../src/lib/weather';
 import { supabase } from '../../src/lib/supabase';
 import { syncWidgets, syncMediaWidgets } from '../../src/lib/widgets';
 import { distanceKm } from '../../src/lib/geo';
@@ -36,25 +36,29 @@ import { useCoupleTable } from '../../src/hooks/useCoupleTable';
 import type { Countdown } from '../../src/types/db';
 import { loadHomeBadges, HomeSection } from '../../src/lib/homeBadges';
 import { toast } from '../../src/store/toast';
+import { lang, useT } from '../../src/i18n';
 
-/** Les espaces « à deux » présentés en grille compacte sur l'accueil. */
+/**
+ * Les espaces « à deux » présentés en grille compacte sur l'accueil.
+ * Textes traduits à l'affichage : t(`home.tiles.${id}.label`) / `.sub`.
+ */
 const NAV_TILES: {
   route: string;
+  id: string;
   emoji: string;
-  label: string;
-  sub: string;
   color: string;
   dark?: boolean;
 }[] = [
-  { route: '/wishlist', emoji: '✨', label: 'À faire ensemble', sub: 'Votre liste de rêves', color: colors.sauge, dark: true },
-  { route: '/agenda', emoji: '📅', label: 'Notre agenda', sub: 'Dates & rappels', color: colors.ambre, dark: true },
-  { route: '/notes', emoji: '💌', label: 'Petits mots', sub: 'Surprises scellées', color: colors.corail },
-  { route: '/journal', emoji: '📔', label: 'Notre journal', sub: 'Frise de souvenirs', color: colors.corail },
-  { route: '/retrouvailles', emoji: '🧳', label: 'Retrouvailles', sub: 'Préparez votre visite', color: colors.ambre, dark: true },
-  { route: '/capsules', emoji: '🔒', label: 'Capsules', sub: 'Messages scellés dans le temps', color: colors.prune },
+  { route: '/wishlist', id: 'wishlist', emoji: '✨', color: colors.sauge, dark: true },
+  { route: '/agenda', id: 'agenda', emoji: '📅', color: colors.ambre, dark: true },
+  { route: '/notes', id: 'notes', emoji: '💌', color: colors.corail },
+  { route: '/journal', id: 'journal', emoji: '📔', color: colors.corail },
+  { route: '/retrouvailles', id: 'retrouvailles', emoji: '🧳', color: colors.ambre, dark: true },
+  { route: '/capsules', id: 'capsules', emoji: '🔒', color: colors.prune },
 ];
 
 export default function Home() {
+  const t = useT();
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
   const couple = useAuth((s) => s.couple);
@@ -114,7 +118,7 @@ export default function Home() {
     const next = countdowns.find((c) => c.date >= todayISO) ?? countdowns[0] ?? null;
     syncWidgets({
       reunionDate: next?.date ?? null,
-      reunionLabel: next?.title ?? 'Retrouvailles',
+      reunionLabel: next?.title ?? t('home.reunionFallback'),
       togetherSince: couple.together_since,
       streak,
       partnerName: partner?.display_name ?? null,
@@ -122,9 +126,9 @@ export default function Home() {
       partnerTimezone: partner?.timezone ?? null,
       partnerWeatherEmoji: partnerWeather?.emoji ?? null,
       partnerTemp: partnerWeather?.temp != null ? String(Math.round(partnerWeather.temp)) : null,
-      partnerWeatherLabel: partnerWeather?.label ?? null,
+      partnerWeatherLabel: partnerWeather ? codeInfo(partnerWeather.code).label : null,
       partnerMoodEmoji: partner?.mood_emoji ?? null,
-      partnerMoodLabel: partner?.mood_label ?? null,
+      partnerMoodLabel: moodLabel(partner?.mood_label) ?? null,
       distanceKm:
         profile?.city_lat != null && profile?.city_lng != null &&
         partner?.city_lat != null && partner?.city_lng != null
@@ -163,10 +167,10 @@ export default function Home() {
       }
     };
     load();
-    const t = setInterval(load, 15 * 60 * 1000);
+    const timer = setInterval(load, 15 * 60 * 1000);
     return () => {
       active = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [profile?.city_lat, profile?.city_lng, partner?.city_lat, partner?.city_lng]);
 
@@ -238,7 +242,7 @@ export default function Home() {
   const shareCode = async () => {
     if (!couple) return;
     await Share.share({
-      message: `Rejoins-moi sur Fil 💛 Mon code de couple est : ${couple.invite_code}`,
+      message: t('home.shareMessage', { code: couple.invite_code }),
     });
   };
 
@@ -262,7 +266,7 @@ export default function Home() {
             <View style={styles.presence}>
               <View style={[styles.presenceDot, { backgroundColor: presence.online ? colors.sauge : colors.texteGris }]} />
               <ThemedText variant="body" color={colors.texteGris}>
-                {partner.display_name} · {presence.online ? 'en ligne' : presence.text}
+                {partner.display_name} · {presence.online ? t('home.online') : presence.text}
               </ThemedText>
             </View>
           ) : null}
@@ -274,18 +278,18 @@ export default function Home() {
           {!partner && couple && (
             <Card color={colors.prune}>
               <ThemedText variant="title" color={colors.creme}>
-                Invite ta moitié 💌
+                {t('home.inviteTitle')}
               </ThemedText>
               <Pressable
-                onPress={() => { Clipboard.setStringAsync(couple.invite_code); toast('Code copié 💛'); }}
+                onPress={() => { Clipboard.setStringAsync(couple.invite_code); toast(t('home.codeCopied')); }}
                 style={styles.codeBox}
               >
                 <Text style={styles.codeText}>{couple.invite_code}</Text>
                 <ThemedText variant="label" color={colors.texteGris}>
-                  Touche pour copier
+                  {t('home.tapToCopy')}
                 </ThemedText>
               </Pressable>
-              <Button title="Partager le code" onPress={shareCode} />
+              <Button title={t('home.shareCode')} onPress={shareCode} />
             </Card>
           )}
 
@@ -313,13 +317,13 @@ export default function Home() {
                     <TwinSky
                       streak={streak}
                       me={{
-                        name: profile?.display_name ?? 'Moi',
+                        name: profile?.display_name ?? t('home.me'),
                         city: profile?.city_name ?? null,
                         timezone: profile?.timezone ?? null,
                         weather: myWeather,
                       }}
                       partner={{
-                        name: partner?.display_name ?? 'Ta moitié',
+                        name: partner?.display_name ?? t('common.partner'),
                         city: partner?.city_name ?? null,
                         timezone: partner?.timezone ?? null,
                         weather: partnerWeather,
@@ -336,17 +340,17 @@ export default function Home() {
                     {/* Humeurs */}
                     <Card>
                       <ThemedText variant="label" color={colors.texteGris}>
-                        VOS HUMEURS
+                        {t('home.moodsTitle')}
                       </ThemedText>
                       <View style={styles.moodRow}>
                         <Pressable style={styles.moodChip} onPress={() => setMoodOpen(true)}>
                           <Text style={styles.moodEmoji}>{profile?.mood_emoji ?? '＋'}</Text>
                           <View style={{ flex: 1 }}>
                             <ThemedText variant="bodyMedium" numberOfLines={1}>
-                              {profile?.mood_label ?? 'Ton humeur'}
+                              {moodLabel(profile?.mood_label) ?? t('home.yourMood')}
                             </ThemedText>
                             <ThemedText variant="label" color={colors.corail}>
-                              TOI
+                              {t('common.you').toUpperCase()}
                             </ThemedText>
                           </View>
                         </Pressable>
@@ -384,21 +388,21 @@ export default function Home() {
                       ) : null}
                       <View style={styles.togetherContent}>
                         <ThemedText variant="label" color={togetherUrl ? colors.cremeDoux : colors.texteGris}>
-                          ENSEMBLE DEPUIS
+                          {t('home.togetherSince')}
                         </ThemedText>
                         {couple?.together_since && together ? (
                           <>
                             <View style={styles.countRow}>
-                              <CountUnit value={together.years} label="ans" light={!!togetherUrl} />
-                              <CountUnit value={together.months} label="mois" light={!!togetherUrl} />
-                              <CountUnit value={together.days} label="jours" light={!!togetherUrl} />
+                              <CountUnit value={together.years} label={t('home.unitYears', { count: together.years })} light={!!togetherUrl} />
+                              <CountUnit value={together.months} label={t('home.unitMonths', { count: together.months })} light={!!togetherUrl} />
+                              <CountUnit value={together.days} label={t('home.unitDays', { count: together.days })} light={!!togetherUrl} />
                             </View>
                             <ThemedText
                               variant="body"
                               color={togetherUrl ? colors.cremeDoux : colors.texteGris}
                               style={{ marginTop: 6 }}
                             >
-                              depuis le {formatDateFr(new Date(couple.together_since))}
+                              {t('home.sinceDate', { date: formatDate(new Date(couple.together_since)) })}
                             </ThemedText>
                           </>
                         ) : (
@@ -407,12 +411,12 @@ export default function Home() {
                             color={togetherUrl ? colors.cremeDoux : colors.texteGris}
                             style={{ marginTop: 6 }}
                           >
-                            Réglez la date de votre mise en couple 💞
+                            {t('home.setDateHint')}
                           </ThemedText>
                         )}
                         <Pressable onPress={openTogether} style={{ marginTop: spacing.sm }}>
                           <ThemedText variant="bodyMedium" color={colors.corail}>
-                            {couple?.together_since ? 'Modifier la date' : 'Choisir la date'}
+                            {couple?.together_since ? t('home.editDate') : t('home.chooseDate')}
                           </ThemedText>
                         </Pressable>
                       </View>
@@ -427,34 +431,34 @@ export default function Home() {
                   <View style={{ gap: spacing.md }}>
                     {/* Nos espaces à deux, en grille compacte */}
                     <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.xs }}>
-                      À DEUX
+                      {t('home.tilesTitle')}
                     </ThemedText>
                     <View style={styles.tileGrid}>
-                      {NAV_TILES.map((t) => {
-                        const count = badges[t.route.slice(1) as HomeSection] ?? 0;
+                      {NAV_TILES.map((tile) => {
+                        const count = badges[tile.route.slice(1) as HomeSection] ?? 0;
                         return (
                         <Pressable
-                          key={t.route}
-                          onPress={() => router.push(t.route as never)}
-                          style={[styles.tile, { backgroundColor: t.color }]}
+                          key={tile.route}
+                          onPress={() => router.push(tile.route as never)}
+                          style={[styles.tile, { backgroundColor: tile.color }]}
                         >
                           {count > 0 ? (
                             <View style={styles.badge}>
                               <Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text>
                             </View>
                           ) : null}
-                          <Text style={styles.tileEmoji}>{t.emoji}</Text>
+                          <Text style={styles.tileEmoji}>{tile.emoji}</Text>
                           <View>
-                            <ThemedText variant="bodyMedium" color={t.dark ? colors.encre : colors.creme}>
-                              {t.label}
+                            <ThemedText variant="bodyMedium" color={tile.dark ? colors.encre : colors.creme}>
+                              {t(`home.tiles.${tile.id}.label`)}
                             </ThemedText>
                             <ThemedText
                               variant="body"
-                              color={t.dark ? colors.encre : colors.creme}
+                              color={tile.dark ? colors.encre : colors.creme}
                               style={{ opacity: 0.8, fontSize: 13, lineHeight: 17, marginTop: 1 }}
                               numberOfLines={2}
                             >
-                              {t.sub}
+                              {t(`home.tiles.${tile.id}.sub`)}
                             </ThemedText>
                           </View>
                         </Pressable>
@@ -473,9 +477,9 @@ export default function Home() {
             <Card>
               <View style={styles.settingRow}>
                 <View style={{ flex: 1 }}>
-                  <ThemedText variant="bodyMedium">Paramètres</ThemedText>
+                  <ThemedText variant="bodyMedium">{t('home.settings')}</ThemedText>
                   <ThemedText variant="body" color={colors.texteGris}>
-                    Photos, Face ID, confidentialité, compte…
+                    {t('home.settingsSub')}
                   </ThemedText>
                 </View>
                 <Text style={{ fontSize: 22, color: colors.texteGris }}>›</Text>
@@ -488,9 +492,9 @@ export default function Home() {
       {/* Mode « organiser » : bandeau avec le bouton pour terminer */}
       {editing ? (
         <View style={[styles.editBar, { top: insets.top + 6 }]}>
-          <Text style={styles.editHint}>Fais glisser ↕ pour déplacer</Text>
+          <Text style={styles.editHint}>{t('home.dragHint')}</Text>
           <Pressable onPress={() => setEditing(false)} style={styles.editDone} hitSlop={8}>
-            <Text style={styles.editDoneTxt}>Terminé</Text>
+            <Text style={styles.editDoneTxt}>{t('common.done')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -500,14 +504,14 @@ export default function Home() {
         <Pressable style={styles.backdrop} onPress={() => setMoodOpen(false)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            Ton humeur du moment
+            {t('home.moodPickerTitle')}
           </ThemedText>
           <View style={styles.moodGrid}>
             {MOODS.map((m) => (
               <Pressable key={m.label} style={styles.moodOption} onPress={() => chooseMood(m.emoji, m.label)}>
                 <Text style={{ fontSize: 32 }}>{m.emoji}</Text>
                 <ThemedText variant="label" center color={colors.texteGris}>
-                  {m.label}
+                  {t(`moods.${m.id}`)}
                 </ThemedText>
               </Pressable>
             ))}
@@ -520,7 +524,7 @@ export default function Home() {
         <Pressable style={styles.backdrop} onPress={() => setPicker(null)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            Ensemble depuis le…
+            {t('home.datePickerTitle')}
           </ThemedText>
           <View style={{ alignItems: 'center' }}>
             <DateTimePicker
@@ -533,7 +537,7 @@ export default function Home() {
               onChange={(_e, d) => d && setTempDate(d)}
             />
           </View>
-          <Button title="Enregistrer" onPress={saveDate} />
+          <Button title={t('common.save')} onPress={saveDate} />
         </View>
       </Modal>
     </View>
@@ -588,8 +592,8 @@ function useElapsed(dateStr: string | null) {
 function toISODate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
-function formatDateFr(d: Date): string {
-  return new Intl.DateTimeFormat('fr-FR', {
+function formatDate(d: Date): string {
+  return new Intl.DateTimeFormat(lang(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

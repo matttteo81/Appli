@@ -7,9 +7,11 @@ import { useCoupleTable } from '../../hooks/useCoupleTable';
 import { useAuth } from '../../store/auth';
 import { supabase } from '../../lib/supabase';
 import type { GameResponse } from '../../types/db';
-import { TU_PREFERES } from '../../lib/gamesData';
+import { TU_PREFERES_COUNT, tuPreferes } from '../../lib/gamesData';
+import { useT } from '../../i18n';
 
 export function PrefereGame() {
+  const t = useT();
   const { rows } = useCoupleTable<GameResponse>('game_responses');
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -23,7 +25,7 @@ export function PrefereGame() {
   const both = mine && theirs;
   const agree = both && mine!.value === theirs!.value;
 
-  const q = TU_PREFERES[idx];
+  const q = tuPreferes(idx);
 
   const vote = async (choice: 'a' | 'b') => {
     if (!couple || !profile) return;
@@ -49,9 +51,9 @@ export function PrefereGame() {
           {label}
         </ThemedText>
         <View style={styles.badges}>
-          {picked ? <Text style={styles.badgeMe}>toi 🟠</Text> : null}
+          {picked ? <Text style={styles.badgeMe}>{t('prefer.youBadge')}</Text> : null}
           {partnerPicked ? (
-            <Text style={styles.badgeYou}>{partner?.display_name ?? 'l’autre'} 🔴</Text>
+            <Text style={styles.badgeYou}>{t('prefer.partnerBadge', { name: partner?.display_name ?? t('gameplay.theOther') })}</Text>
           ) : null}
         </View>
       </Pressable>
@@ -62,39 +64,39 @@ export function PrefereGame() {
     <View style={{ flex: 1, justifyContent: 'space-between' }}>
       <View>
         <ThemedText variant="label" color={colors.texteGris} center>
-          {idx + 1} / {TU_PREFERES.length}
+          {idx + 1} / {TU_PREFERES_COUNT}
         </ThemedText>
         <ThemedText variant="displaySmall" center style={{ marginVertical: spacing.md }}>
-          Tu préfères… 🤔
+          {t('prefer.title')}
         </ThemedText>
 
         <Option side="a" label={q.a} />
-        <Text style={styles.or}>ou</Text>
+        <Text style={styles.or}>{t('prefer.or')}</Text>
         <Option side="b" label={q.b} />
 
         {both ? (
           <View style={[styles.reveal, { backgroundColor: agree ? '#EEF3EC' : '#FBEFEA' }]}>
             <ThemedText variant="bodyMedium" center color={agree ? '#5E7A54' : colors.corail}>
-              {agree ? '🎉 Même choix !' : '😄 Vous n’êtes pas d’accord !'}
+              {agree ? t('prefer.sameChoice') : t('prefer.disagree')}
             </ThemedText>
           </View>
         ) : mine ? (
           <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.md }}>
-            En attente de {partner?.display_name ?? 'ta moitié'}…
+            {t('gameplay.waitingFor', { name: partner?.display_name ?? t('gameplay.yourPartner') })}
           </ThemedText>
         ) : null}
       </View>
 
       <View style={styles.nav}>
         <Pressable onPress={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0} style={[styles.navBtn, idx === 0 && { opacity: 0.4 }]}>
-          <Text style={styles.navTxt}>‹ Précédent</Text>
+          <Text style={styles.navTxt}>{t('gameplay.previous')}</Text>
         </Pressable>
         <Pressable
-          onPress={() => setIdx((i) => Math.min(TU_PREFERES.length - 1, i + 1))}
-          disabled={idx === TU_PREFERES.length - 1}
-          style={[styles.navBtn, idx === TU_PREFERES.length - 1 && { opacity: 0.4 }]}
+          onPress={() => setIdx((i) => Math.min(TU_PREFERES_COUNT - 1, i + 1))}
+          disabled={idx === TU_PREFERES_COUNT - 1}
+          style={[styles.navBtn, idx === TU_PREFERES_COUNT - 1 && { opacity: 0.4 }]}
         >
-          <Text style={styles.navTxt}>Suivant ›</Text>
+          <Text style={styles.navTxt}>{t('gameplay.next')}</Text>
         </Pressable>
       </View>
     </View>

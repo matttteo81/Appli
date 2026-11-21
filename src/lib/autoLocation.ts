@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { fetchWeather } from './weather';
 import { distanceKm } from './geo';
 import type { Profile } from '../types/db';
+import { t } from '../i18n';
 
 /**
  * Met à jour la position exacte du profil si l'utilisateur a autorisé la
@@ -37,7 +38,7 @@ export async function refreshMyLocation(
       return;
     }
 
-    let cityName = profile.city_name ?? 'Ma position';
+    let cityName = profile.city_name ?? t('map.myPosition');
     try {
       const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
       const g = geo[0];

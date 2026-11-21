@@ -1,3 +1,5 @@
+import { lang } from '../i18n';
+
 /** Calcul de distance entre deux points GPS (formule de Haversine), en km. */
 export function distanceKm(
   aLat: number,
@@ -23,7 +25,7 @@ function toRad(deg: number): number {
 /** Heure locale (HH:MM) dans un fuseau horaire IANA donné. */
 export function localTime(timezone: string, date = new Date()): string {
   try {
-    return new Intl.DateTimeFormat('fr-FR', {
+    return new Intl.DateTimeFormat(lang(), {
       hour: '2-digit',
       minute: '2-digit',
       timeZone: timezone,

@@ -1,3 +1,4 @@
+import type { RefugeAnimal, RefugeRow, RefugeVisit } from '../lib/refuge';
 /**
  * Types de la base de données, écrits à la main pour rester simples.
  * Ils reflètent supabase/schema.sql.
@@ -300,6 +301,26 @@ export type DailyAnswer = {
   created_at: string;
 };
 
+export type SharedSong = {
+  id: string;
+  couple_id: string;
+  author_id: string;
+  url: string;
+  title: string | null;
+  artist: string | null;
+  art_url: string | null;
+  service: string | null;
+  note: string | null;
+  created_at: string;
+};
+
+export type RefugeAvatarRow = {
+  user_id: string;
+  couple_id: string | null;
+  look: Record<string, unknown>;
+  updated_at: string;
+};
+
 type Row<T> = T;
 type Insert<T> = Partial<T>;
 type Update<T> = Partial<T>;
@@ -341,6 +362,11 @@ export type Database = {
       feedback: TableDef<Feedback>;
       reunion_tasks: TableDef<ReunionTask>;
       capsules: TableDef<Capsule>;
+      shared_songs: TableDef<SharedSong>;
+      refuge: TableDef<RefugeRow>;
+      refuge_animals: TableDef<RefugeAnimal>;
+      refuge_visits: TableDef<RefugeVisit>;
+      refuge_avatars: TableDef<RefugeAvatarRow>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -384,6 +410,10 @@ export type Database = {
       pf_market_open: { Args: { p_couple: string }; Returns: boolean };
       pf_buy_food: { Args: { p_couple: string; p_food: string }; Returns: Farm };
       pf_give_food: { Args: { p_couple: string; p_food: string }; Returns: Farm };
+      rf_start: { Args: { p_species: string; p_name: string }; Returns: RefugeRow };
+      rf_tick: { Args: Record<string, never>; Returns: RefugeVisit | null };
+      rf_vote: { Args: { p_visit: string; p_choice: string }; Returns: RefugeVisit };
+      rf_name: { Args: { p_animal: string; p_name: string }; Returns: RefugeAnimal };
       create_couple: {
         Args: Record<string, never>;
         Returns: Couple;

@@ -4,12 +4,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLock } from '../store/lock';
 import { colors, skyGradients } from '../theme/colors';
 import { fonts } from '../theme/typography';
+import { useT } from '../i18n';
 
 /**
  * Superpose un écran de verrouillage quand l'app est verrouillée (Face ID).
  * À placer tout en haut de l'arbre, au-dessus de la navigation.
  */
 export function LockGate() {
+  const t = useT();
   const enabled = useLock((s) => s.enabled);
   const locked = useLock((s) => s.locked);
   const lockNow = useLock((s) => s.lockNow);
@@ -33,9 +35,9 @@ export function LockGate() {
   return (
     <LinearGradient colors={skyGradients.nuit} style={styles.container}>
       <Text style={styles.emoji}>🔒</Text>
-      <Text style={styles.title}>Fil est verrouillé</Text>
+      <Text style={styles.title}>{t('lock.locked')}</Text>
       <Pressable style={styles.button} onPress={unlock}>
-        <Text style={styles.buttonText}>Déverrouiller</Text>
+        <Text style={styles.buttonText}>{t('lock.unlock')}</Text>
       </Pressable>
     </LinearGradient>
   );

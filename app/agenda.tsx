@@ -22,17 +22,23 @@ import { syncEventReminders } from '../src/lib/reminders';
 import { markSeen } from '../src/lib/homeBadges';
 import { pushToPartner } from '../src/lib/push';
 import type { CoupleEvent } from '../src/types/db';
+import { lang, t as tr, useT } from '../src/i18n';
+import { longDate, shortDate } from '../src/i18n/format';
 
-const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** Initiales des jours, du lundi au dimanche, dans la langue en cours. */
+function weekdays() {
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(lang(), { weekday: 'narrow' }),
+  );
+}
 const TYPES = [
-  { emoji: '📞', label: 'Appel' },
-  { emoji: '🏡', label: 'Retrouvailles' },
-  { emoji: '🎂', label: 'Anniversaire' },
-  { emoji: '✈️', label: 'Voyage' },
-  { emoji: '🍿', label: 'Ciné' },
-  { emoji: '📅', label: 'Autre' },
-];
+  { emoji: '📞', key: 'call' },
+  { emoji: '🏡', key: 'reunion' },
+  { emoji: '🎂', key: 'birthday' },
+  { emoji: '✈️', key: 'trip' },
+  { emoji: '🍿', key: 'movie' },
+  { emoji: '📅', key: 'other' },
+].map((ty) => ({ ...ty, get label() { return tr(`agenda.type.${ty.key}`); } }));
 
 function iso(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,6 +53,7 @@ function todayIso() {
 
 export default function Agenda() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -125,7 +132,7 @@ export default function Agenda() {
         : null,
       note: note.trim() || null,
     });
-    pushToPartner(partner?.id, `📅 ${profile.display_name}`, `a ajouté « ${title.trim() || type.label} » à l’agenda`);
+    pushToPartner(partner?.id, `📅 ${profile.display_name}`, t('agenda.pushBody', { title: title.trim() || type.label }));
     setSaving(false);
     setOpen(false);
     setSelected(iso(date));
@@ -141,9 +148,9 @@ export default function Agenda() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">Notre agenda 📅</ThemedText>
+        <ThemedText variant="title">{t('agenda.title')} 📅</ThemedText>
         <Pressable onPress={openAdd} hitSlop={12}>
           <ThemedText variant="bodyMedium" color={colors.corail}>＋</ThemedText>
         </Pressable>
@@ -161,7 +168,7 @@ export default function Agenda() {
               <Text style={styles.nav}>‹</Text>
             </Pressable>
             <ThemedText variant="title">
-              {MONTHS[cursor.getMonth()]} {cursor.getFullYear()}
+              {cursor.toLocaleDateString(lang(), { month: 'long', year: 'numeric' })}
             </ThemedText>
             <Pressable onPress={() => shiftMonth(1)} hitSlop={12} style={styles.navBtn}>
               <Text style={styles.nav}>›</Text>
@@ -170,7 +177,7 @@ export default function Agenda() {
 
           {/* Jours de la semaine */}
           <View style={styles.weekRow}>
-            {WEEKDAYS.map((w, i) => (
+            {weekdays().map((w, i) => (
               <Text key={i} style={styles.weekday}>{w}</Text>
             ))}
           </View>
@@ -197,11 +204,11 @@ export default function Agenda() {
 
           {/* Événements du jour sélectionné */}
           <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
-            {fromIso(selected).getDate()} {MONTHS[fromIso(selected).getMonth()].toUpperCase()}
+            {longDate(fromIso(selected), false).toUpperCase()}
           </ThemedText>
           {selectedEvents.length === 0 ? (
             <Pressable onPress={openAdd} style={styles.addDay}>
-              <ThemedText variant="body" color={colors.texteGris}>Rien de prévu — ＋ ajouter</ThemedText>
+              <ThemedText variant="body" color={colors.texteGris}>{t('agenda.nothingPlanned')}</ThemedText>
             </Pressable>
           ) : (
             selectedEvents.map((e) => (
@@ -222,7 +229,7 @@ export default function Agenda() {
           {upcoming.length > 0 ? (
             <>
               <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>
-                PROCHAINEMENT
+                {t('agenda.upcoming')}
               </ThemedText>
               {upcoming.map((e) => (
                 <Pressable
@@ -237,7 +244,7 @@ export default function Agenda() {
                   <Text style={{ fontSize: 20 }}>{e.emoji}</Text>
                   <ThemedText variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>{e.title}</ThemedText>
                   <ThemedText variant="body" color={colors.texteGris} style={{ fontSize: 13 }}>
-                    {fromIso(e.event_date).getDate()} {MONTHS[fromIso(e.event_date).getMonth()].slice(0, 4)}.
+                    {shortDate(fromIso(e.event_date))}
                     {e.event_time ? ` · ${e.event_time}` : ''}
                   </ThemedText>
                 </Pressable>
@@ -251,22 +258,22 @@ export default function Agenda() {
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
         <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheet}>
-          <ThemedText variant="title" center>Nouvel événement</ThemedText>
+          <ThemedText variant="title" center>{t('agenda.newEvent')}</ThemedText>
           <View style={styles.typeGrid}>
-            {TYPES.map((t) => (
+            {TYPES.map((ty) => (
               <Pressable
-                key={t.label}
-                onPress={() => setType(t)}
-                style={[styles.typeChip, type.label === t.label && styles.typeChipOn]}
+                key={ty.key}
+                onPress={() => setType(ty)}
+                style={[styles.typeChip, type.key === ty.key && styles.typeChipOn]}
               >
-                <Text style={{ fontSize: 20 }}>{t.emoji}</Text>
-                <ThemedText variant="label" center color={type.label === t.label ? colors.encre : colors.texteGris}>
-                  {t.label}
+                <Text style={{ fontSize: 20 }}>{ty.emoji}</Text>
+                <ThemedText variant="label" center color={type.key === ty.key ? colors.encre : colors.texteGris}>
+                  {ty.label}
                 </ThemedText>
               </Pressable>
             ))}
           </View>
-          <Input placeholder={`Titre (ex : ${type.label})`} value={title} onChangeText={setTitle} />
+          <Input placeholder={t('agenda.titlePlaceholder', { example: type.label })} value={title} onChangeText={setTitle} />
           <View style={{ alignItems: 'center' }}>
             <DateTimePicker
               themeVariant="light"
@@ -278,7 +285,7 @@ export default function Agenda() {
             />
           </View>
           <View style={styles.switchRow}>
-            <ThemedText variant="bodyMedium" style={{ flex: 1 }}>Ajouter une heure</ThemedText>
+            <ThemedText variant="bodyMedium" style={{ flex: 1 }}>{t('agenda.addTime')}</ThemedText>
             <Switch value={hasTime} onValueChange={setHasTime} trackColor={{ true: colors.ambre }} />
           </View>
           {hasTime ? (
@@ -286,8 +293,8 @@ export default function Agenda() {
               <DateTimePicker themeVariant="light" accentColor={colors.corail} value={time} mode="time" onChange={(_e, d) => d && setTime(d)} />
             </View>
           ) : null}
-          <Input placeholder="Note (facultatif)" value={note} onChangeText={setNote} />
-          <Button title="Ajouter" onPress={add} loading={saving} />
+          <Input placeholder={t('agenda.notePlaceholder')} value={note} onChangeText={setNote} />
+          <Button title={t('agenda.add')} onPress={add} loading={saving} />
         </ScrollView>
       </Modal>
     </Screen>

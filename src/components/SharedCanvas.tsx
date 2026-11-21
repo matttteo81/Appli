@@ -13,6 +13,13 @@ import Svg, { Path } from 'react-native-svg';
 import { colors } from '../theme/colors';
 import { supabase } from '../lib/supabase';
 import type { DrawingStroke } from '../types/db';
+import { useAuth } from '../store/auth';
+import { pushToPartner } from '../lib/push';
+import { t as tr, useT } from '../i18n';
+
+/** Notification « dessine sur votre toile » : 4 s après le dernier trait, au plus une par minute. */
+const DRAW_PUSH_IDLE = 4000;
+const DRAW_PUSH_EVERY = 60000;
 
 const STROKE_WIDTH = 4;
 /** Fond de la toile : la gomme dessine avec cette couleur. */
@@ -64,6 +71,32 @@ export function SharedCanvas({ coupleId, authorId, board, editable, color, width
   const lastLive = useRef(0);
   // Traits en cours d'enregistrement : on ne relit pas la base pendant ce temps.
   const saving = useRef(0);
+  const partnerId = useAuth((s) => s.partner?.id);
+  const myName = useAuth((s) => s.profile?.display_name);
+  const pushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPush = useRef(0);
+  const pushRef = useRef<() => void>(() => {});
+  // Seul le dessin libre a un widget : c'est lui qui prévient ta moitié. La
+  // notification réveille son téléphone, qui redessine aussitôt le widget.
+  pushRef.current = () => {
+    if (board !== 'free' || !partnerId) return;
+    if (pushTimer.current) clearTimeout(pushTimer.current);
+    const wait = Math.max(DRAW_PUSH_IDLE, lastPush.current + DRAW_PUSH_EVERY - Date.now());
+    pushTimer.current = setTimeout(() => {
+      pushTimer.current = null;
+      lastPush.current = Date.now();
+      pushToPartner(partnerId, `✏️ ${myName ?? tr('common.partner')}`, tr('drawing.pushDrawing'), 'drawing');
+    }, wait);
+  };
+  // En quittant la toile, on n'attend pas : la notification part tout de suite.
+  const flushRef = useRef<() => void>(() => {});
+  flushRef.current = () => {
+    if (!pushTimer.current || !partnerId) return;
+    clearTimeout(pushTimer.current);
+    pushTimer.current = null;
+    pushToPartner(partnerId, `✏️ ${myName ?? tr('common.partner')}`, tr('drawing.pushDrawing'), 'drawing');
+  };
+  useEffect(() => () => flushRef.current(), []);
 
   useEffect(() => {
     let active = true;
@@ -170,6 +203,7 @@ export function SharedCanvas({ coupleId, authorId, board, editable, color, width
       .single();
     saving.current -= 1;
     if (data) {
+      pushRef.current();
       channelRef.current
         ?.send({ type: 'broadcast', event: 'stroke', payload: data })
         .catch(() => {});
@@ -275,6 +309,7 @@ export function BrushBar({
   eraser: boolean;
   onEraser: (on: boolean) => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.bar}>
       <View style={styles.barRow}>
@@ -285,13 +320,13 @@ export function BrushBar({
               onEraser(false);
               onColor(c);
             }}
-            accessibilityLabel="Couleur"
+            accessibilityLabel={t('drawing.color')}
             style={[styles.swatch, { backgroundColor: c }, !eraser && color === c && styles.toolOn]}
           />
         ))}
         <Pressable
           onPress={() => onEraser(!eraser)}
-          accessibilityLabel="Gomme"
+          accessibilityLabel={t('drawing.eraser')}
           style={[styles.swatch, styles.eraser, eraser && styles.toolOn]}
         >
           <Text style={{ fontSize: 17 }}>🧽</Text>
@@ -305,7 +340,7 @@ export function BrushBar({
               onEraser(false);
               onSize(n);
             }}
-            accessibilityLabel={`Taille ${n}`}
+            accessibilityLabel={t('drawing.size', { n })}
             style={[styles.sizeBtn, !eraser && size === n && styles.toolOn]}
           >
             <View

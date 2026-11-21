@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import type { CoupleEvent } from '../types/db';
+import { t } from '../i18n';
 
 /**
  * (Re)programme les rappels locaux pour les événements de l'agenda.
@@ -30,7 +31,7 @@ export async function syncEventReminders(events: CoupleEvent[]) {
         identifier: 'event-' + e.id,
         content: {
           title: `${e.emoji} ${e.title}`,
-          body: e.event_time ? `C'est à ${e.event_time} 💛` : "C'est aujourd'hui 💛",
+          body: e.event_time ? t('notif.eventAt', { time: e.event_time }) : t('notif.eventToday'),
           data: { type: 'event', id: e.id },
         },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },

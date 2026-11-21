@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NetInfo from '@react-native-community/netinfo';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
+import { useT } from '../i18n';
 
 /** Petit bandeau en haut quand il n'y a pas de connexion. */
 export function OfflineBanner() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [offline, setOffline] = useState(false);
   const v = useRef(new Animated.Value(0)).current;
@@ -32,7 +34,7 @@ export function OfflineBanner() {
       pointerEvents="none"
       style={[styles.bar, { paddingTop: insets.top + 4, opacity: v, transform: [{ translateY }] }]}
     >
-      <Text style={styles.text}>📵 Pas de connexion — vos envois partiront au retour du réseau</Text>
+      <Text style={styles.text}>{t('offline.banner')}</Text>
     </Animated.View>
   );
 }

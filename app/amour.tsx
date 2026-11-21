@@ -24,9 +24,11 @@ import {
   scoreProfile,
   topLang,
 } from '../src/lib/loveLanguages';
+import { useT } from '../src/i18n';
 
 export default function Amour() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -77,9 +79,9 @@ export default function Amour() {
   const header = (
     <View style={styles.head}>
       <Pressable onPress={() => router.back()} hitSlop={12}>
-        <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+        <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
       </Pressable>
-      <ThemedText variant="title">Langages de l’amour</ThemedText>
+      <ThemedText variant="title">{t('love.title')}</ThemedText>
       <View style={{ width: 50 }} />
     </View>
   );
@@ -110,7 +112,7 @@ export default function Amour() {
           </ThemedText>
 
           <ThemedText variant="display" center color={colors.encre} style={{ marginTop: spacing.xl }}>
-            Ce qui me touche le plus…
+            {t('love.quizPrompt')}
           </ThemedText>
 
           <View style={{ gap: spacing.md, marginTop: spacing.xl }}>
@@ -126,7 +128,7 @@ export default function Amour() {
 
           {idx > 0 ? (
             <Pressable onPress={() => setIdx((i) => i - 1)} style={{ marginTop: spacing.xl, alignSelf: 'center' }}>
-              <ThemedText variant="bodyMedium" color={colors.prune}>‹ Question précédente</ThemedText>
+              <ThemedText variant="bodyMedium" color={colors.prune}>‹ {t('love.previousQuestion')}</ThemedText>
             </Pressable>
           ) : null}
         </View>
@@ -162,7 +164,7 @@ export default function Amour() {
         <View style={[styles.hero, { backgroundColor: LANGS[myTop].color }]}>
           <Text style={{ fontSize: 44 }}>{LANGS[myTop].emoji}</Text>
           <ThemedText variant="label" color={colors.encre} style={{ opacity: 0.7, marginTop: spacing.sm }}>
-            TON LANGAGE PRINCIPAL
+            {t('love.myMainLanguage')}
           </ThemedText>
           <ThemedText variant="title" color={colors.encre} center>{LANGS[myTop].label}</ThemedText>
           <ThemedText variant="body" color={colors.encre} center style={{ opacity: 0.85, marginTop: 4 }}>
@@ -171,7 +173,7 @@ export default function Amour() {
         </View>
 
         <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.lg }}>
-          TON PROFIL
+          {t('love.myProfile')}
         </ThemedText>
         {renderBars(myProfile)}
 
@@ -179,7 +181,7 @@ export default function Amour() {
         {partnerProfile && partnerTop ? (
           <>
             <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.xl }}>
-              {(partner?.display_name ?? 'TA MOITIÉ').toUpperCase()}
+              {(partner?.display_name ?? t('common.partner')).toUpperCase()}
             </ThemedText>
             {renderBars(partnerProfile)}
 
@@ -187,12 +189,12 @@ export default function Amour() {
               <Text style={{ fontSize: 28 }}>{myTop === partnerTop ? '💞' : '🌗'}</Text>
               <ThemedText variant="bodyMedium" color={colors.encre} center style={{ marginTop: spacing.xs }}>
                 {myTop === partnerTop
-                  ? 'Vous parlez le même langage — profitez-en !'
-                  : `Pour toucher ${partner?.display_name ?? 'l’autre'} : ${LANGS[partnerTop].tip}`}
+                  ? t('love.sameLanguage')
+                  : t('love.toTouchPartner', { name: partner?.display_name ?? t('love.theOther'), tip: LANGS[partnerTop].tip })}
               </ThemedText>
               {myTop !== partnerTop ? (
                 <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.xs, fontSize: 14 }}>
-                  Et toi tu aimes surtout : {LANGS[myTop].tip.toLowerCase()}
+                  {t('love.youLoveMost', { tip: LANGS[myTop].tip.toLowerCase() })}
                 </ThemedText>
               ) : null}
             </View>
@@ -200,13 +202,13 @@ export default function Amour() {
         ) : (
           <View style={styles.waiting}>
             <ThemedText variant="body" color={colors.texteGris} center>
-              {partner?.display_name ?? 'Ta moitié'} n’a pas encore fait le test.
-              {'\n'}Dès que c’est fait, vous verrez vos profils côte à côte. 💛
+              {t('love.partnerNotDone', { name: partner?.display_name ?? t('common.partner') })}
+              {'\n'}{t('love.partnerNotDoneHint')}
             </ThemedText>
           </View>
         )}
 
-        <Button title="Refaire le test" variant="ghost" onPress={restart} style={{ marginTop: spacing.xl }} />
+        <Button title={t('love.retake')} variant="ghost" onPress={restart} style={{ marginTop: spacing.xl }} />
       </ScrollView>
     </Screen>
   );

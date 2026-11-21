@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { t } from '../i18n';
 
 /**
  * Rappel doux local : « ça fait 2 jours qu'on ne s'est pas écrit ».
@@ -23,8 +24,8 @@ export async function scheduleMissYouReminder(lastMessageAt: Date | null, partne
       content: {
         title: 'Fil 💛',
         body: partnerName
-          ? `Ça fait deux jours… un petit mot à ${partnerName} ?`
-          : 'Ça fait deux jours… envoie un petit mot doux ?',
+          ? t('missYou.reminderBody', { name: partnerName })
+          : t('missYou.reminderBodyNoName'),
         data: { type: 'missyou' },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },

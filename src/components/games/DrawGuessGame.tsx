@@ -8,7 +8,8 @@ import { fonts, radius, spacing } from '../../theme/typography';
 import { useAuth } from '../../store/auth';
 import { supabase } from '../../lib/supabase';
 import type { Pictionary } from '../../types/db';
-import { PICTIONARY_WORDS } from '../../lib/gamesData';
+import { PICTIONARY_WORDS, pictionaryAnswers, pictionaryWord } from '../../lib/gamesData';
+import { useT } from '../../i18n';
 
 const PALETTE = [colors.encre, colors.corail, colors.ambre, colors.sauge, colors.prune];
 
@@ -17,7 +18,12 @@ function normalize(s: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss')
+    // Espaces, ponctuation et apostrophes (on garde les lettres de toutes les
+    // écritures : cyrillique, arabe, CJK…).
+    .replace(/[\s.,;:!?'’`"«»“”()\-_·]/g, '')
     .trim();
 }
 
@@ -26,6 +32,7 @@ function randomWord(): string {
 }
 
 export function DrawGuessGame() {
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -92,7 +99,10 @@ export function DrawGuessGame() {
 
   const submitGuess = async () => {
     if (!couple || !round?.word) return;
-    if (normalize(guess) === normalize(round.word)) {
+    // `round.word` est l'identifiant (le mot français) : on accepte sa
+    // traduction dans n'importe quelle langue de Fil.
+    const g = normalize(guess);
+    if (g && pictionaryAnswers(round.word).some((w) => normalize(w) === g)) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await supabase
         .from('pictionary')
@@ -116,19 +126,19 @@ export function DrawGuessGame() {
       <View style={styles.center}>
         <Text style={{ fontSize: 54 }}>🎨</Text>
         <ThemedText variant="title" center style={{ marginTop: spacing.md }}>
-          Dessine & devine
+          {t('drawGuess.title')}
         </ThemedText>
         {round?.solved && round.word ? (
           <ThemedText variant="body" color={colors.sauge} center style={{ marginTop: 6 }}>
-            🎉 Trouvé : « {round.word} » !
+            {t('drawGuess.found', { word: pictionaryWord(round.word) })}
           </ThemedText>
         ) : (
           <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: 6, paddingHorizontal: spacing.lg }}>
-            L'un dessine un mot secret, l'autre devine en temps réel.
+            {t('drawGuess.intro')}
           </ThemedText>
         )}
         <Pressable onPress={startRound} style={styles.primary}>
-          <Text style={styles.primaryTxt}>✏️ À moi de dessiner</Text>
+          <Text style={styles.primaryTxt}>{t('drawGuess.myTurn')}</Text>
         </Pressable>
       </View>
     );
@@ -139,19 +149,19 @@ export function DrawGuessGame() {
       {isDrawer ? (
         <View style={styles.wordBox}>
           <ThemedText variant="label" color={colors.cremeDoux}>
-            DESSINE (sans écrire !)
+            {t('drawGuess.drawNoWriting')}
           </ThemedText>
           <ThemedText variant="displaySmall" color={colors.creme}>
-            {round!.word}
+            {pictionaryWord(round!.word ?? '')}
           </ThemedText>
         </View>
       ) : (
         <View style={[styles.wordBox, { backgroundColor: colors.prune }]}>
           <ThemedText variant="label" color={colors.cremeDoux}>
-            {partner?.display_name ?? 'Ta moitié'} DESSINE…
+            {t('drawGuess.partnerDrawing', { name: partner?.display_name ?? t('gameplay.yourPartnerCap') })}
           </ThemedText>
           <ThemedText variant="body" color={colors.creme}>
-            Devine le mot 👀
+            {t('drawGuess.guessTheWord')}
           </ThemedText>
         </View>
       )}
@@ -178,26 +188,26 @@ export function DrawGuessGame() {
             onEraser={setEraser}
           />
           <Pressable onPress={newWord} style={styles.ghost}>
-            <Text style={styles.ghostTxt}>↻ Autre mot</Text>
+            <Text style={styles.ghostTxt}>{t('drawGuess.otherWord')}</Text>
           </Pressable>
         </>
       ) : (
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
           <Input
-            placeholder="Ta réponse…"
+            placeholder={t('drawGuess.answerPlaceholder')}
             value={guess}
             onChangeText={setGuess}
             onSubmitEditing={submitGuess}
             style={[{ flex: 1 }, wrong && { borderColor: colors.corail, borderWidth: 2 }]}
           />
           <Pressable onPress={submitGuess} style={styles.guessBtn}>
-            <Text style={styles.guessTxt}>Deviner</Text>
+            <Text style={styles.guessTxt}>{t('drawGuess.guess')}</Text>
           </Pressable>
         </View>
       )}
       {wrong ? (
         <ThemedText variant="body" color={colors.corail} center>
-          Pas encore… continue ! 😄
+          {t('drawGuess.notYet')}
         </ThemedText>
       ) : null}
     </View>

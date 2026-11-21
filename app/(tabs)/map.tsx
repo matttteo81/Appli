@@ -25,6 +25,7 @@ import { distanceKm } from '../../src/lib/geo';
 import { supabase } from '../../src/lib/supabase';
 import type { Photo, Memory } from '../../src/types/db';
 import type { Pin, PhotoMapHandle } from '../../src/components/PhotoMap';
+import { lang, useT } from '../../src/i18n';
 
 // Carte interactive (react-native-maps / Apple Maps) chargée à la demande.
 const PhotoMap = React.lazy(() => import('../../src/components/PhotoMap'));
@@ -55,7 +56,7 @@ function fitOf(coords: LatLng[]): { center: LatLng; zoom: number } {
 
 function frShort(iso: string) {
   try {
-    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return new Date(iso).toLocaleDateString(lang(), { day: 'numeric', month: 'short', year: 'numeric' });
   } catch {
     return '';
   }
@@ -64,7 +65,7 @@ function frShort(iso: string) {
 /** Formatage du nombre de km, tolérant aux moteurs sans Intl complet. */
 function kmLabel(km: number): string {
   try {
-    return km.toLocaleString('fr-FR');
+    return km.toLocaleString(lang());
   } catch {
     return String(Math.round(km));
   }
@@ -75,13 +76,14 @@ function kmLabel(km: number): string {
  * message doux au lieu de faire tomber toute l'application.
  */
 function MapScreenFallback() {
+  const t = useT();
   return (
     <Screen edges={['top']}>
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <EmptyState
           emoji="🗺️"
-          title="Carte momentanément indisponible"
-          subtitle="Réessaie dans un instant. Le reste de l'application fonctionne normalement."
+          title={t('map.screenUnavailableTitle')}
+          subtitle={t('map.screenUnavailableSubtitle')}
         />
       </View>
     </Screen>
@@ -98,6 +100,7 @@ export default function MapScreen() {
 }
 
 function MapScreenInner() {
+  const t = useT();
   const tabSpace = useTabBarSpace();
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -184,10 +187,10 @@ function MapScreenInner() {
     const out: Pin[] = [];
     const groups: Record<string, Photo[]> = {};
     if (mePos) {
-      out.push({ id: 'me', ...mePos, kind: 'me', title: profile?.display_name ?? 'Toi' });
+      out.push({ id: 'me', ...mePos, kind: 'me', title: profile?.display_name ?? t('common.you') });
     }
     if (partnerPos) {
-      out.push({ id: 'partner', ...partnerPos, kind: 'partner', title: partner?.display_name ?? 'Ta moitié' });
+      out.push({ id: 'partner', ...partnerPos, kind: 'partner', title: partner?.display_name ?? t('common.partner') });
     }
 
     // Photos regroupées par lieu (~11 km) → vignette façon Snap Map.
@@ -210,7 +213,7 @@ function MapScreenInner() {
         id,
         latitude: c.lat / n,
         longitude: c.lng / n,
-        title: n > 1 ? `${n} photos ici` : sorted[0].caption?.trim() || frShort(sorted[0].created_at),
+        title: n > 1 ? t('map.photosHere', { count: n }) : sorted[0].caption?.trim() || frShort(sorted[0].created_at),
         kind: 'photo',
         imageUrl: photoUrls[sorted[0].storage_path],
         count: n,
@@ -229,7 +232,7 @@ function MapScreenInner() {
       });
     }
     return { pins: out, photoGroups: groups };
-  }, [mePos, partnerPos, photos, memories, photoUrls, profile?.display_name, partner?.display_name]);
+  }, [mePos, partnerPos, photos, memories, photoUrls, profile?.display_name, partner?.display_name, t]);
 
   // Ouvre la visionneuse quand on tape une vignette photo.
   const onPinPress = (pin: Pin) => {
@@ -250,13 +253,13 @@ function MapScreenInner() {
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Localisation refusée', 'Autorise la localisation dans les réglages pour utiliser ta position exacte.');
+        Alert.alert(t('map.locationDeniedTitle'), t('map.locationDeniedBody'));
         return;
       }
       setCanShowLocation(true);
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude, longitude } = pos.coords;
-      let cityName = 'Ma position';
+      let cityName = t('map.myPosition');
       try {
         const geo = await Location.reverseGeocodeAsync({ latitude, longitude });
         const g = geo[0];
@@ -268,7 +271,7 @@ function MapScreenInner() {
         timezone: w?.timezone ?? profile?.timezone ?? null,
       });
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? 'Localisation impossible.');
+      Alert.alert(t('common.oops'), e?.message ?? t('map.locateFailed'));
     } finally {
       setLocating(false);
     }
@@ -288,8 +291,8 @@ function MapScreenInner() {
     <View style={{ flex: 1, justifyContent: 'center' }}>
       <EmptyState
         emoji="🗺️"
-        title="Carte indisponible"
-        subtitle="La carte n'a pas pu se charger sur cet appareil."
+        title={t('map.unavailableTitle')}
+        subtitle={t('map.unavailableSubtitle')}
       />
     </View>
   );
@@ -323,8 +326,8 @@ function MapScreenInner() {
         <View style={styles.distanceBar}>
           <Text style={styles.distanceText} numberOfLines={1}>
             {distance != null
-              ? `✈️  ${kmLabel(distance)} km vous séparent`
-              : 'Choisissez vos villes'}
+              ? `✈️  ${t('map.distanceApart', { km: kmLabel(distance) })}`
+              : t('map.chooseCities')}
           </Text>
         </View>
 
@@ -360,11 +363,11 @@ function MapScreenInner() {
           {locating ? (
             <ActivityIndicator color={colors.encre} size="small" />
           ) : (
-            <Text style={styles.miniPrimaryText}>📍 Ma position exacte</Text>
+            <Text style={styles.miniPrimaryText}>📍 {t('map.useExactLocation')}</Text>
           )}
         </Pressable>
         <Pressable onPress={() => setPickerOpen(true)} style={[styles.miniBtn, styles.miniGhost]}>
-          <Text style={styles.miniGhostText}>Ou choisir une ville</Text>
+          <Text style={styles.miniGhostText}>{t('map.orChooseCity')}</Text>
         </Pressable>
       </View>
 
@@ -373,12 +376,12 @@ function MapScreenInner() {
         <Screen>
           <View style={{ padding: spacing.lg, gap: spacing.md, flex: 1 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <ThemedText variant="displaySmall">Ta ville</ThemedText>
+              <ThemedText variant="displaySmall">{t('map.yourCity')}</ThemedText>
               <Pressable onPress={() => setPickerOpen(false)}>
-                <ThemedText variant="bodyMedium" color={colors.corail}>Fermer</ThemedText>
+                <ThemedText variant="bodyMedium" color={colors.corail}>{t('common.close')}</ThemedText>
               </Pressable>
             </View>
-            <Input placeholder="Rechercher une ville…" value={query} onChangeText={setQuery} autoFocus />
+            <Input placeholder={t('map.searchCity')} value={query} onChangeText={setQuery} autoFocus />
             <FlatList
               data={results}
               keyExtractor={(c) => `${c.name}-${c.country}`}
@@ -394,7 +397,7 @@ function MapScreenInner() {
               )}
               ListEmptyComponent={
                 <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.lg }}>
-                  Aucune ville trouvée. Essaie une grande ville proche.
+                  {t('map.noCityFound')}
                 </ThemedText>
               }
             />

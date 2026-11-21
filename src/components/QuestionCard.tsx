@@ -7,18 +7,21 @@ import { fonts, radius, spacing } from '../theme/typography';
 import { useCoupleTable } from '../hooks/useCoupleTable';
 import { useAuth } from '../store/auth';
 import { supabase } from '../lib/supabase';
-import { questionForToday } from '../lib/questions';
+import { dailyQuestionText, questionForToday } from '../lib/questions';
+import { useT } from '../i18n';
 import type { DailyAnswer } from '../types/db';
 
 /** Carte « Question du jour » : une question par jour, les deux répondent. */
 export function QuestionCard() {
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
   const router = useRouter();
   const { rows } = useCoupleTable<DailyAnswer>('daily_answers');
 
-  const { text, dateKey } = useMemo(() => questionForToday(), []);
+  const { storedText, index, dateKey } = useMemo(() => questionForToday(), []);
+  const text = dailyQuestionText(index);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -38,7 +41,7 @@ export function QuestionCard() {
         couple_id: couple.id,
         author_id: profile.id,
         question_date: dateKey,
-        question_text: text,
+        question_text: storedText,
         answer: a,
       },
       { onConflict: 'couple_id,author_id,question_date' },
@@ -49,9 +52,20 @@ export function QuestionCard() {
 
   return (
     <Card color={colors.encre}>
-      <ThemedText variant="label" color={colors.ambre}>
-        QUESTION DU JOUR
-      </ThemedText>
+      <View style={styles.titleRow}>
+        <ThemedText variant="label" color={colors.ambre}>
+          {t('question.title')}
+        </ThemedText>
+        {/* Ta moitié a répondu aujourd'hui et toi pas encore (repart à zéro chaque jour). */}
+        {theirs && !mine ? (
+          <View
+            style={styles.dot}
+            accessibilityLabel={t('question.partnerAnswered', { name: partner?.display_name ?? t('common.partner') })}
+          >
+            <Text style={styles.dotText}>1</Text>
+          </View>
+        ) : null}
+      </View>
       <ThemedText variant="title" color={colors.creme} style={{ marginTop: 6 }}>
         {text}
       </ThemedText>
@@ -59,7 +73,7 @@ export function QuestionCard() {
       {!mine ? (
         <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
           <Input
-            placeholder="Ta réponse…"
+            placeholder={t('question.placeholder')}
             value={draft}
             onChangeText={setDraft}
             multiline
@@ -70,20 +84,22 @@ export function QuestionCard() {
             disabled={saving || draft.trim().length === 0}
             style={[styles.send, draft.trim().length === 0 && { opacity: 0.5 }]}
           >
-            <Text style={styles.sendText}>Répondre</Text>
+            <Text style={styles.sendText}>{t('question.answer')}</Text>
           </Pressable>
         </View>
       ) : (
         <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
-          <Bubble label="Toi" text={mine.answer} mine />
+          <Bubble label={t('common.you')} text={mine.answer} mine />
           {theirs ? (
             <Bubble
-              label={partner?.display_name ?? 'Ta moitié'}
+              label={partner?.display_name ?? t('common.partner')}
               text={theirs.answer}
             />
           ) : (
             <ThemedText variant="body" color={colors.cremeDoux}>
-              En attente de la réponse de {partner?.display_name ?? 'ta moitié'}… 👀
+              {partner?.display_name
+                ? t('question.waitingFor', { name: partner.display_name })
+                : t('question.waitingForPartner')}
             </ThemedText>
           )}
         </View>
@@ -97,7 +113,7 @@ export function QuestionCard() {
           accessibilityRole="link"
         >
           <ThemedText variant="bodyMedium" color={colors.ambre}>
-            Nos réponses précédentes ›
+            {t('question.previous')}
           </ThemedText>
         </Pressable>
       ) : null}
@@ -125,6 +141,17 @@ function Bubble({
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: '#E5484D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dotText: { fontFamily: fonts.bodyBold, fontSize: 12, color: '#fff', lineHeight: 15 },
   send: {
     backgroundColor: colors.ambre,
     borderRadius: radius.pill,

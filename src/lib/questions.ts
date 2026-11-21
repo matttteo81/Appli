@@ -1,7 +1,13 @@
+import { t } from '../i18n';
+
 /**
  * Banque de « questions du jour ». La même question s'affiche pour les deux
  * partenaires, choisie de façon déterministe selon la date (donc identique
  * sur les deux téléphones, sans base de données).
+ *
+ * Le texte français ci-dessous sert d'identifiant (il est enregistré tel quel
+ * dans `daily_answers.question_text`) ; l'affichage passe par
+ * `t('questions.daily.<indice>')`, dans le même ordre.
  */
 export const DAILY_QUESTIONS: string[] = [
   'Quel est ton souvenir préféré de nous deux ?',
@@ -53,9 +59,27 @@ function dayIndex(date = new Date()): number {
   return Math.floor((today - start) / 86400000);
 }
 
+/** Texte affiché (langue courante) d'une question de la banque. */
+export function dailyQuestionText(index: number): string {
+  return t(`questions.daily.${index}`);
+}
+
+/**
+ * Texte affiché d'une question enregistrée en base : traduit si c'est une
+ * question de la banque, sinon tel quel.
+ */
+export function storedQuestionText(stored: string): string {
+  const i = DAILY_QUESTIONS.indexOf(stored);
+  return i >= 0 ? dailyQuestionText(i) : stored;
+}
+
 /** La question du jour (identique pour les deux partenaires). */
 export function questionForToday(date = new Date()): {
+  /** Texte affiché, dans la langue courante. */
   text: string;
+  /** Texte de référence (français), enregistré en base. */
+  storedText: string;
+  index: number;
   dateKey: string;
 } {
   const idx = ((dayIndex(date) % DAILY_QUESTIONS.length) + DAILY_QUESTIONS.length) %
@@ -63,5 +87,5 @@ export function questionForToday(date = new Date()): {
   const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`;
-  return { text: DAILY_QUESTIONS[idx], dateKey };
+  return { text: dailyQuestionText(idx), storedText: DAILY_QUESTIONS[idx], index: idx, dateKey };
 }

@@ -21,9 +21,11 @@ import { supabase } from '../src/lib/supabase';
 import { markSeen } from '../src/lib/homeBadges';
 import { pushToPartner } from '../src/lib/push';
 import type { Wish } from '../src/types/db';
+import { useT } from '../src/i18n';
 
 export default function Wishlist() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -38,11 +40,11 @@ export default function Wishlist() {
   const todo = rows.filter((w) => !w.done).length;
 
   const add = async () => {
-    const t = text.trim();
-    if (!t || !couple || !profile) return;
+    const v = text.trim();
+    if (!v || !couple || !profile) return;
     setText('');
-    await supabase.from('wishes').insert({ couple_id: couple.id, author_id: profile.id, text: t });
-    pushToPartner(partner?.id, `✨ ${profile.display_name}`, `a ajouté « ${t} » à votre liste`);
+    await supabase.from('wishes').insert({ couple_id: couple.id, author_id: profile.id, text: v });
+    pushToPartner(partner?.id, `✨ ${profile.display_name}`, t('wishlist.pushBody', { text: v }));
   };
 
   const toggle = async (w: Wish) => {
@@ -66,9 +68,9 @@ export default function Wishlist() {
     <Screen edges={['top']}>
       <View style={styles.head}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ThemedText variant="bodyMedium" color={colors.corail}>‹ Retour</ThemedText>
+          <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">À faire ensemble ✨</ThemedText>
+        <ThemedText variant="title">{t('wishlist.title')} ✨</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -78,7 +80,7 @@ export default function Wishlist() {
             <ActivityIndicator color={colors.prune} />
           </View>
         ) : rows.length === 0 ? (
-          <EmptyState emoji="🗒️" title="Votre liste de rêves" subtitle="Ajoutez tout ce que vous rêvez de faire ensemble : voyages, restos, petits projets…" />
+          <EmptyState emoji="🗒️" title={t('wishlist.emptyTitle')} subtitle={t('wishlist.emptySubtitle')} />
         ) : (
           <FlatList
             data={sorted}
@@ -87,7 +89,7 @@ export default function Wishlist() {
             contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 20 }}
             ListHeaderComponent={
               <ThemedText variant="label" color={colors.texteGris} style={{ marginBottom: spacing.sm }}>
-                {todo} À FAIRE · {rows.length - todo} RÉALISÉ{rows.length - todo > 1 ? 'S' : ''}
+                {t('wishlist.todoCount', { n: todo })} · {t('wishlist.doneCount', { count: rows.length - todo })}
               </ThemedText>
             }
             renderItem={({ item }) => (
@@ -103,7 +105,7 @@ export default function Wishlist() {
                   {item.text}
                 </ThemedText>
                 {item.done && item.done_by ? (
-                  <Text style={styles.by}>{item.done_by === profile?.id ? 'toi' : partner?.display_name ?? '❤'}</Text>
+                  <Text style={styles.by}>{item.done_by === profile?.id ? t('wishlist.you') : partner?.display_name ?? '❤'}</Text>
                 ) : null}
               </Pressable>
             )}
@@ -111,7 +113,7 @@ export default function Wishlist() {
         )}
 
         <View style={styles.inputBar}>
-          <Input placeholder="Un rêve, une envie…" value={text} onChangeText={setText} style={{ flex: 1 }} onSubmitEditing={add} />
+          <Input placeholder={t('wishlist.inputPlaceholder')} value={text} onChangeText={setText} style={{ flex: 1 }} onSubmitEditing={add} />
           <Pressable onPress={add} disabled={!text.trim()} style={[styles.add, !text.trim() && { opacity: 0.4 }]}>
             <Text style={{ fontSize: 24, color: colors.encre }}>＋</Text>
           </Pressable>

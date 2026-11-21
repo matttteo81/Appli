@@ -7,6 +7,8 @@ import { fonts, radius, spacing } from '../theme/typography';
 import { pushToPartner } from '../lib/push';
 import { toast } from '../store/toast';
 import type { Profile } from '../types/db';
+import { useT } from '../i18n';
+import { moodLabel } from '../lib/moods';
 
 const ASKED_KEY = 'fil_mood_asked_v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +32,7 @@ export function PartnerMoodChip({
   me: Profile | null;
   partner: Profile | null;
 }) {
+  const t = useT();
   const [asked, setAsked] = useState(false);
 
   useEffect(() => {
@@ -51,10 +54,10 @@ export function PartnerMoodChip({
     await pushToPartner(
       partner.id,
       `💭 ${me.display_name}`,
-      'aimerait savoir comment tu te sens aujourd’hui',
+      t('moods.askPushBody'),
       'mood',
     );
-    toast(`Demandé à ${partner.display_name} 💛`);
+    toast(t('moods.askedToast', { name: partner.display_name }));
   };
 
   return (
@@ -62,11 +65,11 @@ export function PartnerMoodChip({
       <Text style={styles.emoji}>{partner?.mood_emoji ?? '🌙'}</Text>
       <View style={{ flex: 1 }}>
         <ThemedText variant="bodyMedium" numberOfLines={1}>
-          {partner?.mood_label ?? 'En attente…'}
+          {moodLabel(partner?.mood_label) ?? t('moods.waiting')}
         </ThemedText>
         <View style={styles.line}>
           <ThemedText variant="label" color={colors.texteGris} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {(partner?.display_name ?? 'ELLE/LUI').toUpperCase()}
+            {(partner?.display_name ?? t('moods.partnerFallback')).toUpperCase()}
           </ThemedText>
           {partner && stale ? (
             <Pressable
@@ -75,9 +78,9 @@ export function PartnerMoodChip({
               hitSlop={10}
               style={[styles.ask, asked && { opacity: 0.6 }]}
               accessibilityRole="button"
-              accessibilityLabel={`Demander son humeur à ${partner.display_name}`}
+              accessibilityLabel={t('moods.askA11y', { name: partner.display_name })}
             >
-              <Text style={styles.askText}>{asked ? 'Demandé ✓' : missing ? 'Demander' : 'Et là ?'}</Text>
+              <Text style={styles.askText}>{asked ? '✓' : missing ? t('moods.ask') : t('moods.askAgain')}</Text>
             </Pressable>
           ) : null}
         </View>

@@ -19,44 +19,51 @@ import { Q36Game } from '../../src/components/games/Q36Game';
 import { PrefereGame } from '../../src/components/games/PrefereGame';
 import { TruthLieGame } from '../../src/components/games/TruthLieGame';
 import { DrawGuessGame } from '../../src/components/games/DrawGuessGame';
+import { TouchGame } from '../../src/components/games/TouchGame';
+import { SpicyGame } from '../../src/components/games/SpicyGame';
+import { useT } from '../../src/i18n';
 
-type GameId = 'draw' | 'prefere' | 'truthlie' | 'qui' | 'know' | 'q36';
+type GameId = 'draw' | 'touch' | 'spicy' | 'prefere' | 'truthlie' | 'qui' | 'know' | 'q36';
 
+// `title` et `subtitle` sont des clés de traduction (traduites à l'affichage).
 type Card = { emoji: string; title: string; subtitle: string; color: string };
 type Game = Card & { id: GameId };
 
-// La ferme (écran dédié, pas un jeu-modale).
+// Le refuge (écran dédié, pas un jeu-modale).
 const FERME: Card = {
-  emoji: '🐾', title: 'Notre ferme', subtitle: 'Vos animaux à élever ensemble', color: colors.sauge,
+  emoji: '🐾', title: 'games.refuge', subtitle: 'games.refugeSub', color: colors.sauge,
 };
 
 // Le jeu de dessin en direct.
 const CREATIVE_GAMES: Game[] = [
-  { id: 'draw', emoji: '🎨', title: 'Dessine & devine', subtitle: 'L’un dessine, l’autre devine en direct', color: colors.ambre },
+  { id: 'draw', emoji: '🎨', title: 'games.draw', subtitle: 'games.drawSub', color: colors.ambre },
+  { id: 'touch', emoji: '✋', title: 'games.touch', subtitle: 'games.touchSub', color: colors.corail },
+  { id: 'spicy', emoji: '🌶️', title: 'games.spicy', subtitle: 'games.spicySub', color: colors.grenat },
 ];
 
 // Tous les jeux de questions / quiz, regroupés.
 const QUIZ_GAMES: Game[] = [
-  { id: 'prefere', emoji: '🤔', title: 'Tu préfères ?', subtitle: 'Des dilemmes, on compare vos choix', color: colors.corail },
-  { id: 'truthlie', emoji: '🎭', title: '2 vérités, 1 mensonge', subtitle: 'Devine l’intrus de l’autre', color: colors.sauge },
-  { id: 'qui', emoji: '🙋', title: 'Qui de nous deux ?', subtitle: 'Votez, découvrez si vous êtes d’accord', color: colors.ambre },
-  { id: 'know', emoji: '🧠', title: 'Me connais-tu ?', subtitle: 'Devine les réponses de l’autre', color: colors.corail },
-  { id: 'q36', emoji: '💞', title: '36 questions', subtitle: 'Les questions pour se rapprocher', color: colors.sauge },
+  { id: 'prefere', emoji: '🤔', title: 'games.prefere', subtitle: 'games.prefereSub', color: colors.corail },
+  { id: 'truthlie', emoji: '🎭', title: 'games.truthlie', subtitle: 'games.truthlieSub', color: colors.sauge },
+  { id: 'qui', emoji: '🙋', title: 'games.qui', subtitle: 'games.quiSub', color: colors.ambre },
+  { id: 'know', emoji: '🧠', title: 'games.know', subtitle: 'games.knowSub', color: colors.corail },
+  { id: 'q36', emoji: '💞', title: 'games.q36', subtitle: 'games.q36Sub', color: colors.sauge },
 ];
 
 const GAMES: Game[] = [...CREATIVE_GAMES, ...QUIZ_GAMES];
 
 export default function Games() {
   const router = useRouter();
+  const t = useT();
   const [active, setActive] = useState<GameId | null>(null);
   const current = GAMES.find((g) => g.id === active);
 
   return (
     <Screen>
-      <ScreenHeader title="Jeux" />
+      <ScreenHeader title={t('games.title')} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
         <ThemedText variant="label" color={colors.texteGris} style={styles.section}>
-          À DEUX
+          {t('games.sectionTogether')}
         </ThemedText>
         <GameCard card={FERME} onPress={() => router.push('/farm')} />
         {CREATIVE_GAMES.map((g) => (
@@ -64,7 +71,7 @@ export default function Games() {
         ))}
 
         <ThemedText variant="label" color={colors.texteGris} style={[styles.section, { marginTop: spacing.lg }]}>
-          QUIZ & QUESTIONS
+          {t('games.sectionQuiz')}
         </ThemedText>
         {QUIZ_GAMES.map((g) => (
           <GameCard key={g.id} card={g} onPress={() => setActive(g.id)} />
@@ -74,9 +81,9 @@ export default function Games() {
       <Modal visible={active !== null} animationType="slide" onRequestClose={() => setActive(null)}>
         <Screen>
           <View style={styles.modalHead}>
-            <ThemedText variant="displaySmall">{current?.title}</ThemedText>
+            <ThemedText variant="displaySmall">{current ? t(current.title) : ''}</ThemedText>
             <Pressable onPress={() => setActive(null)}>
-              <ThemedText variant="bodyMedium" color={colors.corail}>Fermer</ThemedText>
+              <ThemedText variant="bodyMedium" color={colors.corail}>{t('common.close')}</ThemedText>
             </Pressable>
           </View>
           <KeyboardAvoidingView
@@ -84,10 +91,12 @@ export default function Games() {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             keyboardVerticalOffset={20}
           >
-            {active === 'draw' ? (
-              // Le jeu de dessin gère sa propre toile plein écran (pas de scroll).
+            {active === 'draw' || active === 'touch' || active === 'spicy' ? (
+              // Ces jeux gèrent leur propre plein écran (pas de scroll).
               <View style={{ flex: 1, padding: spacing.lg }}>
-                <DrawGuessGame />
+                {active === 'draw' && <DrawGuessGame />}
+                {active === 'touch' && <TouchGame />}
+                {active === 'spicy' && <SpicyGame />}
               </View>
             ) : (
               <ScrollView
@@ -110,12 +119,13 @@ export default function Games() {
 
 /** Une carte de jeu (emoji + titre + sous-titre). */
 function GameCard({ card, onPress }: { card: Card; onPress: () => void }) {
+  const t = useT();
   return (
     <Pressable onPress={onPress} style={[styles.card, { backgroundColor: card.color }]}>
       <Text style={{ fontSize: 40 }}>{card.emoji}</Text>
       <View style={{ flex: 1 }}>
-        <ThemedText variant="title" color={colors.encre}>{card.title}</ThemedText>
-        <ThemedText variant="body" color={colors.encre} style={{ opacity: 0.8 }}>{card.subtitle}</ThemedText>
+        <ThemedText variant="title" color={colors.encre}>{t(card.title)}</ThemedText>
+        <ThemedText variant="body" color={colors.encre} style={{ opacity: 0.8 }}>{t(card.subtitle)}</ThemedText>
       </View>
       <Text style={{ fontSize: 22, color: colors.encre }}>›</Text>
     </Pressable>

@@ -47,12 +47,21 @@ import { toast } from '../../src/store/toast';
 import { VoiceRecorder } from '../../src/components/VoiceRecorder';
 import { usePartnerPresence } from '../../src/hooks/usePartnerPresence';
 import { TypingBubble } from '../../src/components/TypingBubble';
+import { lang, useT } from '../../src/i18n';
 
 /** Image vide affichée le temps de signer l'URL d'une photo de l'album. */
 const BLANK_IMAGE =
   'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
 const MSG_REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
+
+/**
+ * Message supprimé : on garde la ligne (pour que la conversation reste
+ * lisible et que ta moitié voie qu'un message a été retiré) mais on efface
+ * son contenu. Le marqueur se met dans `image_url`, déjà libre pour ce type
+ * de valeur (« photo:… », « builtin:… »).
+ */
+const DELETED_MARK = 'deleted';
 
 type MsgAnim = 'send' | 'receive' | 'none';
 
@@ -146,6 +155,7 @@ function MsgRow({
 }
 
 export default function Messages() {
+  const t = useT();
   const tabSpace = useTabBarSpace();
   // Clavier ouvert : il recouvre la barre d'onglets, le champ se colle au
   // clavier. Clavier fermé : le champ se pose juste au-dessus de la barre.
@@ -245,7 +255,7 @@ export default function Messages() {
   };
 
   const notLinked = () =>
-    Alert.alert('Ta moitié n’est pas reliée', 'Partagez votre code de couple depuis l’accueil pour vous relier.');
+    Alert.alert(t('messages.notLinkedTitle'), t('messages.notLinkedBody'));
 
   // Cœur du header : ouvre un petit choix (texte rapide ou message vocal).
   const openMiss = () => {
@@ -267,9 +277,9 @@ export default function Messages() {
         toId: partner.id, message: 'Tu me manques',
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast('« Tu me manques » envoyé 💛');
+      toast(t('messages.missYouSentToast'));
     } catch {
-      Alert.alert('Oups', "L'envoi a échoué. Vérifie ta connexion.");
+      Alert.alert(t('common.oops'), t('messages.sendFailed'));
     } finally {
       setMissSending(false);
     }
@@ -284,25 +294,25 @@ export default function Messages() {
 
   // Un message optimiste « correspond » à un vrai message serveur (même auteur,
   // même texte, à quelques secondes près) → on retire alors le doublon local.
-  const matched = (t: Message) =>
-    rows.some((r) => r.author_id === t.author_id && r.body === t.body &&
-      Math.abs(new Date(r.created_at).getTime() - new Date(t.created_at).getTime()) < 20000);
+  const matched = (tm: Message) =>
+    rows.some((r) => r.author_id === tm.author_id && r.body === tm.body &&
+      Math.abs(new Date(r.created_at).getTime() - new Date(tm.created_at).getTime()) < 20000);
 
   useEffect(() => {
-    setPending((p) => p.filter((t) => !matched(t)));
+    setPending((p) => p.filter((tm) => !matched(tm)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
 
-  const display = React.useMemo(() => [...pending.filter((t) => !matched(t)), ...rows], [pending, rows]);
+  const display = React.useMemo(() => [...pending.filter((tm) => !matched(tm)), ...rows], [pending, rows]);
 
   // Mon message le plus récent : c'est lui qui porte « Distribué » / « Lu à … ».
   const lastMineId = display.find((m) => m.author_id === profile?.id)?.id;
   const receiptFor = (m: Message): string => {
-    if (m.id.startsWith('temp-')) return 'Envoi…';
+    if (m.id.startsWith('temp-')) return t('messages.receiptSending');
     if (partnerSeenAt && new Date(partnerSeenAt).getTime() >= new Date(m.created_at).getTime()) {
-      return `Lu à ${formatTime(partnerSeenAt)}`;
+      return t('messages.receiptRead', { time: formatTime(partnerSeenAt) });
     }
-    return 'Distribué';
+    return t('messages.receiptDelivered');
   };
 
   // Rappel doux « ça fait 2 jours » : reprogrammé selon le dernier message.
@@ -431,10 +441,30 @@ export default function Messages() {
     if (error) {
       setPending((p) => p.filter((m) => m.id !== temp.id));
       setText(body);
-      Alert.alert('Oups', "Ton message n'a pas pu être envoyé.");
+      Alert.alert(t('common.oops'), t('messages.notSent'));
     } else {
       pushToPartner(partner?.id, `💬 ${profile.display_name}`, body, 'message');
     }
+  };
+
+  const removeMessage = (message: Message) => {
+    setActionMsg(null);
+    Alert.alert(t('messages.deleteTitle'), t('messages.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          if (replyTo?.id === message.id) setReplyTo(null);
+          const { error } = await supabase
+            .from('messages')
+            .update({ body: null, image_url: DELETED_MARK, reactions: {} })
+            .eq('id', message.id)
+            .eq('author_id', profile?.id ?? '');
+          if (error) Alert.alert(t('common.oops'), t('messages.deleteFailed'));
+        },
+      },
+    ]);
   };
 
   const react = async (message: Message, emoji: string) => {
@@ -447,18 +477,21 @@ export default function Messages() {
   useEffect(() => {
     const paths = rows
       .map((m) => (m.image_url?.startsWith('photo:') ? m.image_url.slice(6) : null))
-      .filter((p): p is string => !!p && !photoUrls[p]);
+      .filter((p): p is string => !!p && photoUrls[p] === undefined);
     if (paths.length === 0) return;
+    const uniq = [...new Set(paths)];
     let active = true;
     supabase.storage
       .from('photos')
-      .createSignedUrls([...new Set(paths)], 60 * 60)
+      .createSignedUrls(uniq, 60 * 60)
       .then(({ data }) => {
         if (!active || !data) return;
         setPhotoUrls((prev) => {
           const next = { ...prev };
-          data.forEach((d) => {
-            if (d.signedUrl && d.path) next[d.path] = d.signedUrl;
+          data.forEach((d, i) => {
+            // Chaîne vide = photo retirée de l'album depuis le partage.
+            const p = d.path ?? uniq[i];
+            if (p) next[p] = d.signedUrl ?? '';
           });
           return next;
         });
@@ -470,9 +503,9 @@ export default function Messages() {
   }, [rows]);
 
   const previewOf = (m: Message | undefined) => {
-    if (!m) return 'Message supprimé';
-    if (m.image_url?.startsWith('photo:')) return '📷 Photo';
-    if (m.image_url) return '🎞️ GIF';
+    if (!m || m.image_url === DELETED_MARK) return t('messages.previewDeleted');
+    if (m.image_url?.startsWith('photo:')) return t('messages.previewPhoto');
+    if (m.image_url) return t('messages.previewGif');
     return m.body ?? '';
   };
 
@@ -484,7 +517,7 @@ export default function Messages() {
       body: null,
       image_url: imageUrl,
     });
-    pushToPartner(partner?.id, `💬 ${profile.display_name}`, '🎞️ t’a envoyé un GIF', 'message');
+    pushToPartner(partner?.id, `💬 ${profile.display_name}`, t('messages.pushGif'), 'message');
   };
 
   const sendBuiltin = async (id: string) => {
@@ -512,7 +545,7 @@ export default function Messages() {
   const importGif = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Accès refusé', 'Autorise l’accès aux photos dans les réglages.');
+      Alert.alert(t('messages.photoAccessTitle'), t('messages.photoAccessBody'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -539,7 +572,7 @@ export default function Messages() {
       await sendGif(pub.publicUrl);
       setGifOpen(false);
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? 'Import impossible.');
+      Alert.alert(t('common.oops'), e?.message ?? t('messages.importFailed'));
     } finally {
       setBusy(false);
     }
@@ -548,7 +581,7 @@ export default function Messages() {
   const createFromPhotos = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Accès refusé', 'Autorise l’accès aux photos dans les réglages.');
+      Alert.alert(t('messages.photoAccessTitle'), t('messages.photoAccessBody'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -558,7 +591,7 @@ export default function Messages() {
       quality: 1,
     });
     if (res.canceled || res.assets.length < 2) {
-      if (!res.canceled) Alert.alert('Choisis au moins 2 photos', 'Un GIF a besoin de plusieurs images.');
+      if (!res.canceled) Alert.alert(t('messages.pickTwoTitle'), t('messages.pickTwoBody'));
       return;
     }
     setBusy(true);
@@ -579,7 +612,7 @@ export default function Messages() {
       await sendGif(pub.publicUrl);
       setGifOpen(false);
     } catch (e: any) {
-      Alert.alert('Oups', e?.message ?? 'Création du GIF impossible.');
+      Alert.alert(t('common.oops'), e?.message ?? t('messages.gifCreateFailed'));
     } finally {
       setBusy(false);
     }
@@ -588,14 +621,14 @@ export default function Messages() {
   return (
     <Screen edges={['top']}>
       <ScreenHeader
-        title="Messages"
-        subtitle={presence ? (presence.online ? '🟢 en ligne' : presence.text) : undefined}
+        title={t('messages.title')}
+        subtitle={presence ? (presence.online ? t('messages.online') : presence.text) : undefined}
         right={
           <Pressable
             onPress={openMiss}
             disabled={missSending}
             style={[styles.missBtn, missSending && { opacity: 0.5 }]}
-            accessibilityLabel="Envoyer « Tu me manques » à ta moitié, à l’écrit ou en vocal"
+            accessibilityLabel={t('messages.missA11y')}
           >
             <Text style={styles.missHeart}>🤍</Text>
           </Pressable>
@@ -616,8 +649,8 @@ export default function Messages() {
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <EmptyState
               emoji="💬"
-              title="Aucun message"
-              subtitle="Écris le premier message ci-dessous."
+              title={t('messages.emptyTitle')}
+              subtitle={t('messages.emptySubtitle')}
             />
           </View>
         ) : (
@@ -643,7 +676,11 @@ export default function Messages() {
               const mine = item.author_id === profile?.id;
               // « photo:<chemin> » = photo de l'album partagée (bucket privé → URL signée).
               const albumPath = item.image_url?.startsWith('photo:') ? item.image_url.slice(6) : null;
-              const src = albumPath
+              const photoGone = albumPath !== null && photoUrls[albumPath] === '';
+              const deleted = item.image_url === DELETED_MARK || photoGone;
+              const src = deleted
+                ? null
+                : albumPath
                 ? { uri: photoUrls[albumPath] ?? BLANK_IMAGE }
                 : item.image_url
                   ? gifSource(item.image_url)
@@ -653,7 +690,9 @@ export default function Messages() {
               return (
                 <MsgRow mine={mine} anim={animFor(item, mine)} fromY={() => composerY.current}>
                   <Pressable
-                    onLongPress={() => setActionMsg(item)}
+                    onLongPress={() => {
+                      if (item.image_url !== DELETED_MARK) setActionMsg(item);
+                    }}
                     delayLongPress={250}
                     style={{ maxWidth: '86%' }}
                   >
@@ -677,7 +716,17 @@ export default function Messages() {
                         reactionEmojis.length > 0 && { marginBottom: 8 },
                       ]}
                     >
-                      {src ? (
+                      {deleted ? (
+                        <View style={styles.deletedBubble}>
+                          <Text style={styles.deletedText}>
+                            {photoGone
+                              ? t('messages.photoRemoved')
+                              : mine
+                                ? t('messages.youDeleted')
+                                : t('messages.partnerDeleted', { name: partner?.display_name ?? t('common.partner') })}
+                          </Text>
+                        </View>
+                      ) : src ? (
                         <View style={styles.gifWrap}>
                           <Image source={src} style={styles.gif} contentFit="cover" />
                           <Text style={[styles.gifTime, { color: colors.texteGris }]}>
@@ -713,8 +762,8 @@ export default function Messages() {
                             {tr[item.id]?.loading
                               ? '🌐 …'
                               : tr[item.id]?.shown
-                              ? 'Masquer'
-                              : '🌐 Traduire'}
+                              ? t('messages.translateHide')
+                              : t('messages.translate')}
                           </Text>
                         </Pressable>
                         {tr[item.id]?.shown && !tr[item.id]?.loading ? (
@@ -723,7 +772,7 @@ export default function Messages() {
                               <Text style={styles.translatedText}>{tr[item.id]?.text}</Text>
                             </View>
                           ) : (
-                            <Text style={styles.translateFail}>Traduction indisponible</Text>
+                            <Text style={styles.translateFail}>{t('messages.translateUnavailable')}</Text>
                           )
                         ) : null}
                       </View>
@@ -744,7 +793,7 @@ export default function Messages() {
         {replyTo ? (
           <View style={styles.replyBar}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.replyBarLabel}>Réponse à</Text>
+              <Text style={styles.replyBarLabel}>{t('messages.replyingTo')}</Text>
               <Text style={styles.replyBarText} numberOfLines={1}>
                 {previewOf(replyTo)}
               </Text>
@@ -763,14 +812,14 @@ export default function Messages() {
           <Pressable
             onPress={() => { setGifOpen(true); setTab(savedGifs.length > 0 ? 'mine' : 'gifs'); }}
             style={styles.gifBtn}
-            accessibilityLabel="Envoyer un GIF"
+            accessibilityLabel={t('messages.gifA11y')}
           >
             <Text style={styles.gifBtnTxt}>GIF</Text>
           </Pressable>
           {/* Champ compact ; le bouton d'envoi n'apparaît que s'il y a du texte. */}
           <View style={styles.field}>
             <TextInput
-              placeholder="Message…"
+              placeholder={t('messages.inputPlaceholder')}
               placeholderTextColor={colors.texteGris}
               value={text}
               onChangeText={onChangeDraft}
@@ -784,7 +833,7 @@ export default function Messages() {
                 hitSlop={8}
                 style={styles.send}
                 accessibilityRole="button"
-                accessibilityLabel="Envoyer"
+                accessibilityLabel={t('common.send')}
               >
                 <Text style={styles.sendArrow}>↑</Text>
               </Pressable>
@@ -809,8 +858,13 @@ export default function Messages() {
               style={styles.replyAction}
               onPress={() => { setReplyTo(actionMsg); setActionMsg(null); }}
             >
-              <Text style={styles.replyActionText}>↩︎  Répondre</Text>
+              <Text style={styles.replyActionText}>↩︎  {t('messages.reply')}</Text>
             </Pressable>
+            {actionMsg && actionMsg.author_id === profile?.id ? (
+              <Pressable style={styles.replyAction} onPress={() => removeMessage(actionMsg)}>
+                <Text style={[styles.replyActionText, { color: colors.corail }]}>🗑️  {t('common.delete')}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </Pressable>
       </Modal>
@@ -821,13 +875,13 @@ export default function Messages() {
         <View style={styles.sheet}>
           <View style={styles.tabs}>
             <Pressable onPress={() => setTab('mine')} style={[styles.tab, tab === 'mine' && styles.tabOn]}>
-              <Text style={[styles.tabTxt, tab === 'mine' && styles.tabTxtOn]}>Mes GIFs</Text>
+              <Text style={[styles.tabTxt, tab === 'mine' && styles.tabTxtOn]}>{t('messages.gifTabMine')}</Text>
             </Pressable>
             <Pressable onPress={() => setTab('gifs')} style={[styles.tab, tab === 'gifs' && styles.tabOn]}>
-              <Text style={[styles.tabTxt, tab === 'gifs' && styles.tabTxtOn]}>GIFs</Text>
+              <Text style={[styles.tabTxt, tab === 'gifs' && styles.tabTxtOn]}>{t('messages.gifTabBuiltin')}</Text>
             </Pressable>
             <Pressable onPress={() => setTab('create')} style={[styles.tab, tab === 'create' && styles.tabOn]}>
-              <Text style={[styles.tabTxt, tab === 'create' && styles.tabTxtOn]}>Ajouter</Text>
+              <Text style={[styles.tabTxt, tab === 'create' && styles.tabTxtOn]}>{t('messages.gifTabAdd')}</Text>
             </Pressable>
           </View>
 
@@ -836,10 +890,10 @@ export default function Messages() {
               <View style={styles.createBox}>
                 <Text style={{ fontSize: 44 }}>🎞️</Text>
                 <ThemedText variant="bodyMedium" center style={{ marginTop: spacing.sm }}>
-                  Aucun GIF pour l'instant
+                  {t('messages.gifMineEmptyTitle')}
                 </ThemedText>
                 <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: 4, paddingHorizontal: spacing.lg }}>
-                  Importe un GIF depuis l'onglet « Ajouter » : il restera ici 💛
+                  {t('messages.gifMineEmptyBody')}
                 </ThemedText>
               </View>
             ) : (
@@ -864,30 +918,30 @@ export default function Messages() {
             <View style={styles.createBox}>
               <Text style={{ fontSize: 44 }}>🎞️</Text>
               <ThemedText variant="bodyMedium" center style={{ marginTop: spacing.sm }}>
-                Envoie un GIF
+                {t('messages.gifCreateTitle')}
               </ThemedText>
               <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: 4, paddingHorizontal: spacing.lg }}>
-                Importe un GIF de ta galerie 💛
+                {t('messages.gifCreateBody')}
               </ThemedText>
               <Pressable onPress={importGif} disabled={busy} style={[styles.createBtn, busy && { opacity: 0.6 }]}>
                 {busy ? (
                   <ActivityIndicator color={colors.encre} />
                 ) : (
-                  <Text style={styles.createBtnTxt}>📥 Importer un GIF</Text>
+                  <Text style={styles.createBtnTxt}>{t('messages.gifImport')}</Text>
                 )}
               </Pressable>
 
               <View style={styles.createDivider} />
               <ThemedText variant="body" color={colors.texteGris} center style={{ paddingHorizontal: spacing.lg }}>
-                …ou fabrique-en un à partir de 2 à 8 photos
+                {t('messages.gifOrMake')}
               </ThemedText>
               <Pressable onPress={createFromPhotos} disabled={busy} style={[styles.createBtnSecondary, busy && { opacity: 0.6 }]}>
-                <Text style={styles.createBtnSecondaryTxt}>📷 Créer depuis mes photos</Text>
+                <Text style={styles.createBtnSecondaryTxt}>{t('messages.gifFromPhotos')}</Text>
               </Pressable>
 
               {busy ? (
                 <ThemedText variant="body" color={colors.texteGris} center style={{ marginTop: spacing.sm }}>
-                  Un instant…
+                  {t('messages.oneMoment')}
                 </ThemedText>
               ) : null}
             </View>
@@ -899,19 +953,19 @@ export default function Messages() {
       <Modal visible={missOpen} transparent animationType="fade" onRequestClose={() => setMissOpen(false)}>
         <Pressable style={styles.missBackdrop} onPress={() => setMissOpen(false)}>
           <View style={styles.missSheet}>
-            <Text style={styles.missTitle}>Dis-lui qu’il·elle te manque 💛</Text>
+            <Text style={styles.missTitle}>{t('messages.missTitle')}</Text>
             <Pressable style={styles.missOption} onPress={sendMissYou} disabled={missSending}>
               <Text style={styles.missOptionEmoji}>💌</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.missOptionText}>Envoyer « Tu me manques »</Text>
-                <Text style={styles.missOptionSub}>Un message tout simple, en un tap</Text>
+                <Text style={styles.missOptionText}>{t('messages.missQuick')}</Text>
+                <Text style={styles.missOptionSub}>{t('messages.missQuickSub')}</Text>
               </View>
             </Pressable>
             <Pressable style={styles.missOption} onPress={openRecorder}>
               <Text style={styles.missOptionEmoji}>🎙️</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.missOptionText}>Message vocal</Text>
-                <Text style={styles.missOptionSub}>Enregistre ta voix pour un « tu me manques » personnalisé</Text>
+                <Text style={styles.missOptionText}>{t('messages.missVoice')}</Text>
+                <Text style={styles.missOptionSub}>{t('messages.missVoiceSub')}</Text>
               </View>
             </Pressable>
           </View>
@@ -932,7 +986,7 @@ export default function Messages() {
 }
 
 function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(lang(), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 }
 
 const styles = StyleSheet.create({
@@ -1064,6 +1118,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   replyActionText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.prune },
+  deletedBubble: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.bordure,
+    borderStyle: 'dashed',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  deletedText: { fontFamily: fonts.bodyRegular, fontSize: 14, fontStyle: 'italic', color: colors.texteGris },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

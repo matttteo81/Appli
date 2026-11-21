@@ -21,17 +21,20 @@ import { useCoupleTable } from '../hooks/useCoupleTable';
 import { useAuth } from '../store/auth';
 import { supabase } from '../lib/supabase';
 import type { Countdown } from '../types/db';
+import { lang, useT } from '../i18n';
 
+// Libellés traduits à l'affichage : t(`countdowns.type.${id}`).
 const TYPES = [
-  { emoji: '🏡', label: 'Retrouvailles' },
-  { emoji: '💞', label: 'Anniversaire de couple' },
-  { emoji: '🎂', label: 'Anniversaire' },
-  { emoji: '✈️', label: 'Voyage' },
-  { emoji: '🎉', label: 'Événement' },
-  { emoji: '📅', label: 'Autre' },
+  { emoji: '🏡', id: 'reunion' },
+  { emoji: '💞', id: 'coupleAnniversary' },
+  { emoji: '🎂', id: 'birthday' },
+  { emoji: '✈️', id: 'trip' },
+  { emoji: '🎉', id: 'event' },
+  { emoji: '📅', id: 'other' },
 ];
 
 export function CountdownsCard() {
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -54,7 +57,7 @@ export function CountdownsCard() {
     setSaving(true);
     await supabase.from('countdowns').insert({
       couple_id: couple.id,
-      title: title.trim() || type.label,
+      title: title.trim() || t(`countdowns.type.${type.id}`),
       emoji: type.emoji,
       date: toISODate(date),
     });
@@ -81,9 +84,8 @@ export function CountdownsCard() {
         return next;
       });
       Alert.alert(
-        'Suppression impossible',
-        error?.message ??
-          "La base a refusé la suppression de ce compte à rebours. Réessaie dans un instant.",
+        t('countdowns.deleteFailedTitle'),
+        error?.message ?? t('countdowns.deleteFailedBody'),
       );
     }
   };
@@ -103,7 +105,7 @@ export function CountdownsCard() {
   const pickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Accès refusé', 'Autorise l’accès aux photos dans les réglages.');
+      Alert.alert(t('countdowns.photoDeniedTitle'), t('countdowns.photoDeniedBody'));
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -157,13 +159,13 @@ export function CountdownsCard() {
       pushToPartner(
         partner?.id,
         `📔 ${profile.display_name}`,
-        `a gardé « ${c.title} » en souvenir 💛`,
+        t('countdowns.keptPushBody', { title: c.title }),
       );
       setKeeping(null);
     } catch (e: any) {
       Alert.alert(
-        'Enregistrement impossible',
-        e?.message ?? 'Le souvenir n’a pas pu être enregistré. Réessaie dans un instant.',
+        t('countdowns.keepFailedTitle'),
+        e?.message ?? t('countdowns.keepFailedBody'),
       );
     } finally {
       setKeepSaving(false);
@@ -171,27 +173,27 @@ export function CountdownsCard() {
   };
 
   const remove = (c: Countdown) =>
-    Alert.alert('Supprimer', `Retirer « ${c.title} » ?`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => doDelete(c) },
+    Alert.alert(t('common.delete'), t('countdowns.removeConfirm', { title: c.title }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => doDelete(c) },
     ]);
 
   return (
     <Card>
       <View style={styles.head}>
         <ThemedText variant="label" color={colors.texteGris}>
-          COMPTES À REBOURS
+          {t('countdowns.title')}
         </ThemedText>
         <Pressable onPress={() => setOpen(true)}>
           <ThemedText variant="bodyMedium" color={colors.corail}>
-            ＋ Ajouter
+            {t('countdowns.add')}
           </ThemedText>
         </Pressable>
       </View>
 
       {visible.length === 0 ? (
         <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 6 }}>
-          Ajoutez vos dates importantes 💫
+          {t('countdowns.empty')}
         </ThemedText>
       ) : (
         <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
@@ -205,7 +207,7 @@ export function CountdownsCard() {
                     {c.title}
                   </ThemedText>
                   <ThemedText variant="body" color={colors.texteGris}>
-                    {formatDateFr(c.date)}
+                    {formatDate(c.date)}
                   </ThemedText>
                 </View>
                 {d < 0 ? (
@@ -214,15 +216,15 @@ export function CountdownsCard() {
                     hitSlop={6}
                     style={styles.keep}
                     accessibilityRole="button"
-                    accessibilityLabel={`Garder « ${c.title} » en souvenir`}
+                    accessibilityLabel={t('countdowns.keepA11y', { title: c.title })}
                   >
-                    <Text style={styles.keepText}>📔 Garder</Text>
+                    <Text style={styles.keepText}>{t('countdowns.keep')}</Text>
                   </Pressable>
                 ) : (
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.days}>{d}</Text>
                     <Text style={styles.daysLabel}>
-                      {d === 0 ? "aujourd'hui" : d === 1 ? 'jour' : 'jours'}
+                      {d === 0 ? t('countdowns.today') : t('countdowns.daysUnit', { count: d })}
                     </Text>
                   </View>
                 )}
@@ -239,23 +241,23 @@ export function CountdownsCard() {
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            Nouveau compte à rebours
+            {t('countdowns.newTitle')}
           </ThemedText>
           <View style={styles.typeGrid}>
-            {TYPES.map((t) => (
+            {TYPES.map((ty) => (
               <Pressable
-                key={t.label}
-                onPress={() => setType(t)}
-                style={[styles.typeChip, type.label === t.label && styles.typeChipOn]}
+                key={ty.id}
+                onPress={() => setType(ty)}
+                style={[styles.typeChip, type.id === ty.id && styles.typeChipOn]}
               >
-                <Text style={{ fontSize: 20 }}>{t.emoji}</Text>
-                <ThemedText variant="label" center color={type.label === t.label ? colors.encre : colors.texteGris}>
-                  {t.label}
+                <Text style={{ fontSize: 20 }}>{ty.emoji}</Text>
+                <ThemedText variant="label" center color={type.id === ty.id ? colors.encre : colors.texteGris}>
+                  {t(`countdowns.type.${ty.id}`)}
                 </ThemedText>
               </Pressable>
             ))}
           </View>
-          <Input placeholder={`Titre (ex : ${type.label})`} value={title} onChangeText={setTitle} />
+          <Input placeholder={t('countdowns.titlePlaceholder', { example: t(`countdowns.type.${type.id}`) })} value={title} onChangeText={setTitle} />
           <View style={{ alignItems: 'center' }}>
             <DateTimePicker
               themeVariant="light"
@@ -266,7 +268,7 @@ export function CountdownsCard() {
               onChange={(_e, d) => d && setDate(d)}
             />
           </View>
-          <Button title="Ajouter" onPress={add} loading={saving} />
+          <Button title={t('countdowns.addButton')} onPress={add} loading={saving} />
         </View>
       </Modal>
 
@@ -279,14 +281,14 @@ export function CountdownsCard() {
         <Pressable style={styles.backdrop} onPress={() => setKeeping(null)} />
         <View style={styles.sheet}>
           <ThemedText variant="title" center>
-            C’était comment ? {keeping?.emoji}
+            {t('countdowns.howWasIt')} {keeping?.emoji}
           </ThemedText>
           <ThemedText variant="body" color={colors.texteGris} center>
-            « {keeping?.title} » — {keeping ? formatDateFr(keeping.date) : ''}.{'\n'}
-            Gardez-en une trace dans votre journal.
+            {t('countdowns.keepIntro', { title: keeping?.title ?? '', date: keeping ? formatDate(keeping.date) : '' })}{'\n'}
+            {t('countdowns.keepHint')}
           </ThemedText>
           <Input
-            placeholder="Quelques mots sur ce moment…"
+            placeholder={t('countdowns.notePlaceholder')}
             value={note}
             onChangeText={setNote}
             multiline
@@ -296,9 +298,9 @@ export function CountdownsCard() {
               <Image source={{ uri: photo.uri }} style={styles.preview} contentFit="cover" />
             </Pressable>
           ) : (
-            <Button title="＋ Ajouter une photo" variant="secondary" onPress={pickPhoto} />
+            <Button title={t('countdowns.addPhoto')} variant="secondary" onPress={pickPhoto} />
           )}
-          <Button title="Garder en souvenir" onPress={keepAsMemory} loading={keepSaving} />
+          <Button title={t('countdowns.keepButton')} onPress={keepAsMemory} loading={keepSaving} />
         </View>
       </Modal>
     </Card>
@@ -327,8 +329,8 @@ function daysUntil(iso: string) {
   const target = new Date(iso + 'T00:00:00');
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
-function formatDateFr(iso: string) {
-  return new Intl.DateTimeFormat('fr-FR', {
+function formatDate(iso: string) {
+  return new Intl.DateTimeFormat(lang(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

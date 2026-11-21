@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { t } from '../i18n';
 
 const KEY = 'fil.lockEnabled';
 
@@ -35,7 +36,7 @@ export const useLock = create<LockState>((set, get) => ({
         return false;
       }
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Activer le verrou de Fil',
+        promptMessage: t('lock.enablePrompt'),
       });
       if (!res.success) return false;
     }
@@ -50,8 +51,8 @@ export const useLock = create<LockState>((set, get) => ({
 
   async unlock() {
     const res = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Déverrouiller Fil',
-      fallbackLabel: 'Utiliser le code',
+      promptMessage: t('lock.unlockPrompt'),
+      fallbackLabel: t('lock.usePasscode'),
     });
     if (res.success) set({ locked: false });
   },

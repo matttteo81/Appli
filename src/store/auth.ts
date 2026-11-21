@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Couple, Profile } from '../types/db';
+import { t } from '../i18n';
 
 type AuthState = {
   initialized: boolean;
@@ -203,7 +204,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   async createCouple() {
     const profile = get().profile;
-    if (!profile) throw new Error('Profil introuvable');
+    if (!profile) throw new Error(t('errors.profileNotFound'));
 
     // Création sécurisée côté serveur (génère le code, crée l'animal,
     // rattache le créateur). Voir la fonction SQL create_couple().
@@ -216,7 +217,7 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   async joinCouple(code) {
     const profile = get().profile;
-    if (!profile) throw new Error('Profil introuvable');
+    if (!profile) throw new Error(t('errors.profileNotFound'));
 
     // Adhésion sécurisée côté serveur (recherche par code sans exposer
     // la table couples). Voir la fonction SQL join_couple_by_code().

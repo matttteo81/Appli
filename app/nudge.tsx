@@ -13,15 +13,27 @@ import { useAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, skyGradients } from '../src/theme/colors';
 import { fonts } from '../src/theme/typography';
+import { lang, useT } from '../src/i18n';
+
+// Attentions envoyées par l'app : le texte stocké en base reste en français
+// (identifiant) ; on l'affiche dans la langue de l'app.
+const KNOWN: Record<string, string> = {
+  'Tu me manques': 'nudge.missYou',
+  'Je pense fort à toi': 'nudge.thinkingOfYou',
+};
 
 export default function Nudge() {
+  const t = useT();
   const router = useRouter();
   const { message, from, audio } = useLocalSearchParams<{
     message?: string;
     from?: string;
     audio?: string;
   }>();
-  const text = message ?? 'Tu me manques';
+  const known = KNOWN[message ?? 'Tu me manques'];
+  const text = known ? t(known) : (message as string);
+  // Texte traduit : lu dans la langue de l'app ; sinon (texte libre) en français.
+  const voiceLang = known ? lang() : 'fr-FR';
   const audioUrl = audio && audio.length > 0 ? audio : null;
 
   const scale = useRef(new Animated.Value(0.6)).current;
@@ -37,7 +49,7 @@ export default function Nudge() {
       player.play();
     } else {
       // Sinon, lecture à voix haute du texte (français).
-      Speech.speak(text, { language: 'fr-FR', pitch: 1.05, rate: 0.95 });
+      Speech.speak(text, { language: voiceLang, pitch: 1.05, rate: 0.95 });
     }
 
     // Petite animation d'apparition + battement de cœur.
@@ -74,7 +86,7 @@ export default function Nudge() {
       player.seekTo(0);
       player.play();
     } else {
-      Speech.speak(text, { language: 'fr-FR' });
+      Speech.speak(text, { language: voiceLang });
     }
   };
 
@@ -89,21 +101,21 @@ export default function Nudge() {
         <Animated.Text style={[styles.heart, { transform: [{ scale: pulse }] }]}>
           💛
         </Animated.Text>
-        {from ? <Text style={styles.from}>{from} pense à toi</Text> : null}
+        {from ? <Text style={styles.from}>{t('nudge.from', { name: from })}</Text> : null}
         <Text style={styles.message}>{text}</Text>
         {audioUrl ? (
-          <Text style={styles.voiceTag}>🎙️ message vocal</Text>
+          <Text style={styles.voiceTag}>{t('nudge.voiceTag')}</Text>
         ) : null}
       </Animated.View>
 
       <Pressable style={styles.replay} onPress={replay}>
         <Text style={styles.replayText}>
-          {audioUrl ? '🔊 Réécouter la voix' : '🔊 Réécouter'}
+          {audioUrl ? t('nudge.replayVoice') : t('nudge.replay')}
         </Text>
       </Pressable>
 
       <Pressable style={styles.close} onPress={close}>
-        <Text style={styles.closeText}>Fermer</Text>
+        <Text style={styles.closeText}>{t('common.close')}</Text>
       </Pressable>
     </LinearGradient>
   );

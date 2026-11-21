@@ -18,11 +18,13 @@ import { fonts, radius, spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
 import { supabase } from '../src/lib/supabase';
 import type { WatchSession } from '../src/types/db';
+import { useT } from '../src/i18n';
 
 const REACTIONS = ['❤️', '😂', '😮', '😢', '🔥', '🍿'];
 
 export default function CineADeux() {
   const router = useRouter();
+  const t = useT();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -34,8 +36,8 @@ export default function CineADeux() {
 
   // horloge locale
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
   }, []);
 
   // chargement + temps réel de la séance + réactions
@@ -127,23 +129,22 @@ export default function CineADeux() {
       <Screen background="transparent" edges={['top']}>
         <View style={styles.head}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
-            <ThemedText variant="bodyMedium" color={colors.ambre}>‹ Retour</ThemedText>
+            <ThemedText variant="bodyMedium" color={colors.ambre}>‹ {t('common.back')}</ThemedText>
           </Pressable>
-          <ThemedText variant="displaySmall" color={colors.creme}>Ciné à deux</ThemedText>
+          <ThemedText variant="displaySmall" color={colors.creme}>{t('together.title')}</ThemedText>
           <View style={{ width: 50 }} />
         </View>
 
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: 60 }}>
           <ThemedText variant="body" color={colors.cremeDoux} center>
-            Lancez le film chacun de votre côté — on synchronise votre lecture à
-            la seconde, même à des milliers de km 🍿
+            {t('together.intro')}
           </ThemedText>
 
           {/* L'écran de cinéma */}
           <View style={styles.screenFrame}>
             <View style={styles.marquee}>
               <Text style={styles.marqueeText} numberOfLines={1}>
-                🎬 {title.trim() || 'Choisissez votre séance'}
+                🎬 {title.trim() || t('together.chooseShow')}
               </Text>
             </View>
             <View style={styles.screenBody}>
@@ -151,14 +152,14 @@ export default function CineADeux() {
                 <>
                   <Text style={styles.count}>{display}</Text>
                   <ThemedText variant="label" color={colors.ambre}>
-                    LES LUMIÈRES S'ÉTEIGNENT…
+                    {t('together.lightsOff')}
                   </ThemedText>
                 </>
               ) : (
                 <>
                   <Text style={styles.timer}>{display}</Text>
                   <ThemedText variant="label" color={colors.cremeDoux}>
-                    {playing ? '● EN COURS — SYNCHRONISÉ' : 'EN PAUSE'}
+                    {playing ? t('together.playingSynced') : t('together.paused')}
                   </ThemedText>
                 </>
               )}
@@ -167,13 +168,13 @@ export default function CineADeux() {
 
           {/* Les deux places */}
           <View style={styles.seats}>
-            <Seat name={profile?.display_name ?? 'Toi'} />
+            <Seat name={profile?.display_name ?? t('common.you')} />
             <Text style={{ fontSize: 20 }}>·</Text>
-            <Seat name={partner?.display_name ?? 'Ta moitié'} />
+            <Seat name={partner?.display_name ?? t('common.partner')} />
           </View>
 
           <Input
-            placeholder="Qu'est-ce qu'on regarde ?"
+            placeholder={t('together.whatPlaceholder')}
             value={title}
             onChangeText={setTitle}
             onBlur={() => save({})}
@@ -185,25 +186,25 @@ export default function CineADeux() {
           {!playing ? (
             <Pressable style={styles.bigBtn} onPress={session && session.base_seconds > 0 && !counting ? resume : start}>
               <Text style={styles.bigBtnTxt}>
-                {session && session.base_seconds > 0 && !counting ? '▶️  Reprendre ensemble' : '🎬  Lancer (3・2・1)'}
+                {session && session.base_seconds > 0 && !counting ? `▶️  ${t('together.resume')}` : `🎬  ${t('together.start')}`}
               </Text>
             </Pressable>
           ) : (
             <Pressable style={[styles.bigBtn, { backgroundColor: colors.prune }]} onPress={pause}>
-              <Text style={[styles.bigBtnTxt, { color: colors.creme }]}>⏸  Pause</Text>
+              <Text style={[styles.bigBtnTxt, { color: colors.creme }]}>⏸  {t('together.pause')}</Text>
             </Pressable>
           )}
 
           <View style={styles.rowBtns}>
             <Pressable style={styles.smallBtn} onPress={() => nudge(-10)}><Text style={styles.smallTxt}>−10 s</Text></Pressable>
-            <Pressable style={styles.smallBtn} onPress={reset}><Text style={styles.smallTxt}>⟲ Début</Text></Pressable>
+            <Pressable style={styles.smallBtn} onPress={reset}><Text style={styles.smallTxt}>⟲ {t('together.restart')}</Text></Pressable>
             <Pressable style={styles.smallBtn} onPress={() => nudge(10)}><Text style={styles.smallTxt}>+10 s</Text></Pressable>
           </View>
 
           {/* Réactions */}
           <View>
             <ThemedText variant="label" color={colors.cremeDoux} center style={{ marginBottom: spacing.sm }}>
-              RÉACTIONS EN DIRECT
+              {t('together.liveReactions')}
             </ThemedText>
             <View style={styles.reactions}>
               {REACTIONS.map((e) => (

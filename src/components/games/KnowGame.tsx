@@ -7,9 +7,11 @@ import { useCoupleTable } from '../../hooks/useCoupleTable';
 import { useAuth } from '../../store/auth';
 import { supabase } from '../../lib/supabase';
 import type { GameResponse } from '../../types/db';
-import { KNOW_QUESTIONS } from '../../lib/gamesData';
+import { KNOW_QUESTIONS_COUNT, knowQuestion } from '../../lib/gamesData';
+import { useT } from '../../i18n';
 
 export function KnowGame() {
+  const t = useT();
   const { rows } = useCoupleTable<GameResponse>('game_responses');
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
@@ -48,54 +50,54 @@ export function KnowGame() {
     );
   };
 
-  const partnerName = partner?.display_name ?? 'Ta moitié';
+  const partnerName = partner?.display_name ?? t('gameplay.yourPartnerCap');
 
   return (
     <View style={{ flex: 1, justifyContent: 'space-between' }}>
       <View>
         <ThemedText variant="label" color={colors.texteGris} center>
-          {idx + 1} / {KNOW_QUESTIONS.length}
+          {idx + 1} / {KNOW_QUESTIONS_COUNT}
         </ThemedText>
         <View style={styles.card}>
           <Text style={{ fontSize: 32 }}>🧠</Text>
           <ThemedText variant="title" center color={colors.encre} style={{ marginTop: spacing.sm }}>
-            {KNOW_QUESTIONS[idx]}
+            {knowQuestion(idx)}
           </ThemedText>
         </View>
 
         <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.md }}>
-          TA VRAIE RÉPONSE (SUR TOI)
+          {t('know.yourTruthLabel')}
         </ThemedText>
         <Input placeholder="…" value={truth} onChangeText={setTruth} onBlur={() => save('know_self', truth)} />
 
         <ThemedText variant="label" color={colors.texteGris} style={{ marginTop: spacing.md }}>
-          CE QUE TU PENSES QUE {partnerName.toUpperCase()} RÉPONDRAIT
+          {t('know.yourGuessLabel', { name: partnerName.toUpperCase() })}
         </ThemedText>
-        <Input placeholder="Ta supposition…" value={guess} onChangeText={setGuess} onBlur={() => save('know_guess', guess)} />
+        <Input placeholder={t('know.guessPlaceholder')} value={guess} onChangeText={setGuess} onBlur={() => save('know_guess', guess)} />
 
         {/* Révélations */}
         {partnerGuess && myTruth ? (
           <View style={styles.reveal}>
-            <Text style={styles.revealLabel}>{partnerName.toUpperCase()} PENSAIT QUE TU DIRAIS</Text>
+            <Text style={styles.revealLabel}>{t('know.partnerThought', { name: partnerName.toUpperCase() })}</Text>
             <ThemedText variant="body" color={colors.encre}>« {partnerGuess.value} »</ThemedText>
-            <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>Ta vérité : {myTruth.value}</ThemedText>
+            <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>{t('know.yourTruth', { value: myTruth.value })}</ThemedText>
           </View>
         ) : null}
         {partnerTruth && myGuess ? (
           <View style={[styles.reveal, { backgroundColor: '#FBEFEA' }]}>
-            <Text style={[styles.revealLabel, { color: colors.corail }]}>EN VRAI, {partnerName.toUpperCase()} A RÉPONDU</Text>
+            <Text style={[styles.revealLabel, { color: colors.corail }]}>{t('know.partnerAnswered', { name: partnerName.toUpperCase() })}</Text>
             <ThemedText variant="body" color={colors.encre}>« {partnerTruth.value} »</ThemedText>
-            <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>Tu avais deviné : {myGuess.value}</ThemedText>
+            <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>{t('know.youGuessed', { value: myGuess.value })}</ThemedText>
           </View>
         ) : null}
       </View>
 
       <View style={styles.nav}>
         <Pressable onPress={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0} style={[styles.navBtn, idx === 0 && { opacity: 0.4 }]}>
-          <Text style={styles.navTxt}>‹ Précédent</Text>
+          <Text style={styles.navTxt}>{t('gameplay.previous')}</Text>
         </Pressable>
-        <Pressable onPress={() => setIdx((i) => Math.min(KNOW_QUESTIONS.length - 1, i + 1))} disabled={idx === KNOW_QUESTIONS.length - 1} style={[styles.navBtn, idx === KNOW_QUESTIONS.length - 1 && { opacity: 0.4 }]}>
-          <Text style={styles.navTxt}>Suivant ›</Text>
+        <Pressable onPress={() => setIdx((i) => Math.min(KNOW_QUESTIONS_COUNT - 1, i + 1))} disabled={idx === KNOW_QUESTIONS_COUNT - 1} style={[styles.navBtn, idx === KNOW_QUESTIONS_COUNT - 1 && { opacity: 0.4 }]}>
+          <Text style={styles.navTxt}>{t('gameplay.next')}</Text>
         </Pressable>
       </View>
     </View>
