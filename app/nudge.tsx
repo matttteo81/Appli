@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors, skyGradients } from '../src/theme/colors';
 import { fonts } from '../src/theme/typography';
 import { lang, useT } from '../src/i18n';
+import { signMedia } from '../src/lib/privateMedia';
 
 // Attentions envoyées par l'app : le texte stocké en base reste en français
 // (identifiant) ; on l'affiche dans la langue de l'app.
@@ -34,7 +35,17 @@ export default function Nudge() {
   const text = known ? t(known) : (message as string);
   // Texte traduit : lu dans la langue de l'app ; sinon (texte libre) en français.
   const voiceLang = known ? lang() : 'fr-FR';
-  const audioUrl = audio && audio.length > 0 ? audio : null;
+  const hasAudio = !!audio;
+  // Le vocal est un fichier privé : on demande d'abord son lien temporaire.
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!audio) return;
+    let active = true;
+    signMedia([audio])
+      .then((s) => { if (active) setAudioUrl(s[audio] ?? null); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [audio]);
 
   const scale = useRef(new Animated.Value(0.6)).current;
   const pulse = useRef(new Animated.Value(1)).current;
@@ -47,7 +58,7 @@ export default function Nudge() {
       // Message vocal : on joue la vraie voix.
       setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
       player.play();
-    } else {
+    } else if (!hasAudio) {
       // Sinon, lecture à voix haute du texte (français).
       Speech.speak(text, { language: voiceLang, pitch: 1.05, rate: 0.95 });
     }
@@ -85,7 +96,7 @@ export default function Nudge() {
     if (audioUrl) {
       player.seekTo(0);
       player.play();
-    } else {
+    } else if (!hasAudio) {
       Speech.speak(text, { language: voiceLang });
     }
   };
@@ -103,14 +114,14 @@ export default function Nudge() {
         </Animated.Text>
         {from ? <Text style={styles.from}>{t('nudge.from', { name: from })}</Text> : null}
         <Text style={styles.message}>{text}</Text>
-        {audioUrl ? (
+        {hasAudio ? (
           <Text style={styles.voiceTag}>{t('nudge.voiceTag')}</Text>
         ) : null}
       </Animated.View>
 
       <Pressable style={styles.replay} onPress={replay}>
         <Text style={styles.replayText}>
-          {audioUrl ? t('nudge.replayVoice') : t('nudge.replay')}
+          {hasAudio ? t('nudge.replayVoice') : t('nudge.replay')}
         </Text>
       </Pressable>
 

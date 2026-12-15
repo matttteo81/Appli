@@ -1,32 +1,53 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { VillageScene } from './VillageScene';
+import { VillageScene, MAP, TILE } from './VillageScene';
 import { Critter } from './Critter';
-import { Avatar } from './Avatar';
+import { Avatar, avatarPalette, buildAvatar } from './Avatar';
 import { fonts } from '../../theme/typography';
-import { seeded, type Look, type RefugeAnimal, type RefugeVisit } from '../../lib/refuge';
+import { currentHappiness, seeded, vendorIsLady, type Look, type RefugeAnimal, type RefugeVisit } from '../../lib/refuge';
 import { useT } from '../../i18n';
+import type { VPos } from '../../lib/villagePresence';
+
+/** Zone où l'on peut marcher (unités du dessin). */
+const WALK = { minX: 14, maxX: 346, minY: 196, maxY: 515 };
+/** Vitesse de marche, en unités du dessin par seconde. */
+const SPEED = 110;
 
 // Proportions de la scène (unités du dessin).
 const VW = 360;
 const VH = 540;
-// Enclos du refuge (en bas).
-const PEN = { x: 22, y: 372, w: 316, h: 150 };
+// Enclos du refuge (en bas), en unités du dessin.
+const PEN = { x: MAP.pen.c * TILE + 20, y: MAP.pen.r * TILE + 12, w: MAP.pen.w * TILE - 40, h: MAP.pen.h * TILE - 30 };
+/** Une zone de la carte (en tuiles) → rectangle en unités du dessin. */
+const area = (a: { c: number; r: number; w: number; h: number }) => ({ x: a.c * TILE, y: a.r * TILE, w: a.w * TILE, h: a.h * TILE });
 
 type Props = {
   width: number;
   night: boolean;
-  me: { look: Look | null; name: string };
-  partner: { look: Look | null; name: string };
+  /** Rangées de décor ajoutées au-dessus / en dessous pour remplir l'écran. */
+  extraTop?: number;
+  extraBottom?: number;
+  me: { look: Look | null; name: string; pos: VPos };
+  partner: { look: Look | null; name: string; pos: VPos; here: boolean };
+  /** Toucher le sol : mon personnage y marche. */
+  onWalk?: (p: VPos) => void;
   animals: RefugeAnimal[];
   visit: RefugeVisit | null;
   onHouse: () => void;
   onMarket: () => void;
+  /** Le marchand est-il là aujourd'hui ? */
+  marketOpen: boolean;
   onOurMarket: () => void;
   onRefuge: () => void;
+  /** Le panneau d'affichage de l'enclos. */
+  onBoard: () => void;
+  /** Un point d'exclamation sur le panneau (un visiteur attend). */
+  boardAlert?: boolean;
   onMe: () => void;
   onVisitor: () => void;
+  /** Toucher un animal = un câlin. */
+  onPet?: (animal: RefugeAnimal) => void;
 };
 
 /**
@@ -38,30 +59,94 @@ export function Village(props: Props) {
   const { width, night } = props;
   const k = width / VW; // unités du dessin → pixels
   const height = VH * k;
+  const top = props.extraTop ?? 0;
+  const bottom = props.extraBottom ?? 0;
+  const offset = top * TILE * k;
+  const lady = vendorIsLady();
+  const vendor = useMemo(() => {
+    if (!props.marketOpen) return null;
+    const look: Look = lady
+      ? { body: 'f', skin: 0, hair: 'bun', hairColor: 8, eyes: 'dot', outfit: 'dress', outfitColor: 4 }
+      : { body: 'm', skin: 1, hair: 'short', hairColor: 8, eyes: 'dot', outfit: 'overalls', outfitColor: 2 };
+    return {
+      grid: buildAvatar(look, false, lady ? { glasses: true, apron: true } : { beard: true, hat: true }),
+      palette: avatarPalette(look),
+    };
+  }, [props.marketOpen, lady]);
 
   return (
-    <View style={{ width, height }}>
-      <VillageScene width={width} night={night} />
+    <View style={{ width, height: height + (top + bottom) * TILE * k }}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <VillageScene width={width} night={night} top={top} bottom={bottom} vendor={vendor} />
+      </View>
+      <View style={{ position: 'absolute', left: 0, top: offset, width, height }}>
+      {/* Toucher le sol = y marcher */}
+      <Pressable
+        style={{ position: 'absolute', left: 0, top: 0, width, height }}
+        onPress={(e) => {
+          if (!props.onWalk) return;
+          const x = Math.min(WALK.maxX, Math.max(WALK.minX, e.nativeEvent.locationX / k));
+          const y = Math.min(WALK.maxY, Math.max(WALK.minY, e.nativeEvent.locationY / k));
+          Haptics.selectionAsync().catch(() => {});
+          props.onWalk({ x, y });
+        }}
+        accessibilityLabel={t('refuge.walkHint')}
+      />
 
       {/* Étiquettes et zones à toucher */}
-      <Spot k={k} x={212} y={100} w={140} h={140} label={t('refuge.place.house')} onPress={props.onHouse} />
-      <Spot k={k} x={16} y={140} w={130} h={86} label={t('refuge.place.market')} onPress={props.onMarket} />
-      <Spot k={k} x={16} y={228} w={130} h={86} label={t('refuge.place.ourMarket')} onPress={props.onOurMarket} />
+      <Spot k={k} {...area(MAP.house)} label={t('refuge.place.house')} onPress={props.onHouse} />
+      <Spot
+        k={k}
+        {...area({ ...MAP.market, r: MAP.market.r - 1, h: MAP.market.h + 1 })}
+        label={props.marketOpen ? t('refuge.place.market') : `${t('refuge.place.market')} · ${t('refuge.vendor.closedTag')}`}
+        onPress={props.onMarket}
+      />
+      <Spot k={k} {...area(MAP.ourMarket)} label={t('refuge.place.ourMarket')} onPress={props.onOurMarket} />
       <Spot k={k} x={PEN.x} y={PEN.y + 26} w={PEN.w} h={PEN.h - 26} label={t('refuge.place.refuge')} onPress={props.onRefuge} />
+
+      {/* Le panneau d'affichage */}
+      <Pressable
+        onPress={props.onBoard}
+        accessibilityRole="button"
+        accessibilityLabel={t('refuge.board.title')}
+        style={{
+          position: 'absolute',
+          left: MAP.board.c * TILE * k - 8 * k,
+          top: MAP.board.r * TILE * k - 8 * k,
+          width: (TILE + 16) * k,
+          height: (TILE + 16) * k,
+          alignItems: 'center',
+        }}
+      >
+        {props.boardAlert ? (
+          <View style={[styles.bubble, { right: 0, top: -6 }]}>
+            <Text style={styles.bubbleTxt}>!</Text>
+          </View>
+        ) : null}
+      </Pressable>
 
       {/* Les animaux qui se promènent dans l'enclos */}
       {props.animals.map((a, i) => (
-        <Wanderer key={a.id} animal={a} k={k} index={i} sleepy={night} />
+        <Wanderer key={a.id} animal={a} k={k} index={i} sleepy={night} onPet={props.onPet} />
       ))}
 
       {/* Nous deux, devant la maison */}
-      <Person k={k} x={158} y={234} look={props.me.look} name={props.me.name} onPress={props.onMe} />
+      {/* Nous deux : chacun marche où il veut, l'autre le voit en direct */}
       {props.partner.look ? (
-        <Person k={k} x={214} y={240} look={props.partner.look} name={props.partner.name} />
+        <Person
+          k={k}
+          pos={props.partner.pos}
+          look={props.partner.look}
+          name={props.partner.name}
+          online={props.partner.here}
+          away={!props.partner.here}
+        />
       ) : null}
+      <Person k={k} pos={props.me.pos} look={props.me.look} name={props.me.name} onPress={props.onMe} />
 
       {/* Un visiteur attend au portail */}
       {props.visit ? <Visitor k={k} visit={props.visit} onPress={props.onVisitor} /> : null}
+      </View>
     </View>
   );
 }
@@ -91,8 +176,13 @@ function Spot({
 }
 
 /** Un animal qui se balade dans l'enclos ; on peut le caresser. */
-function Wanderer({ animal, k, index, sleepy }: { animal: RefugeAnimal; k: number; index: number; sleepy: boolean }) {
-  const size = 46 * k;
+function Wanderer({
+  animal, k, index, sleepy, onPet,
+}: {
+  animal: RefugeAnimal; k: number; index: number; sleepy: boolean; onPet?: (a: RefugeAnimal) => void;
+}) {
+  const sad = currentHappiness(animal) < 35;
+  const size = 38 * k;
   // Place de départ stable, propre à chaque animal.
   const home = useMemo(() => {
     const cols = 5;
@@ -101,7 +191,7 @@ function Wanderer({ animal, k, index, sleepy }: { animal: RefugeAnimal; k: numbe
     const layer = Math.floor(index / (cols * 2)); // au-delà de 10 : on décale
     return {
       x: PEN.x + 34 + col * 60 + layer * 24 + seeded(animal.id, 1) * 8,
-      y: PEN.y + 34 + row * 58 + layer * 10 + seeded(animal.id, 2) * 4,
+      y: PEN.y + 24 + row * 52 + layer * 10 + seeded(animal.id, 2) * 4,
     };
   }, [animal.id, index]);
   const walk = useRef(new Animated.Value(0)).current;
@@ -139,6 +229,7 @@ function Wanderer({ animal, k, index, sleepy }: { animal: RefugeAnimal; k: numbe
     heart.setValue(0);
     Animated.timing(hop, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     Animated.timing(heart, { toValue: 1, duration: 1000, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    onPet?.(animal);
   };
 
   const tx = walk.interpolate({ inputRange: [-1, 1], outputRange: [-22 * k, 22 * k] });
@@ -169,6 +260,10 @@ function Wanderer({ animal, k, index, sleepy }: { animal: RefugeAnimal; k: numbe
       >
         ❤️
       </Animated.Text>
+      {sad ? (
+        // Un animal qu'on a un peu oublié : petit cœur brisé au-dessus de lui.
+        <Text pointerEvents="none" style={{ position: 'absolute', top: -14 * k, fontSize: 13 * k }}>💔</Text>
+      ) : null}
       {animal.name ? (
         <Text style={[styles.name, { fontSize: Math.max(9, 10 * k), marginTop: -6 * k }]} numberOfLines={1}>
           {animal.name}
@@ -178,37 +273,80 @@ function Wanderer({ animal, k, index, sleepy }: { animal: RefugeAnimal; k: numbe
   );
 }
 
-function Person({ k, x, y, look, name, onPress }: { k: number; x: number; y: number; look: Look | null; name: string; onPress?: () => void }) {
+function Person({
+  k, pos, look, name, onPress, online, away,
+}: {
+  k: number; pos: VPos; look: Look | null; name: string; onPress?: () => void; online?: boolean; away?: boolean;
+}) {
   const bob = useRef(new Animated.Value(0)).current;
+  const at = useRef(new Animated.ValueXY(pos)).current;
+  const last = useRef<VPos>(pos);
+  const [walking, setWalking] = useState(false);
+  const [facingLeft, setFacingLeft] = useState(false);
+
+  // Petit balancement : lent à l'arrêt, rapide en marchant.
   useEffect(() => {
+    const d = walking ? 160 : 900;
     const l = Animated.loop(
       Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 1, duration: d, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: d, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ]),
     );
     l.start();
     return () => l.stop();
-  }, [bob]);
+  }, [bob, walking]);
+
+  // Marche jusqu'à la nouvelle position.
+  useEffect(() => {
+    const from = last.current;
+    const dist = Math.hypot(pos.x - from.x, pos.y - from.y);
+    if (dist < 1) return;
+    last.current = pos;
+    if (Math.abs(pos.x - from.x) > 2) setFacingLeft(pos.x < from.x);
+    setWalking(true);
+    at.stopAnimation();
+    Animated.timing(at, {
+      toValue: pos,
+      duration: Math.max(250, (dist / SPEED) * 1000),
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start(({ finished }) => finished && setWalking(false));
+  }, [pos.x, pos.y]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!look) return null;
-  const w = 44 * k;
+  const w = 38 * k;
+  const box = w + 40;
   return (
     <Animated.View
+      pointerEvents="box-none"
       style={{
         position: 'absolute',
-        left: x * k - (w + 40) / 2,
-        width: w + 40,
+        left: 0,
+        top: 0,
+        width: box,
         alignItems: 'center',
-        top: y * k,
-        transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -2 * k] }) }],
+        opacity: away ? 0.6 : 1,
+        transform: [
+          // pos = les pieds du personnage
+          { translateX: Animated.add(Animated.multiply(at.x, k), -box / 2) },
+          { translateY: Animated.add(Animated.multiply(at.y, k), -w * 0.95) },
+          { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, (walking ? -3 : -2) * k] }) },
+        ],
       }}
     >
       <Pressable onPress={onPress} disabled={!onPress} accessibilityLabel={name}>
-        <Avatar look={look} size={w} />
+        <View style={{ transform: [{ scaleX: facingLeft ? -1 : 1 }] }}>
+          <Avatar look={look} size={w} />
+        </View>
+        {away ? <Text style={[styles.zz, { fontSize: 12 * k }]}>z<Text style={{ fontSize: 9 * k }}>z</Text></Text> : null}
       </Pressable>
-      <Text style={[styles.name, { fontSize: Math.max(9, 10 * k), marginTop: -4 * k }]} numberOfLines={1}>
-        {name}
-      </Text>
+      <View style={styles.nameRow}>
+        {online ? <View style={styles.dot} /> : null}
+        <Text style={[styles.name, { fontSize: Math.max(9, 10 * k), marginTop: -4 * k }]} numberOfLines={1}>
+          {name}
+        </Text>
+      </View>
     </Animated.View>
   );
 }
@@ -229,13 +367,13 @@ function Visitor({ k, visit, onPress }: { k: number; visit: RefugeVisit; onPress
     l.start();
     return () => l.stop();
   }, [come, bob]);
-  const size = 60 * k;
+  const size = 48 * k;
   return (
     <Animated.View
       style={{
         position: 'absolute',
-        left: 150 * k,
-        top: 318 * k,
+        left: (MAP.gate.c * TILE + 6) * k,
+        top: (MAP.pen.r * TILE - 56) * k,
         transform: [
           { translateX: come.interpolate({ inputRange: [0, 1], outputRange: [-160 * k, 0] }) },
           { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -4 * k] }) },
@@ -276,6 +414,9 @@ const styles = StyleSheet.create({
     color: '#1B1B3A',
     fontFamily: fonts.bodySemiBold,
   },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#5BD16E', borderWidth: 1, borderColor: '#26203a', marginTop: -4 },
+  zz: { position: 'absolute', right: -4, top: -6, fontFamily: fonts.bodyBold, color: '#FBF6EF' },
   bubble: {
     position: 'absolute',
     right: -6,

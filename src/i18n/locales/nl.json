@@ -543,8 +543,8 @@
         "sub": "Tijdlijn vol herinneringen"
       },
       "notes": {
-        "label": "Lieve woordjes",
-        "sub": "Verzegelde verrassingen"
+        "label": "Capsules",
+        "sub": "In de tijd verzegelde berichten"
       },
       "retrouvailles": {
         "label": "Weerzien",
@@ -781,6 +781,8 @@
     },
     "title": "Berichten",
     "translate": "🌐 Vertalen",
+    "translateAskBody": "De tekst van het bericht wordt naar MyMemory gestuurd, een externe vertaaldienst. Verder wordt niets gedeeld.",
+    "translateAskTitle": "Dit bericht vertalen?",
     "translateHide": "Verbergen",
     "translateUnavailable": "Vertaling niet beschikbaar",
     "typingA11y": "Is aan het typen",
@@ -803,10 +805,20 @@
     "sent": "Verstuurd 💛"
   },
   "moods": {
+    "alreadyAsked": "Je hebt het {{name}} al gevraagd, geef wat tijd 💛",
     "ask": "Vragen",
     "askA11y": "{{name}} vragen hoe het gaat",
     "askAgain": "En nu?",
-    "askPushBody": "wil graag weten hoe je je vandaag voelt",
+    "askFailed": "Het verzoek kon niet worden verstuurd. Probeer het zo opnieuw.",
+    "askPush": {
+      "0": "{{name}} vraagt hoe je je voelt 💭",
+      "1": "{{name}} wil graag weten hoe het met je gaat 🌤️",
+      "2": "{{name}} denkt aan je: hoe gaat je dag? 💛",
+      "3": "{{name}} informeert hoe het met je gaat 🌙",
+      "4": "{{name}} vraagt zich af in welke stemming je bent ✨",
+      "5": "{{name}} wil het weer in je hart weten ☁️"
+    },
+    "askPushBody": "Tik om je stemming te delen",
     "askedToast": "Gevraagd aan {{name}} 💛",
     "cuddly": "Knuffelig",
     "excited": "Opgewonden",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Code (bijv. ABC123)",
     "create": "Ons stel aanmaken",
+    "errAlready": "Je hoort al bij een koppel.",
+    "errFull": "Dit koppel is al compleet.",
+    "errInvalid": "Ongeldige code. Controleer de letters.",
+    "errTooMany": "Te veel pogingen. Probeer het over een uur opnieuw.",
     "error": "Fout",
     "haveCode": "Ik heb een uitnodigingscode",
     "hello": "Hoi {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "Locatie",
     "retentionBody": "Je gegevens worden bewaard zolang je account bestaat. Je kunt je account op elk moment verwijderen via Instellingen → ‘Mijn account verwijderen’: je profiel en je inhoud worden dan definitief gewist. Je lief houdt een eigen account.",
     "retentionTitle": "Bewaren en verwijderen",
+    "servicesBody": "Om te werken gebruikt de app enkele technische diensten die alleen het nodige ontvangen: Expo en Apple (meldingen versturen), Open-Meteo (coördinaten van je stad, voor het weer), Apple (kaarten, plaatsnamen en muziek zoeken) en MyMemory (de tekst van een bericht, alleen als je op ‘Vertalen’ tikt en nadat je akkoord gaat).",
     "shareBody": "Alleen met de persoon met wie je in Fil gekoppeld bent. Niemand anders heeft toegang. We verkopen geen gegevens en tonen geen reclame.",
     "shareTitle": "Met wie ze worden gedeeld",
     "storageBody": "Je gegevens worden veilig opgeslagen bij onze technische dienstverlener (Supabase), met beperkte toegang: elk stel kan alleen zijn eigen gegevens zien.",
@@ -1042,9 +1059,70 @@
       "subtitle": "Dit figuurtje gaat met de dieren in het dorp wonen.",
       "title": "Jouw figuurtje"
     },
+    "board": {
+      "seedsTip": "Verdien zaadjes door jullie verhaal te leven: een bericht (+1), een foto (+3), de vraag van de dag (+5).",
+      "title": "Prikbord"
+    },
+    "care": {
+      "fedCooldown": "{{name}} heeft al gegeten. Kom rond {{time}} terug 🥕",
+      "fedToast": "🥕 {{name}} smult ervan! +{{n}}",
+      "feed": "Voeren",
+      "happiness": "Geluk",
+      "pet": "Knuffelen",
+      "petCooldown": "{{name}} is net geknuffeld 💛 De volgende telt rond {{time}}.",
+      "pettedToast": "❤️ {{name}} is in de wolken! +{{n}}",
+      "tip": "Tik op een dier om het te knuffelen en voer het via het toevluchtsoord. Zorgen jullie er allebei voor, dan is het nog blijer 💞",
+      "together": "bonus voor twee 💞"
+    },
     "count_one": "{{count}} dier",
     "count_other": "{{count}} dieren",
+    "food": {
+      "cabbage": "Kool",
+      "carrot": "Wortel",
+      "corn": "Maïs",
+      "milk": "Melk",
+      "tomato": "Tomaat",
+      "turnip": "Raap",
+      "wheat": "Tarwe"
+    },
+    "goods": {
+      "collected": "{{name}} gaf jullie: {{good}}!",
+      "cooldown": "{{name}} heeft nog niets klaar. Kom terug op {{date}} rond {{time}}.",
+      "egg": {
+        "collect": "Een ei rapen",
+        "from": "Kippen en eenden, elke dag",
+        "name": "Eieren"
+      },
+      "lard": {
+        "collect": "Spek halen",
+        "from": "Varkens, elke 3 dagen",
+        "name": "Spek"
+      },
+      "sad": "{{name}} is niet blij genoeg om iets te geven. Een knuffel?",
+      "wool": {
+        "collect": "Scheren",
+        "from": "Schapen, elke 3 dagen",
+        "name": "Wol"
+      }
+    },
+    "house": {
+      "empty": "Nog geen capsules",
+      "mailbox": "Brievenbus",
+      "noPhotos": "Leg momenten vast in het asiel (📸): ze verschijnen in deze lijsten.",
+      "pantry": "Voorraadkast",
+      "pantryEmpty": "Nog niets in voorraad.",
+      "photos": "Onze foto's",
+      "ready": "Capsules om te openen: {{count}}",
+      "waiting": "Capsules onderweg: {{count}}"
+    },
     "missingDb": "Het asiel is nog niet op de server geïnstalleerd. Het komt er heel binnenkort aan.",
+    "mood": {
+      "angry": "Boos",
+      "content": "Tevreden",
+      "happy": "Blij",
+      "meh": "Ontevreden",
+      "sad": "Verdrietig"
+    },
     "nextIn_one": "Morgen kan er een nieuwe bezoeker langskomen…",
     "nextIn_other": "Binnen {{count}} dagen kan er een nieuwe bezoeker langskomen…",
     "nextSoon": "Er komt vast snel een bezoeker…",
@@ -1052,6 +1130,12 @@
       "ferme": "van de oude boerderij · sinds {{date}}",
       "start": "eerste maatje · sinds {{date}}",
       "visit": "in het asiel sinds {{date}}"
+    },
+    "ourMarket": {
+      "body": "Verkoop hier wat jullie dieren geven, voor zaadjes.",
+      "sell": "Verkopen",
+      "sold": "Verkocht! +{{n}} 🌱",
+      "tip": "Katten, honden en konijnen geven niets: ze zijn er voor de liefde 💛"
     },
     "phrase": {
       "0": "{{A}} komt naar jullie asiel en lijkt het hier erg fijn te vinden.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "Jullie hebben {{a}} in het asiel opgevangen!",
       "adoptedTitle": "🎉 Nieuwe bewoner",
+      "pickBody": "{{name}} koos {{a}} om het toevluchtsoord te openen. Jouw beurt om te kiezen! Zonder antwoord binnen 4 uur wordt die keuze gekozen.",
+      "pickOtherBody": "{{name}} kiest liever {{a}}. Word het eens om het toevluchtsoord te openen!",
+      "pickTitle": "🎁 Het eerste maatje",
       "startBody": "{{name}} heeft {{A}} opgevangen om jullie asiel te openen.",
       "startTitle": "🐾 Het asiel is open!",
       "visitTitle": "🐾 Een bezoeker bij het asiel",
       "waitBody": "Er wacht {{a}} voor het asiel. {{name}} wacht op jouw mening!",
       "wantsBody": "{{name}} wil graag {{a}} opvangen. En jij?"
+    },
+    "shop": {
+      "bought": "{{food}} toegevoegd aan de voorraadkast",
+      "buy": "Kopen",
+      "feedWho": "Voor wie?",
+      "give": "Geven",
+      "lovedToast": "{{name}} vindt het heerlijk! +{{n}} geluk",
+      "missingDb": "De markt opent met de volgende serverupdate.",
+      "noSeeds": "Niet genoeg zaadjes. Stuur een bericht, een foto of beantwoord de vraag van de dag om er te verdienen 🌱",
+      "stock": "Voorraad: {{n}}",
+      "subtitle": "Koop voer voor jullie dieren met jullie zaadjes."
     },
     "soon": "Binnenkort! Deze plek gaat open in een volgende update 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "Ik kies: {{A}}",
+      "disagreeMine": "{{name}} kiest liever: {{A}}. Kom samen tot een akkoord… anders wint om {{time}} jouw keuze.",
+      "disagreeTheirs": "{{name}} kiest liever: {{A}}. Kom samen tot een akkoord… anders wint om {{time}} de keuze van {{name}}.",
+      "giftSubtitle": "Er beweegt iets in dit cadeau… Misschien zit jullie eerste maatje erin verstopt!",
+      "giftTap": "Tik op het cadeau om het te openen",
+      "giftTitle": "Er wacht een verrassing op jullie 🎁",
       "go": "Ons asiel openen",
       "namePlaceholder": "Naam van het dier (optioneel)",
+      "partnerPicked": "{{name}} koos: {{A}} 💛 Jouw beurt! Zonder antwoord vóór {{time}} wordt deze keuze gekozen.",
       "subtitle": "Kies samen het dier dat jullie asiel opent. In de loop van de dagen kloppen er meer aan jullie deur.",
-      "title": "Jullie eerste maatje"
+      "subtitleTogether": "Kies samen het dier dat jullie toevluchtsoord opent. Zodra jij en {{name}} het eens zijn, komt het!",
+      "title": "Jullie eerste maatje",
+      "waiting": "Je keuze is gemaakt! We wachten op {{name}}. Zonder antwoord vóór {{time}} wordt jouw keuze gekozen."
     },
     "tip": "Tik op een dier om het te aaien, op het asiel om iedereen te zien en op je figuurtje om het te veranderen.",
+    "vendor": {
+      "closedBody": "De koopman komt om de dag. Kom morgen terug!",
+      "closedTag": "gesloten",
+      "closedTitle": "De markt is vandaag gesloten",
+      "lady": "Oude Martha is er! 👵",
+      "man": "Oude Gaston is er! 👴"
+    },
+    "view": {
+      "capture": "Leg het moment vast",
+      "captureFail": "De foto kon niet worden opgeslagen.",
+      "captured": "Moment vastgelegd! Het hangt nu in ons huis 🖼️",
+      "discard": "Weggooien",
+      "keep": "Ophangen",
+      "noProduct": "Dit dier geeft niets, maar houdt van jullie.",
+      "pantryEmpty": "De voorraadkast is leeg. Naar de markt →",
+      "previewTitle": "Deze foto in het huis ophangen?",
+      "tapAnimal": "Tik op een dier om ervoor te zorgen"
+    },
     "visit": {
       "adopted": "Welkom thuis! {{A}} hoort nu bij jullie asiel.",
       "ask": "Willen jullie het opvangen?",
@@ -1164,9 +1289,11 @@
       "wait": "Wachten op de mening van {{name}}",
       "yes": "Opvangen 💛",
       "youSaidYes": "Jij zei ja! Nu wachten op {{name}}."
-    }
+    },
+    "walkHint": "Tik op de grond om te lopen"
   },
   "reunion": {
+    "deleteConfirm": "Deze taak verwijderen?",
     "emptySubtitle": "Een checklist voor jullie samen: tickets, vrije dagen, verblijf, ideeën voor uitjes…",
     "emptyTitle": "Bereid jullie volgende bezoek voor",
     "ideasToStart": "IDEEËN OM TE BEGINNEN",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Die van de telefoon",
     "languageManual": "Zelf gekozen",
     "languagePhone": "Taal van de telefoon",
+    "leaveBody": "Je hebt geen toegang meer tot jullie berichten, foto’s en herinneringen. {{name}} houdt wat gedeeld is. Om terug te komen heb je een nieuwe code nodig.",
+    "leaveBodyAlone": "Je bent de enige in deze ruimte: alle inhoud wordt definitief gewist.",
+    "leaveConfirm": "Verlaten",
+    "leaveCouple": "Koppel verlaten",
+    "leaveCoupleSub": "Jezelf losmaken van deze gedeelde ruimte",
+    "leaveFailed": "Koppel verlaten is niet gelukt. Probeer het opnieuw.",
+    "leaveTitle": "Dit koppel verlaten?",
     "locationDeniedBody": "Sta locatie toe in de instellingen van je telefoon om de automatische locatie aan te zetten.",
     "locationDeniedTitle": "Locatie geweigerd",
     "partnerFallback": "je lief",

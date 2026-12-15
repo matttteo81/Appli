@@ -55,7 +55,7 @@ import { fonts } from '../../src/theme/typography';
 
 const GAP = 4;
 const COLS = 3;
-const SIZE = (Dimensions.get('window').width - GAP * (COLS - 1)) / COLS;
+const SIZE = (Dimensions.get('window').width - spacing.md * 2 - GAP * (COLS - 1)) / COLS;
 
 export default function Album() {
   const t = useT();
@@ -270,7 +270,7 @@ export default function Album() {
         });
       if (upErr) throw upErr;
 
-      await supabase.from('photos').insert({
+      const { error: insErr } = await supabase.from('photos').insert({
         couple_id: couple.id,
         author_id: profile.id,
         storage_path: path,
@@ -279,6 +279,7 @@ export default function Album() {
         lat: pending.lat,
         lng: pending.lng,
       });
+      if (insErr) throw insErr;
       const legend = caption.trim();
       if (pendingWidget) {
         // Photo « pour son widget » : le téléphone de ta moitié la télécharge

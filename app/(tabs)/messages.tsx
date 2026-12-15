@@ -6,7 +6,7 @@ import {
   Easing,
   FlatList,
   Keyboard,
-  KeyboardAvoidingView,
+  LayoutAnimation,
   Modal,
   Platform,
   Pressable,
@@ -35,6 +35,8 @@ import { useTabBarSpace } from '../../src/theme/tabBar';
 import { supabase } from '../../src/lib/supabase';
 import type { Message, SavedGif } from '../../src/types/db';
 import { BUILTIN_GIFS, gifSource } from '../../src/lib/gifs';
+import { privateMedia, useSignedMedia } from '../../src/lib/privateMedia';
+import { askTranslateConsent } from '../../src/lib/translateConsent';
 import { needsTranslation, readerLang, translateText } from '../../src/lib/translate';
 import { useFocusEffect } from 'expo-router';
 import { MessagesSkeleton } from '../../src/components/Skeleton';
@@ -159,16 +161,20 @@ export default function Messages() {
   const tabSpace = useTabBarSpace();
   // Clavier ouvert : il recouvre la barre d'onglets, le champ se colle au
   // clavier. Clavier fermé : le champ se pose juste au-dessus de la barre.
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  // Hauteur du clavier, suivie à la main : le KeyboardAvoidingView calculait
+  // mal sa marge sous la barre flottante et le champ restait caché derrière
+  // le clavier pendant qu'on écrivait.
+  const [keyboardH, setKeyboardH] = useState(0);
   useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      () => setKeyboardOpen(true),
-    );
-    const hide = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => setKeyboardOpen(false),
-    );
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      if (ios) LayoutAnimation.configureNext(LayoutAnimation.create(e.duration || 250, 'keyboard', 'opacity'));
+      setKeyboardH(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => {
+      if (ios) LayoutAnimation.configureNext(LayoutAnimation.create(e.duration || 250, 'keyboard', 'opacity'));
+      setKeyboardH(0);
+    });
     return () => {
       show.remove();
       hide.remove();
@@ -339,6 +345,8 @@ export default function Messages() {
       setTr((s) => ({ ...s, [m.id]: { ...cur, shown: true } }));
       return;
     }
+    // Le texte part chez un service externe : on demande l'accord une fois.
+    if (!(await askTranslateConsent())) return;
     setTr((s) => ({ ...s, [m.id]: { loading: true, shown: true } }));
     const out = await translateText(m.body, reader);
     setTr((s) => ({ ...s, [m.id]: { text: out ?? '', loading: false, shown: true } }));
@@ -502,6 +510,14 @@ export default function Messages() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
 
+  // GIF du couple (fichiers privés) : liens temporaires.
+  const mediaUrls = useSignedMedia(
+    React.useMemo(
+      () => [...rows.map((m) => m.image_url), ...savedGifs.map((g) => g.url)].filter((u): u is string => !!privateMedia(u)),
+      [rows, savedGifs],
+    ),
+  );
+
   const previewOf = (m: Message | undefined) => {
     if (!m || m.image_url === DELETED_MARK) return t('messages.previewDeleted');
     if (m.image_url?.startsWith('photo:')) return t('messages.previewPhoto');
@@ -634,15 +650,10 @@ export default function Messages() {
           </Pressable>
         }
       />
-      {/* La marge qui laisse la place à la barre d'onglets est portée par ce
-          conteneur, PAS par le KeyboardAvoidingView : en mode « padding »,
-          iOS écrase son paddingBottom et le champ passait sous la barre. */}
-      <View style={{ flex: 1, paddingBottom: keyboardOpen ? 0 : tabSpace }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}
-      >
+      {/* Clavier fermé : le champ se pose au-dessus de la barre d'onglets.
+          Clavier ouvert : il se colle au clavier (sur Android, la fenêtre se
+          redimensionne déjà toute seule). */}
+      <View style={{ flex: 1, paddingBottom: keyboardH > 0 ? (Platform.OS === 'ios' ? keyboardH : 0) : tabSpace }}>
         {loading && display.length === 0 ? (
           <MessagesSkeleton />
         ) : display.length === 0 ? (
@@ -682,6 +693,8 @@ export default function Messages() {
                 ? null
                 : albumPath
                 ? { uri: photoUrls[albumPath] ?? BLANK_IMAGE }
+                : privateMedia(item.image_url)
+                ? { uri: mediaUrls[item.image_url!] ?? BLANK_IMAGE }
                 : item.image_url
                   ? gifSource(item.image_url)
                   : null;
@@ -825,7 +838,7 @@ export default function Messages() {
               onChangeText={onChangeDraft}
               style={styles.fieldInput}
               multiline
-              numberOfLines={1}
+              scrollEnabled
             />
             {text.trim().length > 0 ? (
               <Pressable
@@ -840,7 +853,6 @@ export default function Messages() {
             ) : null}
           </View>
         </View>
-      </KeyboardAvoidingView>
       </View>
 
       {/* Menu réactions / répondre (appui long) */}
@@ -900,7 +912,7 @@ export default function Messages() {
               <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={styles.gifGrid}>
                 {savedGifs.map((g) => (
                   <Pressable key={g.id} onPress={() => sendSaved(g.url)} style={styles.gifCell}>
-                    <Image source={{ uri: g.url }} style={styles.gifThumb} contentFit="cover" />
+                    <Image source={{ uri: mediaUrls[g.url] ?? BLANK_IMAGE }} style={styles.gifThumb} contentFit="cover" />
                   </Pressable>
                 ))}
               </ScrollView>

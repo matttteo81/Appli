@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,10 +51,9 @@ const NAV_TILES: {
 }[] = [
   { route: '/wishlist', id: 'wishlist', emoji: '✨', color: colors.sauge, dark: true },
   { route: '/agenda', id: 'agenda', emoji: '📅', color: colors.ambre, dark: true },
-  { route: '/notes', id: 'notes', emoji: '💌', color: colors.corail },
+  { route: '/notes', id: 'notes', emoji: '🔒', color: colors.prune },
   { route: '/journal', id: 'journal', emoji: '📔', color: colors.corail },
   { route: '/retrouvailles', id: 'retrouvailles', emoji: '🧳', color: colors.ambre, dark: true },
-  { route: '/capsules', id: 'capsules', emoji: '🔒', color: colors.prune },
 ];
 
 export default function Home() {
@@ -71,6 +70,11 @@ export default function Home() {
   const [picker, setPicker] = useState<null | 'together'>(null);
   const [tempDate, setTempDate] = useState<Date>(new Date());
   const [moodOpen, setMoodOpen] = useState(false);
+  // Notification « … demande quelle est ton humeur » → on ouvre le choix.
+  const { mood: moodParam } = useLocalSearchParams<{ mood?: string }>();
+  useEffect(() => {
+    if (moodParam) setMoodOpen(true);
+  }, [moodParam]);
   // Mode « organiser l'accueil » (appui long sur un bloc).
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState(false);

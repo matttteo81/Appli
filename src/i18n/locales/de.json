@@ -543,8 +543,8 @@
         "sub": "Zeitleiste der Erinnerungen"
       },
       "notes": {
-        "label": "Liebe Worte",
-        "sub": "Versiegelte Überraschungen"
+        "label": "Kapseln",
+        "sub": "In der Zeit versiegelte Nachrichten"
       },
       "retrouvailles": {
         "label": "Wiedersehen",
@@ -781,6 +781,8 @@
     },
     "title": "Nachrichten",
     "translate": "🌐 Übersetzen",
+    "translateAskBody": "Der Text der Nachricht wird an MyMemory gesendet, einen externen Übersetzungsdienst. Sonst wird nichts übermittelt.",
+    "translateAskTitle": "Diese Nachricht übersetzen?",
     "translateHide": "Ausblenden",
     "translateUnavailable": "Übersetzung nicht verfügbar",
     "typingA11y": "Schreibt gerade",
@@ -803,10 +805,20 @@
     "sent": "Gesendet 💛"
   },
   "moods": {
+    "alreadyAsked": "Du hast {{name}} schon gefragt, lass ein bisschen Zeit 💛",
     "ask": "Fragen",
     "askA11y": "{{name}} nach der Stimmung fragen",
     "askAgain": "Und jetzt?",
-    "askPushBody": "möchte wissen, wie du dich heute fühlst",
+    "askFailed": "Die Anfrage konnte nicht gesendet werden. Versuch es gleich noch einmal.",
+    "askPush": {
+      "0": "{{name}} fragt, wie deine Stimmung ist 💭",
+      "1": "{{name}} möchte wissen, wie es dir geht 🌤️",
+      "2": "{{name}} denkt an dich: Wie läuft dein Tag? 💛",
+      "3": "{{name}} erkundigt sich nach dir 🌙",
+      "4": "{{name}} fragt sich, in welcher Stimmung du bist ✨",
+      "5": "{{name}} möchte dein Herzenswetter wissen ☁️"
+    },
+    "askPushBody": "Tippe, um deine Stimmung zu teilen",
     "askedToast": "{{name}} gefragt 💛",
     "cuddly": "Verschmust",
     "excited": "Aufgeregt",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Code (z. B. ABC123)",
     "create": "Unser Paar erstellen",
+    "errAlready": "Du gehörst bereits zu einem Paar.",
+    "errFull": "Dieses Paar ist bereits vollständig.",
+    "errInvalid": "Ungültiger Code. Prüfe die Buchstaben.",
+    "errTooMany": "Zu viele Versuche. Versuche es in einer Stunde erneut.",
     "error": "Fehler",
     "haveCode": "Ich habe einen Einladungscode",
     "hello": "Hallo {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "Standort",
     "retentionBody": "Deine Daten werden gespeichert, solange dein Konto besteht. Du kannst dein Konto jederzeit unter Einstellungen → „Mein Konto löschen“ löschen: Dein Profil und deine Inhalte werden dann endgültig gelöscht. Dein Schatz behält sein eigenes Konto.",
     "retentionTitle": "Speichern und Löschen",
+    "servicesBody": "Damit die App funktioniert, nutzt sie einige technische Dienste, die nur das Nötige erhalten: Expo und Apple (Versand von Mitteilungen), Open-Meteo (Koordinaten deiner Stadt für das Wetter), Apple (Karten, Ortsnamen und Musiksuche) und MyMemory (Text einer Nachricht, nur wenn du auf „Übersetzen“ tippst und zugestimmt hast).",
     "shareBody": "Nur mit der Person, mit der du in Fil verbunden bist. Niemand sonst hat Zugriff darauf. Wir verkaufen keine Daten und zeigen keine Werbung.",
     "shareTitle": "Mit wem sie geteilt werden",
     "storageBody": "Deine Daten werden sicher bei unserem technischen Dienstleister (Supabase) gespeichert, mit eingeschränktem Zugriff: Jedes Paar kann nur seine eigenen Daten sehen.",
@@ -1042,9 +1059,70 @@
       "subtitle": "Diese Figur lebt mit den Tieren im Dorf.",
       "title": "Deine kleine Figur"
     },
+    "board": {
+      "seedsTip": "Sammelt Samen, indem ihr eure Geschichte lebt: eine Nachricht (+1), ein Foto (+3), die Frage des Tages (+5).",
+      "title": "Schwarzes Brett"
+    },
+    "care": {
+      "fedCooldown": "{{name}} hat schon gefressen. Komm gegen {{time}} Uhr wieder 🥕",
+      "fedToast": "🥕 {{name}} lässt es sich schmecken! +{{n}}",
+      "feed": "Füttern",
+      "happiness": "Glück",
+      "pet": "Kuscheln",
+      "petCooldown": "{{name}} wurde gerade gekuschelt 💛 Das nächste Mal zählt gegen {{time}}.",
+      "pettedToast": "❤️ {{name}} ist überglücklich! +{{n}}",
+      "tip": "Tippe ein Tier an, um es zu kuscheln, und füttere es im Refugium. Kümmert ihr euch beide darum, ist es noch glücklicher 💞",
+      "together": "Bonus zu zweit 💞"
+    },
     "count_one": "{{count}} Tier",
     "count_other": "{{count}} Tiere",
+    "food": {
+      "cabbage": "Kohl",
+      "carrot": "Karotte",
+      "corn": "Mais",
+      "milk": "Milch",
+      "tomato": "Tomate",
+      "turnip": "Rübe",
+      "wheat": "Weizen"
+    },
+    "goods": {
+      "collected": "{{name}} hat euch etwas geschenkt: {{good}}!",
+      "cooldown": "{{name}} hat noch nichts bereit. Kommt am {{date}} gegen {{time}} wieder.",
+      "egg": {
+        "collect": "Ein Ei einsammeln",
+        "from": "Hühner und Enten, jeden Tag",
+        "name": "Eier"
+      },
+      "lard": {
+        "collect": "Speck holen",
+        "from": "Schweine, alle 3 Tage",
+        "name": "Speck"
+      },
+      "sad": "{{name}} ist nicht glücklich genug, um etwas zu geben. Eine Kuscheleinheit?",
+      "wool": {
+        "collect": "Scheren",
+        "from": "Schafe, alle 3 Tage",
+        "name": "Wolle"
+      }
+    },
+    "house": {
+      "empty": "Gerade keine Kapsel",
+      "mailbox": "Briefkasten",
+      "noPhotos": "Haltet Momente im Tierheim fest (📸): Sie erscheinen in diesen Rahmen.",
+      "pantry": "Vorratskammer",
+      "pantryEmpty": "Noch nichts auf Vorrat.",
+      "photos": "Unsere Fotos",
+      "ready": "Kapseln zum Öffnen: {{count}}",
+      "waiting": "Kapseln unterwegs: {{count}}"
+    },
     "missingDb": "Das Tierheim ist auf dem Server noch nicht eingerichtet. Es ist sehr bald verfügbar.",
+    "mood": {
+      "angry": "Wütend",
+      "content": "Zufrieden",
+      "happy": "Glücklich",
+      "meh": "Unzufrieden",
+      "sad": "Traurig"
+    },
     "nextIn_one": "Bis morgen könnte ein neuer Besuch vorbeikommen…",
     "nextIn_other": "In {{count}} Tagen könnte ein neuer Besuch vorbeikommen…",
     "nextSoon": "Bald sollte ein neuer Besuch kommen…",
@@ -1052,6 +1130,12 @@
       "ferme": "vom alten Bauernhof · seit {{date}}",
       "start": "erster Gefährte · seit {{date}}",
       "visit": "im Tierheim seit {{date}}"
+    },
+    "ourMarket": {
+      "body": "Verkauft hier, was eure Tiere euch geben – gegen Samen.",
+      "sell": "Verkaufen",
+      "sold": "Verkauft! +{{n}} 🌱",
+      "tip": "Katzen, Hunde und Kaninchen geben nichts: Sie sind aus Liebe da 💛"
     },
     "phrase": {
       "0": "{{A}} nähert sich eurem Tierheim und scheint den Ort sehr zu mögen.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "Neu bei euch im Tierheim: {{a}}!",
       "adoptedTitle": "🎉 Neuer Mitbewohner",
+      "pickBody": "{{name}} hat {{a}} gewählt, um das Refugium zu eröffnen. Jetzt bist du dran! Ohne Antwort in 4 Std. wird diese Wahl übernommen.",
+      "pickOtherBody": "{{name}} möchte lieber {{a}}. Einigt euch, um das Refugium zu eröffnen!",
+      "pickTitle": "🎁 Der erste Gefährte",
       "startBody": "{{name}} hat euer Tierheim eröffnet – als Erstes zieht {{A}} ein.",
       "startTitle": "🐾 Das Tierheim ist eröffnet!",
       "visitTitle": "🐾 Besuch im Tierheim",
       "waitBody": "Vor dem Tierheim wartet {{a}}. {{name}} wartet auf deine Meinung!",
       "wantsBody": "{{name}} fände es schön, wenn {{a}} bei euch einzieht. Und du?"
+    },
+    "shop": {
+      "bought": "{{food}} in die Vorratskammer gelegt",
+      "buy": "Kaufen",
+      "feedWho": "Für wen?",
+      "give": "Geben",
+      "lovedToast": "{{name}} liebt das! +{{n}} Glück",
+      "missingDb": "Der Markt öffnet mit dem nächsten Server-Update.",
+      "noSeeds": "Nicht genug Samen. Schickt eine Nachricht, ein Foto oder beantwortet die Frage des Tages, um welche zu verdienen 🌱",
+      "stock": "Vorrat: {{n}}",
+      "subtitle": "Kauft mit euren Samen Futter für eure Tiere."
     },
     "soon": "Bald! Dieser Ort öffnet mit einem der nächsten Updates 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "Ich wähle: {{A}}",
+      "disagreeMine": "{{name}} möchte lieber: {{A}}. Einigt euch… sonst gewinnt um {{time}} Uhr deine Wahl.",
+      "disagreeTheirs": "{{name}} möchte lieber: {{A}}. Einigt euch… sonst gewinnt um {{time}} Uhr die Wahl von {{name}}.",
+      "giftSubtitle": "In diesem Geschenk bewegt sich etwas… Vielleicht versteckt sich euer erster Gefährte darin!",
+      "giftTap": "Tippe auf das Geschenk, um es zu öffnen",
+      "giftTitle": "Eine Überraschung wartet auf euch 🎁",
       "go": "Unser Tierheim eröffnen",
       "namePlaceholder": "Name des Tiers (optional)",
+      "partnerPicked": "{{name}} hat gewählt: {{A}} 💛 Du bist dran! Ohne Antwort bis {{time}} Uhr wird diese Wahl übernommen.",
       "subtitle": "Wählt gemeinsam das Tier, das euer Tierheim eröffnet. Mit der Zeit klopfen weitere an eure Tür.",
-      "title": "Euer erster Gefährte"
+      "subtitleTogether": "Wählt gemeinsam das Tier, das euer Refugium eröffnet. Sobald du und {{name}} euch einig seid, kommt es!",
+      "title": "Euer erster Gefährte",
+      "waiting": "Deine Wahl steht! Wir warten auf {{name}}. Ohne Antwort bis {{time}} Uhr wird deine Wahl übernommen."
     },
     "tip": "Tippe auf ein Tier, um es zu streicheln, auf das Tierheim, um alle zu sehen, und auf deine Figur, um sie zu ändern.",
+    "vendor": {
+      "closedBody": "Der Händler kommt jeden zweiten Tag. Kommt morgen wieder!",
+      "closedTag": "geschlossen",
+      "closedTitle": "Der Markt ist heute geschlossen",
+      "lady": "Die alte Martha ist da! 👵",
+      "man": "Der alte Gaston ist da! 👴"
+    },
+    "view": {
+      "capture": "Moment festhalten",
+      "captureFail": "Das Foto konnte nicht gespeichert werden.",
+      "captured": "Moment festgehalten! Er hängt jetzt in unserem Haus 🖼️",
+      "discard": "Verwerfen",
+      "keep": "Aufhängen",
+      "noProduct": "Dieses Tier gibt nichts, aber es liebt euch.",
+      "pantryEmpty": "Die Vorratskammer ist leer. Zum Markt →",
+      "previewTitle": "Dieses Foto im Haus aufhängen?",
+      "tapAnimal": "Tippt auf ein Tier, um euch darum zu kümmern"
+    },
     "visit": {
       "adopted": "Willkommen zu Hause! {{A}} gehört jetzt zu eurem Tierheim.",
       "ask": "Möchtet ihr es aufnehmen?",
@@ -1164,9 +1289,11 @@
       "wait": "Auf die Meinung von {{name}} warten",
       "yes": "Aufnehmen 💛",
       "youSaidYes": "Du hast Ja gesagt! Jetzt warten wir auf {{name}}."
-    }
+    },
+    "walkHint": "Tippe auf den Boden, um zu laufen"
   },
   "reunion": {
+    "deleteConfirm": "Diese Aufgabe löschen?",
     "emptySubtitle": "Eine Checkliste zu zweit: Tickets, Urlaub, Unterkunft, Ausflugsideen…",
     "emptyTitle": "Plant euren nächsten Besuch",
     "ideasToStart": "IDEEN FÜR DEN ANFANG",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Wie auf dem Handy",
     "languageManual": "Manuell gewählt",
     "languagePhone": "Sprache des Handys",
+    "leaveBody": "Du verlierst den Zugriff auf eure Nachrichten, Fotos und Erinnerungen. {{name}} behält, was geteilt wurde. Um zurückzukommen, brauchst du einen neuen Code.",
+    "leaveBodyAlone": "Du bist allein in diesem Bereich: Der gesamte Inhalt wird endgültig gelöscht.",
+    "leaveConfirm": "Verlassen",
+    "leaveCouple": "Paar verlassen",
+    "leaveCoupleSub": "Dich von diesem gemeinsamen Bereich trennen",
+    "leaveFailed": "Das Paar konnte nicht verlassen werden. Versuche es erneut.",
+    "leaveTitle": "Dieses Paar verlassen?",
     "locationDeniedBody": "Erlaube die Ortung in den Einstellungen des Handys, um den automatischen Standort zu aktivieren.",
     "locationDeniedTitle": "Ortung verweigert",
     "partnerFallback": "dein Schatz",

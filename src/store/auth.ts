@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Couple, Profile } from '../types/db';
 import { t } from '../i18n';
+import { clearWidgets } from '../lib/widgets';
 
 type AuthState = {
   initialized: boolean;
@@ -22,6 +23,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  leaveCouple: () => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
   updateCouple: (patch: Partial<Couple>) => Promise<void>;
   createCouple: () => Promise<string>; // renvoie le code d'invitation
@@ -68,11 +70,14 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     try {
     // 1) Profil de l'utilisateur — on le crée s'il n'existe pas encore.
-    let { data: profile } = await supabase
+    let { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
       .maybeSingle();
+
+    // Réseau coupé : on garde l'état actuel plutôt que de tout vider.
+    if (profileError) return;
 
     if (!profile) {
       const displayName =
@@ -101,20 +106,20 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     // 2) Couple + partenaire éventuels.
     if (profile?.couple_id) {
-      const { data: couple } = await supabase
+      const { data: couple, error: coupleError } = await supabase
         .from('couples')
         .select('*')
         .eq('id', profile.couple_id)
         .maybeSingle();
-      set({ couple: (couple as Couple) ?? null });
+      if (!coupleError) set({ couple: (couple as Couple) ?? null });
 
-      const { data: partner } = await supabase
+      const { data: partner, error: partnerError } = await supabase
         .from('profiles')
         .select('*')
         .eq('couple_id', profile.couple_id)
         .neq('id', userId)
         .maybeSingle();
-      set({ partner: (partner as Profile) ?? null });
+      if (!partnerError) set({ partner: (partner as Profile) ?? null });
     } else {
       set({ couple: null, partner: null });
     }
@@ -169,11 +174,26 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   async deleteAccount() {
-    // Supprime le compte côté serveur (cascade), puis nettoie la session.
-    const { error } = await supabase.rpc('delete_my_account');
+    // Le serveur efface le compte, ses contenus et ses fichiers (photos, vocaux).
+    const { error } = await supabase.functions.invoke('account', { body: { action: 'delete' } });
     if (error) throw error;
-    await supabase.auth.signOut();
+    clearWidgets();
+    // Le compte n'existe plus : on ferme la session sur ce téléphone seulement.
+    await supabase.auth.signOut({ scope: 'local' });
     set({ session: null, profile: null, couple: null, partner: null });
+  },
+
+  async leaveCouple() {
+    const { error } = await supabase.functions.invoke('account', { body: { action: 'leave' } });
+    if (error) throw error;
+    clearWidgets();
+    // Sans couple, AuthGate ramène à l'écran d'appairage.
+    set((s) => ({
+      couple: null,
+      partner: null,
+      profile: s.profile ? { ...s.profile, couple_id: null } : null,
+    }));
+    await get().refresh();
   },
 
   async updateProfile(patch) {
@@ -221,10 +241,19 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     // Adhésion sécurisée côté serveur (recherche par code sans exposer
     // la table couples). Voir la fonction SQL join_couple_by_code().
-    const { error } = await supabase.rpc('join_couple_by_code', {
+    const { data, error } = await supabase.rpc('join_couple_by_code', {
       p_code: code.trim().toUpperCase(),
     });
-    if (error) throw error;
+    if (error) {
+      // Le serveur répond en français : on traduit les cas connus.
+      const m = error.message ?? '';
+      if (/d[ée]jà complet/i.test(m)) throw new Error(t('pair.errFull'));
+      if (/d[ée]jà partie/i.test(m)) throw new Error(t('pair.errAlready'));
+      if (/Trop d/i.test(m)) throw new Error(t('pair.errTooMany'));
+      if (/Code invalide/i.test(m)) throw new Error(t('pair.errInvalid'));
+      throw error;
+    }
+    if (!(data as Couple | null)?.id) throw new Error(t('pair.errInvalid'));
 
     await get().refresh();
   },

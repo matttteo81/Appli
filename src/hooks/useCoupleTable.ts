@@ -46,13 +46,16 @@ export function useCoupleTable<T extends { id: string }>(
 
   const load = useCallback(async () => {
     if (!coupleId) return;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from(table)
       .select('*')
       .eq('couple_id', coupleId)
       .order(orderColumn, { ascending });
-    setRows((data ?? []) as unknown as T[]);
+    // Réseau coupé : on garde ce qui est déjà affiché (ou le chargement, plutôt
+    // qu'un faux « vide ») ; nouvel essai automatique.
+    if (error) return;
     setLoading(false);
+    setRows((data ?? []) as unknown as T[]);
   }, [coupleId, table, orderColumn, ascending]);
 
   useEffect(() => {

@@ -543,8 +543,8 @@
         "sub": "Tidslinje med minnen"
       },
       "notes": {
-        "label": "Små lappar",
-        "sub": "Förseglade överraskningar"
+        "label": "Kapslar",
+        "sub": "Meddelanden förseglade i tiden"
       },
       "retrouvailles": {
         "label": "Återseende",
@@ -781,6 +781,8 @@
     },
     "title": "Meddelanden",
     "translate": "🌐 Översätt",
+    "translateAskBody": "Meddelandets text skickas till MyMemory, en extern översättningstjänst. Inget annat delas.",
+    "translateAskTitle": "Översätta det här meddelandet?",
     "translateHide": "Dölj",
     "translateUnavailable": "Översättning inte tillgänglig",
     "typingA11y": "Skriver",
@@ -803,10 +805,20 @@
     "sent": "Skickat 💛"
   },
   "moods": {
+    "alreadyAsked": "Du har redan frågat {{name}}, ge lite tid 💛",
     "ask": "Fråga",
     "askA11y": "Fråga {{name}} hur hen mår",
     "askAgain": "Och nu?",
-    "askPushBody": "vill veta hur du mår i dag",
+    "askFailed": "Förfrågan kunde inte skickas. Försök igen om en stund.",
+    "askPush": {
+      "0": "{{name}} undrar hur du mår 💭",
+      "1": "{{name}} vill gärna veta hur du känner dig 🌤️",
+      "2": "{{name}} tänker på dig: hur går dagen? 💛",
+      "3": "{{name}} hör av sig för att höra hur du har det 🌙",
+      "4": "{{name}} undrar vilket humör du är på ✨",
+      "5": "{{name}} vill veta vädret i ditt hjärta ☁️"
+    },
+    "askPushBody": "Tryck för att dela ditt humör",
     "askedToast": "Frågade {{name}} 💛",
     "cuddly": "Gosig",
     "excited": "Peppad",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Kod (t.ex. ABC123)",
     "create": "Skapa vårt par",
+    "errAlready": "Du är redan med i ett par.",
+    "errFull": "Det här paret är redan komplett.",
+    "errInvalid": "Ogiltig kod. Kontrollera bokstäverna.",
+    "errTooMany": "För många försök. Försök igen om en timme.",
     "error": "Fel",
     "haveCode": "Jag har en inbjudningskod",
     "hello": "Hej {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "Plats",
     "retentionBody": "Dina uppgifter sparas så länge ditt konto finns. Du kan radera ditt konto när som helst under Inställningar → ”Radera mitt konto”: då raderas din profil och ditt innehåll permanent. Din älskade behåller sitt eget konto.",
     "retentionTitle": "Lagring och radering",
+    "servicesBody": "För att fungera använder appen några tekniska tjänster som bara får det nödvändiga: Expo och Apple (skicka notiser), Open-Meteo (din stads koordinater, för vädret), Apple (kartor, platsnamn och musiksökning) och MyMemory (texten i ett meddelande, bara om du trycker på ”Översätt” och efter ditt godkännande).",
     "shareBody": "Bara med den person du är ihopkopplad med i Fil. Ingen annan har åtkomst. Vi säljer inga uppgifter och visar ingen reklam.",
     "shareTitle": "Vem de delas med",
     "storageBody": "Dina uppgifter lagras säkert hos vår tekniska leverantör (Supabase), med begränsad åtkomst: varje par kan bara se sina egna uppgifter.",
@@ -1042,9 +1059,70 @@
       "subtitle": "Det är den som ska bo i byn tillsammans med djuren.",
       "title": "Din lilla figur"
     },
+    "board": {
+      "seedsTip": "Tjäna frön genom att leva er historia: ett meddelande (+1), ett foto (+3), dagens fråga (+5).",
+      "title": "Anslagstavla"
+    },
+    "care": {
+      "fedCooldown": "{{name}} har redan ätit. Kom tillbaka runt {{time}} 🥕",
+      "fedToast": "🥕 {{name}} njuter av maten! +{{n}}",
+      "feed": "Mata",
+      "happiness": "Lycka",
+      "pet": "Gosa",
+      "petCooldown": "{{name}} fick precis en kram 💛 Nästa räknas runt {{time}}.",
+      "pettedToast": "❤️ {{name}} är i sjunde himlen! +{{n}}",
+      "tip": "Tryck på ett djur för att gosa med det och mata det i refugiet. När ni båda tar hand om det blir det ännu gladare 💞",
+      "together": "bonus för två 💞"
+    },
     "count_one": "{{count}} djur",
     "count_other": "{{count}} djur",
+    "food": {
+      "cabbage": "Kål",
+      "carrot": "Morot",
+      "corn": "Majs",
+      "milk": "Mjölk",
+      "tomato": "Tomat",
+      "turnip": "Rova",
+      "wheat": "Vete"
+    },
+    "goods": {
+      "collected": "{{name}} gav er: {{good}}!",
+      "cooldown": "{{name}} har inget klart. Kom tillbaka {{date}} runt {{time}}.",
+      "egg": {
+        "collect": "Plocka ett ägg",
+        "from": "Hönor och ankor, varje dag",
+        "name": "Ägg"
+      },
+      "lard": {
+        "collect": "Hämta fläsk",
+        "from": "Grisar, var 3:e dag",
+        "name": "Fläsk"
+      },
+      "sad": "{{name}} är inte tillräckligt glad för att ge något. En kram?",
+      "wool": {
+        "collect": "Klipp",
+        "from": "Får, var 3:e dag",
+        "name": "Ull"
+      }
+    },
+    "house": {
+      "empty": "Inga kapslar just nu",
+      "mailbox": "Brevlåda",
+      "noPhotos": "Fånga ögonblick på härbärget (📸): de visas i de här ramarna.",
+      "pantry": "Skafferi",
+      "pantryEmpty": "Inget i förråd än.",
+      "photos": "Våra foton",
+      "ready": "Kapslar att öppna: {{count}}",
+      "waiting": "Kapslar på väg: {{count}}"
+    },
     "missingDb": "Djurhemmet är inte installerat på servern än. Det kommer mycket snart.",
+    "mood": {
+      "angry": "Arg",
+      "content": "Nöjd",
+      "happy": "Lycklig",
+      "meh": "Missnöjd",
+      "sad": "Ledsen"
+    },
     "nextIn_one": "En ny besökare kan dyka upp till i morgon…",
     "nextIn_other": "En ny besökare kan dyka upp inom {{count}} dagar…",
     "nextSoon": "En besökare borde dyka upp när som helst…",
@@ -1052,6 +1130,12 @@
       "ferme": "från den gamla gården · sedan {{date}}",
       "start": "första kompisen · sedan {{date}}",
       "visit": "på djurhemmet sedan {{date}}"
+    },
+    "ourMarket": {
+      "body": "Sälj det era djur ger er här, mot frön.",
+      "sell": "Sälj",
+      "sold": "Sålt! +{{n}} 🌱",
+      "tip": "Katter, hundar och kaniner ger inget: de är här för kärlekens skull 💛"
     },
     "phrase": {
       "0": "{{A}} närmar sig ert djurhem och verkar verkligen gilla stället.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "Ni har tagit emot {{a}} på djurhemmet!",
       "adoptedTitle": "🎉 En ny invånare",
+      "pickBody": "{{name}} valde {{a}} för att öppna refugiet. Din tur att välja! Utan svar inom 4 h blir det valet det som gäller.",
+      "pickOtherBody": "{{name}} föredrar {{a}}. Kom överens för att öppna refugiet!",
+      "pickTitle": "🎁 Den första kompisen",
       "startBody": "{{A}} öppnar ert djurhem tack vare {{name}}.",
       "startTitle": "🐾 Djurhemmet har öppnat!",
       "visitTitle": "🐾 En besökare vid djurhemmet",
       "waitBody": "Utanför djurhemmet väntar {{a}}. {{name}} väntar på vad du tycker!",
       "wantsBody": "{{name}} vill ta emot {{a}}. Och du?"
+    },
+    "shop": {
+      "bought": "{{food}} lagt i skafferiet",
+      "buy": "Köp",
+      "feedWho": "Till vem?",
+      "give": "Ge",
+      "lovedToast": "{{name}} älskar det! +{{n}} lycka",
+      "missingDb": "Marknaden öppnar med nästa serveruppdatering.",
+      "noSeeds": "Inte tillräckligt med frön. Skicka ett meddelande, ett foto eller svara på dagens fråga för att tjäna fler 🌱",
+      "stock": "I förråd: {{n}}",
+      "subtitle": "Köp mat till era djur med era frön."
     },
     "soon": "Snart! Det här stället öppnar i en kommande uppdatering 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "Jag väljer: {{A}}",
+      "disagreeMine": "{{name}} föredrar: {{A}}. Kom överens… annars vinner ditt val kl. {{time}}.",
+      "disagreeTheirs": "{{name}} föredrar: {{A}}. Kom överens… annars vinner valet från {{name}} kl. {{time}}.",
+      "giftSubtitle": "Något rör sig i paketet… Kanske gömmer sig er första kompis där inne!",
+      "giftTap": "Tryck på paketet för att öppna det",
+      "giftTitle": "En överraskning väntar på er 🎁",
       "go": "Öppna vårt djurhem",
       "namePlaceholder": "Djurets namn (valfritt)",
+      "partnerPicked": "{{name}} valde: {{A}} 💛 Din tur! Utan svar före {{time}} blir det här valet det som gäller.",
       "subtitle": "Välj tillsammans djuret som ska öppna ert djurhem. Fler kommer att knacka på er dörr med tiden.",
-      "title": "Er första kompis"
+      "subtitleTogether": "Välj tillsammans djuret som öppnar ert refugium. När du och {{name}} är överens kommer det!",
+      "title": "Er första kompis",
+      "waiting": "Ditt val är gjort! Vi väntar på {{name}}. Utan svar före {{time}} blir ditt val det som gäller."
     },
     "tip": "Tryck på ett djur för att klappa det, på djurhemmet för att se alla och på din figur för att ändra den.",
+    "vendor": {
+      "closedBody": "Handlaren kommer varannan dag. Kom tillbaka i morgon!",
+      "closedTag": "stängt",
+      "closedTitle": "Marknaden är stängd idag",
+      "lady": "Gamla Martha är här! 👵",
+      "man": "Gamle Gaston är här! 👴"
+    },
+    "view": {
+      "capture": "Fånga ögonblicket",
+      "captureFail": "Fotot kunde inte sparas.",
+      "captured": "Ögonblicket fångat! Det hänger i vårt hus 🖼️",
+      "discard": "Släng",
+      "keep": "Häng upp",
+      "noProduct": "Det här djuret ger inget, men det älskar er.",
+      "pantryEmpty": "Skafferiet är tomt. Gå till marknaden →",
+      "previewTitle": "Hänga upp fotot i huset?",
+      "tapAnimal": "Tryck på ett djur för att ta hand om det"
+    },
     "visit": {
       "adopted": "Välkommen hem! {{A}} är nu en del av ert djurhem.",
       "ask": "Vill ni ta emot den lilla besökaren?",
@@ -1164,9 +1289,11 @@
       "wait": "Vänta på vad {{name}} tycker",
       "yes": "Ta emot 💛",
       "youSaidYes": "Du sa ja! Vi väntar på vad {{name}} tycker."
-    }
+    },
+    "walkHint": "Tryck på marken för att gå"
   },
   "reunion": {
+    "deleteConfirm": "Ta bort uppgiften?",
     "emptySubtitle": "En checklista för två: biljetter, ledighet, boende, idéer på utflykter…",
     "emptyTitle": "Förbered ert nästa besök",
     "ideasToStart": "IDÉER ATT BÖRJA MED",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Telefonens språk",
     "languageManual": "Valt manuellt",
     "languagePhone": "Telefonens språk",
+    "leaveBody": "Du förlorar åtkomsten till era meddelanden, foton och minnen. {{name}} behåller det som har delats. För att komma tillbaka behöver du en ny kod.",
+    "leaveBodyAlone": "Du är ensam i det här utrymmet: allt innehåll raderas permanent.",
+    "leaveConfirm": "Lämna",
+    "leaveCouple": "Lämna paret",
+    "leaveCoupleSub": "Koppla loss dig från det delade utrymmet",
+    "leaveFailed": "Det gick inte att lämna paret. Försök igen.",
+    "leaveTitle": "Lämna det här paret?",
     "locationDeniedBody": "Tillåt platstjänster i telefonens inställningar för att aktivera automatisk position.",
     "locationDeniedTitle": "Platsåtkomst nekad",
     "partnerFallback": "din älskade",

@@ -37,7 +37,7 @@ import { LockGate } from '../src/components/LockGate';
 import { Toast } from '../src/components/Toast';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { Onboarding } from '../src/components/Onboarding';
-import { AnimatedSplash } from '../src/components/AnimatedSplash';
+import { AnimatedSplash, SPLASH_BG } from '../src/components/AnimatedSplash';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { supabase } from '../src/lib/supabase';
 import { registerForPushNotifications, setCurrentScreen } from '../src/lib/notifications';
@@ -105,7 +105,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#D8C7AC' }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: SPLASH_BG }}>
       <SafeAreaProvider>
         <StatusBar style="auto" />
         {mountApp && (
@@ -116,7 +116,7 @@ export default function RootLayout() {
             <PresenceBridge />
             <ErrorBoundary
               autoRetry
-              fallback={<View style={{ flex: 1, backgroundColor: '#D8C7AC' }} />}
+              fallback={<View style={{ flex: 1, backgroundColor: SPLASH_BG }} />}
             >
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(auth)" />
@@ -381,6 +381,8 @@ function NotificationBridge() {
       if (data?.type === 'message') router.push('/(tabs)/messages');
       else if (data?.type === 'photo') router.push('/(tabs)/album');
       else if (data?.type === 'song') router.push('/(tabs)/playlist');
+      else if (data?.type === 'mood') router.push({ pathname: '/(tabs)', params: { mood: String(Date.now()) } });
+      else if (data?.type === 'refuge') router.push('/(tabs)/farm');
     };
     const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
       open(resp.notification.request.content.data);

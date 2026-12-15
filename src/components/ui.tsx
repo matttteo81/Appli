@@ -11,12 +11,18 @@ import {
   View,
   ViewProps,
 } from 'react-native';
-import { SafeAreaView, Edge } from 'react-native-safe-area-context';
+import { Edge, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 import { fonts, radius, spacing } from '../theme/typography';
 import { useT } from '../i18n';
 
-/** Conteneur d'écran avec zone sûre et fond. */
+/**
+ * Conteneur d'écran avec zone sûre et fond.
+ *
+ * Les marges viennent de `useSafeAreaInsets` plutôt que d'un SafeAreaView
+ * natif : dans une Modal plein écran, le SafeAreaView ne voyait pas l'heure
+ * ni la Dynamic Island, et les boutons du haut passaient dessous.
+ */
 export function Screen({
   children,
   style,
@@ -28,13 +34,23 @@ export function Screen({
   edges?: Edge[];
   background?: string;
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView
-      edges={edges}
-      style={[{ flex: 1, backgroundColor: background }, style]}
+    <View
+      style={[
+        {
+          flex: 1,
+          backgroundColor: background,
+          paddingTop: edges.includes('top') ? insets.top : 0,
+          paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
+          paddingLeft: edges.includes('left') ? insets.left : 0,
+          paddingRight: edges.includes('right') ? insets.right : 0,
+        },
+        style,
+      ]}
     >
       {children}
-    </SafeAreaView>
+    </View>
   );
 }
 

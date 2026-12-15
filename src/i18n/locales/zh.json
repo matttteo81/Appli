@@ -538,8 +538,8 @@
         "sub": "回忆时间轴"
       },
       "notes": {
-        "label": "小纸条",
-        "sub": "封存的小惊喜"
+        "label": "时光胶囊",
+        "sub": "封存在时光里的话"
       },
       "retrouvailles": {
         "label": "见面",
@@ -769,6 +769,8 @@
     },
     "title": "消息",
     "translate": "🌐 翻译",
+    "translateAskBody": "消息文本将发送给外部翻译服务 MyMemory，不会传输其他内容。",
+    "translateAskTitle": "翻译这条消息？",
     "translateHide": "收起",
     "translateUnavailable": "暂时无法翻译",
     "typingA11y": "正在输入",
@@ -789,10 +791,20 @@
     "sent": "已发送 💛"
   },
   "moods": {
+    "alreadyAsked": "你已经问过 {{name}} 了，给 TA 一点时间吧 💛",
     "ask": "问问",
     "askA11y": "问问 {{name}} 现在的心情",
     "askAgain": "现在呢？",
-    "askPushBody": "想知道你今天感觉怎么样",
+    "askFailed": "请求没能发出，请稍后再试。",
+    "askPush": {
+      "0": "{{name}} 想问问你现在心情如何 💭",
+      "1": "{{name}} 想知道你感觉怎么样 🌤️",
+      "2": "{{name}} 在想你：今天过得怎么样？💛",
+      "3": "{{name}} 来问候你啦 🌙",
+      "4": "{{name}} 好奇你现在是什么心情 ✨",
+      "5": "{{name}} 想知道你心里的天气 ☁️"
+    },
+    "askPushBody": "轻点分享你的心情",
     "askedToast": "已经问了 {{name}} 💛",
     "cuddly": "想抱抱",
     "excited": "超兴奋",
@@ -886,6 +898,10 @@
   "pair": {
     "codePlaceholder": "配对码（例如：ABC123）",
     "create": "创建我们的情侣空间",
+    "errAlready": "你已经在一个情侣空间中。",
+    "errFull": "这对情侣已满员。",
+    "errInvalid": "邀请码无效，请检查字母。",
+    "errTooMany": "尝试次数过多，请一小时后再试。",
     "error": "错误",
     "haveCode": "我有邀请码",
     "hello": "你好，{{name}} 🌸",
@@ -935,6 +951,7 @@
     "locationTitle": "位置信息",
     "retentionBody": "只要你的账号存在，你的数据就会被保留。你可以随时在 设置 →“删除我的账号”中删除账号：你的个人资料和内容将被永久删除。你的另一半会保留其自己的账号。",
     "retentionTitle": "保留与删除",
+    "servicesBody": "为了正常运行，应用会使用几项技术服务，它们只会收到必要的信息：Expo 和 Apple（发送通知）、Open-Meteo（你所在城市的坐标，用于天气）、Apple（地图、地名和音乐搜索）以及 MyMemory（消息文本，仅在你点按“翻译”并同意后）。",
     "shareBody": "仅与你在 Fil 中配对的那个人共享。其他任何人都无法访问。我们不出售任何数据，也不展示任何广告。",
     "shareTitle": "与谁共享",
     "storageBody": "你的数据由我们的技术服务商（Supabase）安全托管，并采用严格的访问限制：每对情侣只能看到自己的数据。",
@@ -1027,14 +1044,81 @@
       "subtitle": "这个小人会和小动物们一起住在村子里。",
       "title": "你的小人"
     },
+    "board": {
+      "seedsTip": "在一起的日子里收集种子：发一条消息（+1）、一张照片（+3）、回答今日问题（+5）。",
+      "title": "布告栏"
+    },
+    "care": {
+      "fedCooldown": "{{name}} 已经吃过了，{{time}} 左右再来吧 🥕",
+      "fedToast": "🥕 {{name}} 吃得好香！+{{n}}",
+      "feed": "喂食",
+      "happiness": "幸福度",
+      "pet": "抱抱",
+      "petCooldown": "{{name}}刚刚被抱过 💛 下一次大约{{time}}后才算数。",
+      "pettedToast": "❤️ {{name}} 开心极了！+{{n}}",
+      "tip": "轻点动物来抱抱它，在小窝里喂它吃东西。你们俩都照顾它时，它会更开心 💞",
+      "together": "双人加成 💞"
+    },
     "count_other": "{{count}} 只小动物",
+    "food": {
+      "cabbage": "卷心菜",
+      "carrot": "胡萝卜",
+      "corn": "玉米",
+      "milk": "牛奶",
+      "tomato": "番茄",
+      "turnip": "萝卜",
+      "wheat": "小麦"
+    },
+    "goods": {
+      "collected": "{{name}}送给你们：{{good}}！",
+      "cooldown": "{{name}}还没有准备好。请在{{date}} {{time}}左右再来。",
+      "egg": {
+        "collect": "捡鸡蛋",
+        "from": "母鸡和鸭子，每天",
+        "name": "鸡蛋"
+      },
+      "lard": {
+        "collect": "收猪油",
+        "from": "猪，每3天",
+        "name": "猪油"
+      },
+      "sad": "{{name}}还不够开心，不愿给东西。抱一抱？",
+      "wool": {
+        "collect": "剪羊毛",
+        "from": "绵羊，每3天",
+        "name": "羊毛"
+      }
+    },
+    "house": {
+      "empty": "暂时没有胶囊",
+      "mailbox": "信箱",
+      "noPhotos": "在收容所定格美好瞬间（📸）：它们会出现在这些相框里。",
+      "pantry": "食物储藏柜",
+      "pantryEmpty": "还没有储备。",
+      "photos": "我们的照片",
+      "ready": "可以打开的胶囊：{{count}}",
+      "waiting": "正在路上的胶囊：{{count}}"
+    },
     "missingDb": "动物小屋还没有在服务器上安装好，很快就能用啦。",
+    "mood": {
+      "angry": "生气",
+      "content": "满足",
+      "happy": "开心",
+      "meh": "不高兴",
+      "sad": "难过"
+    },
     "nextIn_other": "{{count}} 天内可能会有新的小访客来……",
     "nextSoon": "小访客应该快到了……",
     "origin": {
       "ferme": "来自以前的农场 · 始于 {{date}}",
       "start": "第一位小伙伴 · 始于 {{date}}",
       "visit": "{{date}} 住进动物小屋"
+    },
+    "ourMarket": {
+      "body": "在这里卖掉动物们给你们的东西，换取种子。",
+      "sell": "卖出",
+      "sold": "卖出啦！+{{n}} 🌱",
+      "tip": "猫、狗和兔子什么也不产：它们是为爱而来的 💛"
     },
     "phrase": {
       "0": "{{A}}走近你们的动物小屋，看起来非常喜欢这里。",
@@ -1055,11 +1139,25 @@
     "push": {
       "adoptedBody": "你们把{{a}}接进了动物小屋！",
       "adoptedTitle": "🎉 新成员来啦",
+      "pickBody": "{{name}} 选了{{a}}来开启小窝。轮到你选了！4 小时内没有回应，将采用 TA 的选择。",
+      "pickOtherBody": "{{name}} 更想要{{a}}。商量好一起开启小窝吧！",
+      "pickTitle": "🎁 第一个伙伴",
       "startBody": "{{name}} 收养了{{A}}，你们的动物小屋开张啦。",
       "startTitle": "🐾 动物小屋开张啦！",
       "visitTitle": "🐾 动物小屋来了位小访客",
       "waitBody": "{{a}}正等在动物小屋门口，{{name}} 在等你的意见！",
       "wantsBody": "{{name}} 想收养{{a}}，你呢？"
+    },
+    "shop": {
+      "bought": "{{food}}已放进食物柜",
+      "buy": "购买",
+      "feedWho": "给谁？",
+      "give": "喂给",
+      "lovedToast": "{{name}}超喜欢！幸福 +{{n}}",
+      "missingDb": "市场将随下一次服务器更新开放。",
+      "noSeeds": "种子不够。发消息、照片或回答今日问题来获得更多 🌱",
+      "stock": "库存：{{n}}",
+      "subtitle": "用种子给动物们买食物。"
     },
     "soon": "敬请期待！这里会在之后的更新中开放 🛠️",
     "species": {
@@ -1125,12 +1223,39 @@
       }
     },
     "start": {
+      "choose": "我选：{{A}}",
+      "disagreeMine": "{{name}} 更想要：{{A}}。商量一下吧……否则 {{time}} 时你的选择胜出。",
+      "disagreeTheirs": "{{name}} 更想要：{{A}}。商量一下吧……否则 {{time}} 时 {{name}} 的选择胜出。",
+      "giftSubtitle": "这个礼物里有东西在动……也许你们的第一个伙伴就藏在里面！",
+      "giftTap": "轻点礼物打开它",
+      "giftTitle": "有个惊喜在等你们 🎁",
       "go": "开启我们的动物小屋",
       "namePlaceholder": "给 TA 起个名字（选填）",
+      "partnerPicked": "{{name}} 选了：{{A}} 💛 轮到你了！如果你在 {{time}} 前没有回应，将采用这个选择。",
       "subtitle": "一起选出第一只入住动物小屋的小动物吧。之后的日子里，还会有其他小动物来敲门。",
-      "title": "你们的第一位小伙伴"
+      "subtitleTogether": "一起选择开启你们小窝的动物。当你和 {{name}} 意见一致时，它就会来！",
+      "title": "你们的第一位小伙伴",
+      "waiting": "你已经选好了！正在等 {{name}}。如果 {{time}} 前没有回应，将采用你的选择。"
     },
     "tip": "轻点小动物可以摸摸它，轻点动物小屋可以看到所有成员，轻点你的小人可以换装。",
+    "vendor": {
+      "closedBody": "商人隔一天来一次。明天再来吧！",
+      "closedTag": "休市",
+      "closedTitle": "今天市场休市",
+      "lady": "玛尔塔奶奶来了！👵",
+      "man": "加斯东爷爷来了！👴"
+    },
+    "view": {
+      "capture": "定格此刻",
+      "captureFail": "照片保存失败。",
+      "captured": "已定格！挂在我们家里啦 🖼️",
+      "discard": "不保留",
+      "keep": "挂起来",
+      "noProduct": "这只动物什么也不产，但它爱你们。",
+      "pantryEmpty": "食物储藏柜是空的。去市场 →",
+      "previewTitle": "把这张照片挂在家里吗？",
+      "tapAnimal": "点一只动物来照顾它"
+    },
     "visit": {
       "adopted": "欢迎回家！{{A}}现在是你们动物小屋的一员了。",
       "ask": "要收养它吗？",
@@ -1146,9 +1271,11 @@
       "wait": "等 {{name}} 的意见",
       "yes": "收养 💛",
       "youSaidYes": "你同意啦！现在等 {{name}} 的意见。"
-    }
+    },
+    "walkHint": "点击地面来走动"
   },
   "reunion": {
+    "deleteConfirm": "删除这项任务？",
     "emptySubtitle": "两个人的待办清单：车票机票、请假、住宿、出游点子……",
     "emptyTitle": "为下次见面做准备",
     "ideasToStart": "先从这些开始",
@@ -1198,6 +1325,13 @@
     "languageAuto": "跟随手机",
     "languageManual": "手动选择",
     "languagePhone": "手机语言",
+    "leaveBody": "你将无法再访问你们的消息、照片和回忆。{{name}} 会保留已分享的内容。如需返回，需要新的邀请码。",
+    "leaveBodyAlone": "这个空间里只有你一个人：所有内容将被永久删除。",
+    "leaveConfirm": "退出",
+    "leaveCouple": "退出情侣空间",
+    "leaveCoupleSub": "与这个共享空间解除关联",
+    "leaveFailed": "无法退出情侣空间，请重试。",
+    "leaveTitle": "退出这个情侣空间？",
     "locationDeniedBody": "请在手机设置中允许定位，才能开启自动定位。",
     "locationDeniedTitle": "定位被拒绝",
     "partnerFallback": "你的另一半",

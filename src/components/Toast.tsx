@@ -4,8 +4,11 @@ import { colors } from '../theme/colors';
 import { fonts } from '../theme/typography';
 import { useToast } from '../store/toast';
 
-/** Affiché une fois, en bas de l'écran ; disparaît tout seul après ~2 s. */
-export function Toast() {
+/**
+ * Affiché en bas de l'écran ; disparaît tout seul après ~2 s. Une fenêtre (Modal)
+ * passe devant celui de l'app : elle doit afficher le sien, en haut avec `top`.
+ */
+export function Toast({ top }: { top?: number } = {}) {
   const message = useToast((s) => s.message);
   const hide = useToast((s) => s.hide);
   const v = useRef(new Animated.Value(0)).current;
@@ -24,7 +27,7 @@ export function Toast() {
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [20, 0] });
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.wrap, { opacity: v, transform: [{ translateY }] }]}>
+    <Animated.View pointerEvents="none" style={[styles.wrap, top !== undefined && { top, bottom: undefined }, { opacity: v, transform: [{ translateY }] }]}>
       <Text style={styles.text}>{message}</Text>
     </Animated.View>
   );

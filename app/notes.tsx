@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -14,6 +15,10 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import * as Notifications from 'expo-notifications';
+import { decode } from 'base64-arraybuffer';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Button, EmptyState, Screen, ThemedText } from '../src/components/ui';
 import { colors } from '../src/theme/colors';
@@ -48,29 +53,108 @@ export default function Notes() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [opened, setOpened] = useState<LoveNote | null>(null);
+  const [pic, setPic] = useState<{ base64: string; ext: string; uri: string } | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
 
   const now = Date.now();
+  const isLocked = (n: LoveNote) => n.reveal_at != null && new Date(n.reveal_at).getTime() > Date.now();
+
+  // Liens des photos qu'on a le droit de voir (les miennes, et celles déjà ouvrables).
+  useEffect(() => {
+    const paths = rows
+      .filter((n) => n.image_path && (n.author_id === profile?.id || !isLocked(n)))
+      .map((n) => n.image_path as string)
+      .filter((p) => !urls[p]);
+    if (paths.length === 0) return;
+    let active = true;
+    supabase.storage
+      .from('photos')
+      .createSignedUrls(paths, 60 * 60)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setUrls((prev) => {
+          const next = { ...prev };
+          data.forEach((d) => { if (d.signedUrl && d.path) next[d.path] = d.signedUrl; });
+          return next;
+        });
+      });
+    return () => { active = false; };
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Rappel local : prévient quand une capsule qui m'est adressée s'ouvre.
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Notifications.getPermissionsAsync();
+        if (status !== 'granted') return;
+        for (const n of rows) {
+          if (n.author_id === profile?.id || !n.reveal_at) continue;
+          const when = new Date(n.reveal_at);
+          if (when.getTime() <= Date.now() + 60000) continue;
+          await Notifications.scheduleNotificationAsync({
+            identifier: `capsule-${n.id}`,
+            content: {
+              title: t('capsules.notifOpenTitle'),
+              body: t('capsules.notifOpenBody', { name: partner?.display_name ?? t('common.partner') }),
+              data: { type: 'capsule' },
+            },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when },
+          });
+        }
+      } catch {}
+    })();
+  }, [rows, profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickImage = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(t('capsules.permDeniedTitle'), t('capsules.permDeniedBody'));
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, base64: true });
+    if (res.canceled || !res.assets[0]?.base64) return;
+    const a = res.assets[0];
+    const ext = (a.uri.split('.').pop() || 'jpg').toLowerCase();
+    setPic({ base64: a.base64!, ext: ext === 'png' ? 'png' : 'jpg', uri: a.uri });
+  };
 
   const send = async () => {
     const text = body.trim();
-    if (!text || !couple || !profile) return;
+    if ((!text && !pic) || !couple || !profile) return;
     setSending(true);
-    await supabase.from('love_notes').insert({
-      couple_id: couple.id,
-      author_id: profile.id,
-      to_id: partner?.id ?? null,
-      body: text,
-      reveal_at: scheduled ? revealAt.toISOString() : null,
-    });
-    pushToPartner(
-      partner?.id,
-      `💌 ${profile.display_name}`,
-      scheduled ? t('notes.pushSealed') : t('notes.pushSent'),
-    );
-    setSending(false);
-    setBody('');
-    setScheduled(false);
-    setComposing(false);
+    try {
+      let image_path: string | null = null;
+      if (pic) {
+        const path = `${couple.id}/capsules/${Date.now()}.${pic.ext}`;
+        const up = await supabase.storage
+          .from('photos')
+          .upload(path, decode(pic.base64), { contentType: pic.ext === 'png' ? 'image/png' : 'image/jpeg' });
+        if (up.error) throw up.error;
+        image_path = path;
+      }
+      const { error } = await supabase.from('love_notes').insert({
+        couple_id: couple.id,
+        author_id: profile.id,
+        to_id: partner?.id ?? null,
+        body: text,
+        image_path,
+        reveal_at: scheduled ? revealAt.toISOString() : null,
+      });
+      if (error) throw error;
+      pushToPartner(
+        partner?.id,
+        `💌 ${profile.display_name}`,
+        scheduled ? t('notes.pushSealed') : t('notes.pushSent'),
+      );
+      setBody('');
+      setPic(null);
+      setScheduled(false);
+      setComposing(false);
+    } catch (e: any) {
+      Alert.alert(t('common.oops'), e?.message ?? t('capsules.createError'));
+    } finally {
+      setSending(false);
+    }
   };
 
   const openNote = async (n: LoveNote) => {
@@ -84,9 +168,25 @@ export default function Notes() {
     setOpened({ ...n, opened: true });
   };
 
-  const remove = async (n: LoveNote) => {
-    await supabase.from('love_notes').delete().eq('id', n.id);
+  const remove = (n: LoveNote) => {
+    Alert.alert(t('capsules.deleteConfirm'), undefined, [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await supabase.from('love_notes').delete().eq('id', n.id);
+          if (n.image_path) supabase.storage.from('photos').remove([n.image_path]).catch(() => {});
+        },
+      },
+    ]);
   };
+
+  /** Petite vignette de la photo jointe, quand on a le droit de la voir. */
+  const thumb = (n: LoveNote) =>
+    n.image_path && urls[n.image_path] ? (
+      <Image source={{ uri: urls[n.image_path] }} style={styles.thumb} contentFit="cover" />
+    ) : null;
 
   const renderNote = (n: LoveNote) => {
     const mine = n.author_id === profile?.id;
@@ -101,9 +201,11 @@ export default function Notes() {
             <ThemedText variant="label" color={colors.texteGris}>
               {t('notes.sentTo', { name: partner?.display_name?.toUpperCase() ?? '❤' })}
             </ThemedText>
-            <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
-              {n.body}
-            </ThemedText>
+            {n.body ? (
+              <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
+                {n.body}
+              </ThemedText>
+            ) : null}
             <ThemedText variant="body" color={locked ? colors.corail : colors.sauge} style={{ marginTop: 4, fontSize: 13 }}>
               {locked
                 ? t('notes.sealedUntil', { date: frDate(n.reveal_at!) })
@@ -112,6 +214,7 @@ export default function Notes() {
                 : t('notes.notOpenedYet')}
             </ThemedText>
           </View>
+          {thumb(n)}
         </Pressable>
       );
     }
@@ -140,15 +243,18 @@ export default function Notes() {
             {n.opened ? t('notes.noteFrom', { name: partner?.display_name ?? '❤' }) : t('notes.noteWaiting')}
           </ThemedText>
           {n.opened ? (
-            <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
-              {n.body}
-            </ThemedText>
+            n.body ? (
+              <ThemedText variant="body" color={colors.texteSombre} numberOfLines={2} style={{ marginTop: 2 }}>
+                {n.body}
+              </ThemedText>
+            ) : null
           ) : (
             <ThemedText variant="body" color={colors.creme} style={{ opacity: 0.9, marginTop: 2 }}>
               {t('notes.tapToOpen')}
             </ThemedText>
           )}
         </View>
+        {n.opened ? thumb(n) : null}
       </Pressable>
     );
   };
@@ -159,7 +265,7 @@ export default function Notes() {
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <ThemedText variant="bodyMedium" color={colors.corail}>‹ {t('common.back')}</ThemedText>
         </Pressable>
-        <ThemedText variant="title">{t('notes.title')} 💌</ThemedText>
+        <ThemedText variant="title">{t('capsules.title')} 🔒</ThemedText>
         <View style={{ width: 50 }} />
       </View>
 
@@ -195,6 +301,18 @@ export default function Notes() {
               multiline
               style={styles.area}
             />
+            {pic ? (
+              <View style={styles.picRow}>
+                <Image source={{ uri: pic.uri }} style={styles.picPreview} contentFit="cover" />
+                <Pressable onPress={() => setPic(null)} hitSlop={8}>
+                  <ThemedText variant="bodyMedium" color={colors.corail}>{t('capsules.removePhoto')}</ThemedText>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable onPress={pickImage} style={styles.dateBtn}>
+                <ThemedText variant="bodyMedium" color={colors.prune}>📷 {t('capsules.addPhoto')}</ThemedText>
+              </Pressable>
+            )}
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
                 <ThemedText variant="bodyMedium">{t('notes.scheduleOpening')}</ThemedText>
@@ -224,7 +342,7 @@ export default function Notes() {
             ) : null}
             <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
               <Button title={t('common.cancel')} variant="ghost" onPress={() => setComposing(false)} style={{ flex: 1 }} />
-              <Button title={t('notes.seal')} onPress={send} loading={sending} disabled={!body.trim()} style={{ flex: 1 }} />
+              <Button title={t('notes.seal')} onPress={send} loading={sending} disabled={!body.trim() && !pic} style={{ flex: 1 }} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -234,10 +352,16 @@ export default function Notes() {
       <Modal visible={!!opened} animationType="fade" transparent onRequestClose={() => setOpened(null)}>
         <Pressable style={styles.readWrap} onPress={() => setOpened(null)}>
           <View style={styles.card}>
-            <Text style={{ fontSize: 40, textAlign: 'center' }}>💌</Text>
-            <ThemedText variant="body" center color={colors.texteSombre} style={{ fontSize: 18, lineHeight: 28, marginVertical: spacing.md }}>
-              {opened?.body}
-            </ThemedText>
+            {opened?.image_path && urls[opened.image_path] ? (
+              <Image source={{ uri: urls[opened.image_path] }} style={styles.readImg} contentFit="cover" />
+            ) : (
+              <Text style={{ fontSize: 40, textAlign: 'center' }}>💌</Text>
+            )}
+            {opened?.body ? (
+              <ThemedText variant="body" center color={colors.texteSombre} style={{ fontSize: 18, lineHeight: 28, marginVertical: spacing.md }}>
+                {opened.body}
+              </ThemedText>
+            ) : <View style={{ height: spacing.md }} />}
             <ThemedText variant="label" center color={colors.texteGris}>
               — {partner?.display_name ?? '❤'}
             </ThemedText>
@@ -312,6 +436,10 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     alignItems: 'center',
   },
+  thumb: { width: 52, height: 52, borderRadius: radius.md },
+  picRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  picPreview: { width: 72, height: 72, borderRadius: radius.md },
+  readImg: { width: '100%', aspectRatio: 1, borderRadius: radius.lg },
   readWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.overlay, padding: spacing.lg },
   card: {
     backgroundColor: colors.creme,

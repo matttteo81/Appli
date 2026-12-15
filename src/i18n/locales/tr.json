@@ -543,8 +543,8 @@
         "sub": "Anı zaman çizelgesi"
       },
       "notes": {
-        "label": "Küçük notlar",
-        "sub": "Mühürlü sürprizler"
+        "label": "Kapsüller",
+        "sub": "Zamana mühürlenmiş mesajlar"
       },
       "retrouvailles": {
         "label": "Kavuşma",
@@ -781,6 +781,8 @@
     },
     "title": "Mesajlar",
     "translate": "🌐 Çevir",
+    "translateAskBody": "Mesajın metni, harici bir çeviri hizmeti olan MyMemory’ye gönderilecek. Başka hiçbir şey paylaşılmaz.",
+    "translateAskTitle": "Bu mesaj çevrilsin mi?",
     "translateHide": "Gizle",
     "translateUnavailable": "Çeviri kullanılamıyor",
     "typingA11y": "Yazıyor",
@@ -803,10 +805,20 @@
     "sent": "Gönderildi 💛"
   },
   "moods": {
+    "alreadyAsked": "{{name}} adlı kişiye zaten sordun, biraz zaman tanı 💛",
     "ask": "Sor",
     "askA11y": "Ruh halini sor: {{name}}",
     "askAgain": "Peki şimdi?",
-    "askPushBody": "bugün nasıl hissettiğini merak ediyor",
+    "askFailed": "İstek gönderilemedi. Birazdan tekrar dene.",
+    "askPush": {
+      "0": "{{name}} ruh halini soruyor 💭",
+      "1": "{{name}} nasıl hissettiğini merak ediyor 🌤️",
+      "2": "{{name}} seni düşünüyor: günün nasıl geçiyor? 💛",
+      "3": "{{name}} hâlini hatırını soruyor 🌙",
+      "4": "{{name}} hangi modda olduğunu merak ediyor ✨",
+      "5": "{{name}} kalbindeki havayı öğrenmek istiyor ☁️"
+    },
+    "askPushBody": "Ruh hâlini paylaşmak için dokun",
     "askedToast": "Soruldu: {{name}} 💛",
     "cuddly": "Sarılmalık",
     "excited": "Heyecanlı",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Kod (örn. ABC123)",
     "create": "Çiftimizi oluştur",
+    "errAlready": "Zaten bir çiftin parçasısın.",
+    "errFull": "Bu çift zaten tamam.",
+    "errInvalid": "Geçersiz kod. Harfleri kontrol et.",
+    "errTooMany": "Çok fazla deneme. Bir saat sonra tekrar dene.",
     "error": "Hata",
     "haveCode": "Davet kodum var",
     "hello": "Merhaba {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "Konum",
     "retentionBody": "Verilerin hesabın var olduğu sürece saklanır. Hesabını istediğin zaman Ayarlar → “Hesabımı sil” bölümünden silebilirsin: profilin ve içeriklerin kalıcı olarak silinir. Sevgilin kendi hesabını korur.",
     "retentionTitle": "Saklama ve silme",
+    "servicesBody": "Uygulama çalışmak için yalnızca gerekeni alan birkaç teknik hizmet kullanır: Expo ve Apple (bildirim gönderimi), Open-Meteo (hava durumu için şehrinin koordinatları), Apple (haritalar, yer adları ve müzik arama) ve MyMemory (yalnızca “Çevir”e dokunup onay verdiğinde mesajın metni).",
     "shareBody": "Yalnızca Fil'de eşleştiğin kişiyle. Başka hiç kimsenin erişimi yoktur. Hiçbir veriyi satmıyoruz ve reklam göstermiyoruz.",
     "shareTitle": "Kimlerle paylaşılır",
     "storageBody": "Verilerin teknik hizmet sağlayıcımız (Supabase) tarafından güvenli şekilde, sınırlı erişimle barındırılır: her çift yalnızca kendi verilerini görebilir.",
@@ -1042,9 +1059,70 @@
       "subtitle": "Köyde hayvanlarla birlikte yaşayacak olan bu karakter.",
       "title": "Küçük karakterin"
     },
+    "board": {
+      "seedsTip": "Hikâyenizi yaşayarak tohum kazanın: bir mesaj (+1), bir fotoğraf (+3), günün sorusu (+5).",
+      "title": "İlan panosu"
+    },
+    "care": {
+      "fedCooldown": "{{name}} zaten yedi. {{time}} civarı tekrar gel 🥕",
+      "fedToast": "🥕 {{name}} afiyetle yiyor! +{{n}}",
+      "feed": "Besle",
+      "happiness": "Mutluluk",
+      "pet": "Sev",
+      "petCooldown": "{{name}} az önce sevildi 💛 Bir sonraki {{time}} civarında sayılacak.",
+      "pettedToast": "❤️ {{name}} çok mutlu! +{{n}}",
+      "tip": "Sevmek için bir hayvana dokun, onu sığınaktan besle. İkiniz de ilgilenince daha da mutlu olur 💞",
+      "together": "ikili bonus 💞"
+    },
     "count_one": "{{count}} hayvan",
     "count_other": "{{count}} hayvan",
+    "food": {
+      "cabbage": "Lahana",
+      "carrot": "Havuç",
+      "corn": "Mısır",
+      "milk": "Süt",
+      "tomato": "Domates",
+      "turnip": "Şalgam",
+      "wheat": "Buğday"
+    },
+    "goods": {
+      "collected": "{{name}} size verdi: {{good}}!",
+      "cooldown": "{{name}} henüz hazır değil. {{date}} saat {{time}} civarı tekrar gelin.",
+      "egg": {
+        "collect": "Yumurta topla",
+        "from": "Tavuklar ve ördekler, her gün",
+        "name": "Yumurta"
+      },
+      "lard": {
+        "collect": "Domuz yağı al",
+        "from": "Domuzlar, 3 günde bir",
+        "name": "Domuz yağı"
+      },
+      "sad": "{{name}} bir şey verecek kadar mutlu değil. Bir sarılma?",
+      "wool": {
+        "collect": "Kırk",
+        "from": "Koyunlar, 3 günde bir",
+        "name": "Yün"
+      }
+    },
+    "house": {
+      "empty": "Şimdilik kapsül yok",
+      "mailbox": "Posta kutusu",
+      "noPhotos": "Barınakta anları yakalayın (📸): bu çerçevelerde görünecekler.",
+      "pantry": "Kiler",
+      "pantryEmpty": "Henüz stokta bir şey yok.",
+      "photos": "Fotoğraflarımız",
+      "ready": "Açılacak kapsüller: {{count}}",
+      "waiting": "Yoldaki kapsüller: {{count}}"
+    },
     "missingDb": "Barınak henüz sunucuya kurulmadı. Çok yakında kullanılabilir olacak.",
+    "mood": {
+      "angry": "Kızgın",
+      "content": "Memnun",
+      "happy": "Mutlu",
+      "meh": "Huysuz",
+      "sad": "Üzgün"
+    },
     "nextIn_one": "Yarına kadar yeni bir misafir uğrayabilir…",
     "nextIn_other": "{{count}} gün içinde yeni bir misafir uğrayabilir…",
     "nextSoon": "Bir misafir birazdan gelir…",
@@ -1052,6 +1130,12 @@
       "ferme": "eski çiftlikten · {{date}} tarihinden beri",
       "start": "ilk dost · {{date}} tarihinden beri",
       "visit": "{{date}} tarihinden beri barınakta"
+    },
+    "ourMarket": {
+      "body": "Hayvanlarınızın verdiklerini burada tohum karşılığı satın.",
+      "sell": "Sat",
+      "sold": "Satıldı! +{{n}} 🌱",
+      "tip": "Kediler, köpekler ve tavşanlar bir şey vermez: sevgi için buradalar 💛"
     },
     "phrase": {
       "0": "{{A}} barınağınıza yaklaşıyor; burayı çok sevmiş gibi görünüyor.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "Barınağa yeni bir sakin geldi: {{a}}!",
       "adoptedTitle": "🎉 Yeni sakin",
+      "pickBody": "{{name}} sığınağı açmak için şunu seçti: {{a}}. Seçme sırası sende! 4 saat içinde yanıt gelmezse bu seçim geçerli olacak.",
+      "pickOtherBody": "{{name}} şunu tercih ediyor: {{a}}. Sığınağı açmak için anlaşın!",
+      "pickTitle": "🎁 İlk dost",
       "startBody": "{{name}} barınağınızı açtı. İlk sakin: {{A}}.",
       "startTitle": "🐾 Barınak açıldı!",
       "visitTitle": "🐾 Barınakta bir misafir",
       "waitBody": "Barınağın önünde {{a}} bekliyor. {{name}} senin fikrini bekliyor!",
       "wantsBody": "{{name}} bu misafiri sahiplenmek istiyor: {{a}}. Ya sen?"
+    },
+    "shop": {
+      "bought": "{{food}} kilere eklendi",
+      "buy": "Satın al",
+      "feedWho": "Kime?",
+      "give": "Ver",
+      "lovedToast": "{{name}} buna bayılıyor! +{{n}} mutluluk",
+      "missingDb": "Pazar, bir sonraki sunucu güncellemesiyle açılacak.",
+      "noSeeds": "Yeterli tohum yok. Kazanmak için mesaj, fotoğraf gönderin ya da günün sorusunu yanıtlayın 🌱",
+      "stock": "Stokta: {{n}}",
+      "subtitle": "Tohumlarınızla hayvanlarınıza yiyecek alın."
     },
     "soon": "Yakında! Burası bir sonraki güncellemelerden birinde açılacak 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "Seçimim: {{A}}",
+      "disagreeMine": "{{name}} şunu tercih ediyor: {{A}}. Anlaşın… yoksa {{time}} saatinde senin seçimin kazanır.",
+      "disagreeTheirs": "{{name}} şunu tercih ediyor: {{A}}. Anlaşın… yoksa {{time}} saatinde {{name}} seçimi kazanır.",
+      "giftSubtitle": "Bu hediyenin içinde bir şey kıpırdıyor… İlk dostunuz içinde saklanıyor olabilir!",
+      "giftTap": "Açmak için hediyeye dokun",
+      "giftTitle": "Sizi bir sürpriz bekliyor 🎁",
       "go": "Barınağımızı aç",
       "namePlaceholder": "Adı (isteğe bağlı)",
+      "partnerPicked": "{{name}} seçti: {{A}} 💛 Sıra sende! {{time}} saatine kadar yanıt vermezsen bu seçim geçerli olacak.",
       "subtitle": "Barınağınızı açacak hayvanı birlikte seçin. Günler geçtikçe başkaları da kapınızı çalacak.",
-      "title": "İlk dostunuz"
+      "subtitleTogether": "Sığınağınızı açacak hayvanı birlikte seçin. Sen ve {{name}} anlaştığınızda gelecek!",
+      "title": "İlk dostunuz",
+      "waiting": "Seçimini yaptın! {{name}} bekleniyor. {{time}} saatine kadar yanıt gelmezse senin seçimin geçerli olacak."
     },
     "tip": "Sevmek için bir hayvana, herkesi görmek için barınağa, değiştirmek için karakterine dokun.",
+    "vendor": {
+      "closedBody": "Satıcı gün aşırı geliyor. Yarın tekrar gelin!",
+      "closedTag": "kapalı",
+      "closedTitle": "Pazar bugün kapalı",
+      "lady": "Yaşlı Marta burada! 👵",
+      "man": "Yaşlı Gaston burada! 👴"
+    },
+    "view": {
+      "capture": "Anı yakala",
+      "captureFail": "Fotoğraf kaydedilemedi.",
+      "captured": "An yakalandı! Evimizde asılı 🖼️",
+      "discard": "Vazgeç",
+      "keep": "As",
+      "noProduct": "Bu hayvan bir şey vermez ama sizi sever.",
+      "pantryEmpty": "Kiler boş. Pazara git →",
+      "previewTitle": "Bu fotoğraf eve asılsın mı?",
+      "tapAnimal": "İlgilenmek için bir hayvana dokunun"
+    },
     "visit": {
       "adopted": "Evine hoş geldin! {{A}} artık barınağınızın bir parçası.",
       "ask": "Onu sahiplenmek ister misiniz?",
@@ -1164,9 +1289,11 @@
       "wait": "{{name}} karar versin, bekle",
       "yes": "Sahiplen 💛",
       "youSaidYes": "Evet dedin! {{name}} karar versin diye bekliyoruz."
-    }
+    },
+    "walkHint": "Yürümek için yere dokun"
   },
   "reunion": {
+    "deleteConfirm": "Bu görev silinsin mi?",
     "emptySubtitle": "İki kişilik bir kontrol listesi: biletler, izin, konaklama, gezi fikirleri…",
     "emptyTitle": "Bir sonraki ziyaretinizi hazırlayın",
     "ideasToStart": "BAŞLAMAK İÇİN FİKİRLER",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Telefonun dili",
     "languageManual": "Elle seçildi",
     "languagePhone": "Telefonun dili",
+    "leaveBody": "Mesajlarınıza, fotoğraflarınıza ve anılarınıza artık erişemezsin. Paylaşılanlar {{name}} tarafında kalır. Geri dönmek için yeni bir kod gerekir.",
+    "leaveBodyAlone": "Bu alandaki tek kişi sensin: tüm içeriği kalıcı olarak silinecek.",
+    "leaveConfirm": "Ayrıl",
+    "leaveCouple": "Çiftten ayrıl",
+    "leaveCoupleSub": "Bu ortak alandan ayrıl",
+    "leaveFailed": "Çiftten ayrılamadın. Tekrar dene.",
+    "leaveTitle": "Bu çiftten ayrılmak istiyor musun?",
     "locationDeniedBody": "Otomatik konumu etkinleştirmek için telefon ayarlarından konuma izin ver.",
     "locationDeniedTitle": "Konum reddedildi",
     "partnerFallback": "sevgilin",

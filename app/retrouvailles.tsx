@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Alert } from 'react-native';
 import {
   ActivityIndicator,
   FlatList,
@@ -34,6 +35,7 @@ export default function Retrouvailles() {
   const { rows, loading, reload } = useCoupleTable<ReunionTask>('reunion_tasks', 'created_at', true);
   const [refreshing, setRefreshing] = useState(false);
   const [text, setText] = useState('');
+  const [adding, setAdding] = useState(false);
 
   const onRefresh = async () => { setRefreshing(true); await reload(); setRefreshing(false); };
 
@@ -42,9 +44,19 @@ export default function Retrouvailles() {
 
   const add = async (value?: string) => {
     const v = (value ?? text).trim();
-    if (!v || !couple || !profile) return;
+    if (!v || !couple || !profile || adding) return;
+    setAdding(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const { error } = await supabase.from('reunion_tasks').insert({ couple_id: couple.id, author_id: profile.id, text: v });
+    setAdding(false);
+    if (error) {
+      Alert.alert(t('common.oops'), error.message);
+      return;
+    }
     if (!value) setText('');
-    await supabase.from('reunion_tasks').insert({ couple_id: couple.id, author_id: profile.id, text: v });
+    // On relit tout de suite : sans ça la tâche n'apparaissait qu'au prochain
+    // passage du temps réel et on croyait que l'ajout n'avait pas marché.
+    reload();
     pushToPartner(partner?.id, `🧳 ${profile.display_name}`, t('reunion.pushBody', { text: v }));
   };
 
@@ -59,10 +71,21 @@ export default function Retrouvailles() {
         done_at: !task.done ? new Date().toISOString() : null,
       })
       .eq('id', task.id);
+    reload();
   };
 
-  const remove = async (task: ReunionTask) => {
-    await supabase.from('reunion_tasks').delete().eq('id', task.id);
+  const remove = (task: ReunionTask) => {
+    Alert.alert(t('reunion.deleteConfirm'), task.text, [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await supabase.from('reunion_tasks').delete().eq('id', task.id);
+          reload();
+        },
+      },
+    ]);
   };
 
   return (
@@ -130,6 +153,15 @@ export default function Retrouvailles() {
                 {item.done && item.done_by ? (
                   <Text style={styles.by}>{item.done_by === profile?.id ? t('reunion.you') : partner?.display_name ?? '❤'}</Text>
                 ) : null}
+                <Pressable
+                  onPress={() => remove(item)}
+                  hitSlop={10}
+                  style={styles.del}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.delete')}
+                >
+                  <Text style={styles.delTxt}>✕</Text>
+                </Pressable>
               </Pressable>
             )}
           />
@@ -137,8 +169,8 @@ export default function Retrouvailles() {
 
         <View style={styles.inputBar}>
           <Input placeholder={t('reunion.inputPlaceholder')} value={text} onChangeText={setText} style={{ flex: 1 }} onSubmitEditing={() => add()} />
-          <Pressable onPress={() => add()} disabled={!text.trim()} style={[styles.add, !text.trim() && { opacity: 0.4 }]}>
-            <Text style={{ fontSize: 24, color: colors.encre }}>＋</Text>
+          <Pressable onPress={() => add()} disabled={!text.trim() || adding} style={[styles.add, (!text.trim() || adding) && { opacity: 0.4 }]}>
+            {adding ? <ActivityIndicator color={colors.encre} /> : <Text style={{ fontSize: 24, color: colors.encre }}>＋</Text>}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -188,6 +220,15 @@ const styles = StyleSheet.create({
   checkMark: { color: colors.encre, fontFamily: fonts.bodyBold, fontSize: 15 },
   strike: { textDecorationLine: 'line-through' },
   by: { fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.ambre },
+  del: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cremeDoux,
+  },
+  delTxt: { fontSize: 13, color: colors.texteGris, fontFamily: fonts.bodySemiBold },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',

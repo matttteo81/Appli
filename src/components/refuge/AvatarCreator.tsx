@@ -6,8 +6,8 @@ import { colors } from '../../theme/colors';
 import { fonts, radius, spacing } from '../../theme/typography';
 import {
   EYE_STYLES,
+  HAIR_BY_BODY,
   HAIR_COLORS,
-  HAIR_STYLES,
   OUTFIT_COLORS,
   OUTFITS,
   SKINS,
@@ -15,6 +15,7 @@ import {
   type Look,
 } from '../../lib/refuge';
 import { useT } from '../../i18n';
+import { useTabBarSpace } from '../../theme/tabBar';
 
 /** Création (ou retouche) de son petit personnage. */
 export function AvatarCreator({
@@ -29,6 +30,17 @@ export function AvatarCreator({
   const t = useT();
   const [look, setLook] = useState<Look>(initial);
   const [saving, setSaving] = useState(false);
+  // La barre d'onglets flotte par-dessus l'écran : on garde les boutons au-dessus.
+  const tabSpace = useTabBarSpace();
+  const setBody = (b: Look['body']) => {
+    Haptics.selectionAsync().catch(() => {});
+    setLook((l) => {
+      if (l.body === b) return l;
+      // Chaque silhouette a ses coiffures : on prend celle du même rang.
+      const idx = Math.max(0, HAIR_BY_BODY[l.body].indexOf(l.hair));
+      return { ...l, body: b, hair: HAIR_BY_BODY[b][idx] ?? HAIR_BY_BODY[b][0] };
+    });
+  };
   const set = <K extends keyof Look>(key: K, v: Look[K]) => {
     Haptics.selectionAsync().catch(() => {});
     setLook((l) => ({ ...l, [key]: v }));
@@ -57,7 +69,7 @@ export function AvatarCreator({
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.lg }}>
         <Section label={t('refuge.avatar.body')}>
           {(['m', 'f'] as const).map((b) => (
-            <Chip key={b} on={look.body === b} onPress={() => set('body', b)} label={t(`refuge.avatar.body_${b}`)} />
+            <Chip key={b} on={look.body === b} onPress={() => setBody(b)} label={t(`refuge.avatar.body_${b}`)} />
           ))}
         </Section>
 
@@ -68,7 +80,7 @@ export function AvatarCreator({
         </Section>
 
         <Section label={t('refuge.avatar.hair')}>
-          {HAIR_STYLES.map((h) => (
+          {HAIR_BY_BODY[look.body].map((h) => (
             <Pressable key={h} onPress={() => set('hair', h)} style={[styles.thumb, look.hair === h && styles.thumbOn]}>
               <Avatar look={{ ...look, hair: h }} size={40} />
             </Pressable>
@@ -106,7 +118,7 @@ export function AvatarCreator({
         </Section>
       </ScrollView>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, { paddingBottom: tabSpace }]}>
         {onCancel ? (
           <Pressable onPress={onCancel} style={[styles.btn, styles.ghost]}>
             <Text style={styles.ghostTxt}>{t('common.cancel')}</Text>

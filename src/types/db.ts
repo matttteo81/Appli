@@ -1,4 +1,4 @@
-import type { RefugeAnimal, RefugeRow, RefugeVisit } from '../lib/refuge';
+import type { CareResult, FeedResult, HarvestResult, SellResult, ShopResult, RefugeAnimal, RefugeRow, RefugeStart, RefugeVisit } from '../lib/refuge';
 /**
  * Types de la base de données, écrits à la main pour rester simples.
  * Ils reflètent supabase/schema.sql.
@@ -33,6 +33,8 @@ export type LoveNote = {
   author_id: string | null;
   to_id: string | null;
   body: string;
+  /** Photo jointe (capsule), dans le bucket « photos ». */
+  image_path?: string | null;
   reveal_at: string | null;
   opened: boolean;
   opened_at: string | null;
@@ -367,6 +369,7 @@ export type Database = {
       refuge_animals: TableDef<RefugeAnimal>;
       refuge_visits: TableDef<RefugeVisit>;
       refuge_avatars: TableDef<RefugeAvatarRow>;
+      refuge_start: TableDef<RefugeStart>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -412,6 +415,13 @@ export type Database = {
       pf_give_food: { Args: { p_couple: string; p_food: string }; Returns: Farm };
       rf_start: { Args: { p_species: string; p_name: string }; Returns: RefugeRow };
       rf_tick: { Args: Record<string, never>; Returns: RefugeVisit | null };
+      rf_start_state: { Args: Record<string, never>; Returns: RefugeStart };
+      rf_pick: { Args: { p_species: string; p_name: string }; Returns: RefugeStart };
+      rf_care: { Args: { p_animal: string; p_kind: string }; Returns: CareResult };
+      rf_buy: { Args: { p_food: string; p_qty?: number }; Returns: ShopResult };
+      rf_feed: { Args: { p_animal: string; p_food: string }; Returns: FeedResult };
+      rf_harvest: { Args: { p_animal: string }; Returns: HarvestResult };
+      rf_sell: { Args: { p_good: string; p_qty?: number }; Returns: SellResult };
       rf_vote: { Args: { p_visit: string; p_choice: string }; Returns: RefugeVisit };
       rf_name: { Args: { p_animal: string; p_name: string }; Returns: RefugeAnimal };
       create_couple: {

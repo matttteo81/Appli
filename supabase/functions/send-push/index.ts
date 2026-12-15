@@ -70,13 +70,26 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
+    // Seule sa moitié peut recevoir : on vérifie la session, puis le couple.
+    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: caller } = await admin.auth.getUser(jwt);
+    const me = caller?.user?.id;
+    const refuse = (status: number, error: string) =>
+      new Response(JSON.stringify({ ok: false, error }), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    if (!me) return refuse(401, 'non connecté');
+    const { data: mine } = await admin.from('profiles').select('couple_id').eq('id', me).maybeSingle();
+
     const { data: recipient, error } = await admin
       .from('profiles')
-      .select('push_token')
+      .select('push_token, couple_id')
       .eq('id', to_id)
       .maybeSingle();
 
     if (error) throw error;
+    if (!mine?.couple_id || recipient?.couple_id !== mine.couple_id) return refuse(403, 'pas ta moitié');
     if (!recipient?.push_token) {
       return new Response(
         JSON.stringify({ ok: false, reason: 'no_push_token' }),

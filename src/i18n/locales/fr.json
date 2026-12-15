@@ -543,8 +543,8 @@
         "sub": "Frise de souvenirs"
       },
       "notes": {
-        "label": "Petits mots",
-        "sub": "Surprises scellées"
+        "label": "Capsules",
+        "sub": "Messages scellés dans le temps"
       },
       "retrouvailles": {
         "label": "Retrouvailles",
@@ -781,6 +781,8 @@
     },
     "title": "Messages",
     "translate": "🌐 Traduire",
+    "translateAskBody": "Le texte du message sera envoyé à MyMemory, un service de traduction externe. Rien d’autre n’est transmis.",
+    "translateAskTitle": "Traduire ce message ?",
     "translateHide": "Masquer",
     "translateUnavailable": "Traduction indisponible",
     "typingA11y": "En train d'écrire",
@@ -803,10 +805,20 @@
     "sent": "Envoyé 💛"
   },
   "moods": {
+    "alreadyAsked": "Tu as déjà demandé à {{name}}, laisse-lui un peu de temps 💛",
     "ask": "Demander",
     "askA11y": "Demander son humeur à {{name}}",
     "askAgain": "Et là ?",
-    "askPushBody": "aimerait savoir comment tu te sens aujourd’hui",
+    "askFailed": "La demande n’a pas pu partir. Réessaie dans un instant.",
+    "askPush": {
+      "0": "{{name}} demande quelle est ton humeur 💭",
+      "1": "{{name}} aimerait savoir comment tu te sens 🌤️",
+      "2": "{{name}} pense à toi : ça va comment aujourd’hui ? 💛",
+      "3": "{{name}} prend de tes nouvelles 🌙",
+      "4": "{{name}} se demande dans quel mood tu es ✨",
+      "5": "{{name}} voudrait connaître ta météo du cœur ☁️"
+    },
+    "askPushBody": "Touche pour partager ton humeur",
     "askedToast": "Demandé à {{name}} 💛",
     "cuddly": "Câlin·e",
     "excited": "Excité·e",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Code (ex : ABC123)",
     "create": "Créer notre couple",
+    "errAlready": "Tu fais déjà partie d’un couple.",
+    "errFull": "Ce couple est déjà complet.",
+    "errInvalid": "Code invalide. Vérifie les lettres.",
+    "errTooMany": "Trop d’essais. Réessaie dans une heure.",
     "error": "Erreur",
     "haveCode": "J'ai un code d'invitation",
     "hello": "Bonjour {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "La localisation",
     "retentionBody": "Tes données sont conservées tant que ton compte existe. Tu peux supprimer ton compte à tout moment depuis Paramètres → « Supprimer mon compte » : ton profil et tes contenus sont alors effacés définitivement. Ta moitié conserve son propre compte.",
     "retentionTitle": "Conserver et supprimer",
+    "servicesBody": "Pour fonctionner, l’app fait appel à quelques services techniques, qui ne reçoivent que le nécessaire : Expo et Apple (envoi des notifications), Open-Meteo (coordonnées de ta ville, pour la météo), Apple (plans, noms de lieux et recherche de musique) et MyMemory (texte d’un message, uniquement si tu touches « Traduire » et après ton accord).",
     "shareBody": "Seulement avec la personne à qui tu es appairé(e) dans Fil. Personne d’autre n’y a accès. Nous ne revendons aucune donnée et n’affichons aucune publicité.",
     "shareTitle": "Avec qui elles sont partagées",
     "storageBody": "Tes données sont hébergées de façon sécurisée par notre prestataire technique (Supabase), avec un accès restreint : chaque couple ne peut voir que ses propres données.",
@@ -1042,9 +1059,70 @@
       "subtitle": "C’est lui qui vivra au village avec les animaux.",
       "title": "Ton petit personnage"
     },
+    "board": {
+      "seedsTip": "Gagnez des graines en vivant votre histoire : un message (+1), une photo (+3), la question du jour (+5).",
+      "title": "Panneau d'affichage"
+    },
+    "care": {
+      "fedCooldown": "{{name}} a déjà mangé. Reviens vers {{time}} 🥕",
+      "fedToast": "🥕 {{name}} se régale ! +{{n}}",
+      "feed": "Nourrir",
+      "happiness": "Bonheur",
+      "pet": "Câliner",
+      "petCooldown": "{{name}} vient d’avoir son câlin 💛 Le prochain comptera vers {{time}}.",
+      "pettedToast": "❤️ {{name}} est aux anges ! +{{n}}",
+      "tip": "Touchez un animal pour le câliner, nourrissez-le depuis le refuge. Quand vous vous en occupez tous les deux, il est encore plus heureux 💞",
+      "together": "bonus à deux 💞"
+    },
     "count_one": "{{count}} animal",
     "count_other": "{{count}} animaux",
+    "food": {
+      "cabbage": "Chou",
+      "carrot": "Carotte",
+      "corn": "Maïs",
+      "milk": "Lait",
+      "tomato": "Tomate",
+      "turnip": "Navet",
+      "wheat": "Blé"
+    },
+    "goods": {
+      "collected": "{{name}} vous a donné : {{good}} !",
+      "cooldown": "{{name}} n’a rien de prêt. Revenez le {{date}} vers {{time}}.",
+      "egg": {
+        "collect": "Ramasser un œuf",
+        "from": "Poules et canards, chaque jour",
+        "name": "Œufs"
+      },
+      "lard": {
+        "collect": "Récolter du lard",
+        "from": "Cochons, tous les 3 jours",
+        "name": "Lard"
+      },
+      "sad": "{{name}} n’est pas assez heureux pour donner quelque chose. Un câlin ?",
+      "wool": {
+        "collect": "Tondre",
+        "from": "Moutons, tous les 3 jours",
+        "name": "Laine"
+      }
+    },
+    "house": {
+      "empty": "Pas de capsule pour l'instant",
+      "mailbox": "Boîte aux lettres",
+      "noPhotos": "Capturez des moments au refuge (📸) : ils s’afficheront dans ces cadres.",
+      "pantry": "Garde-manger",
+      "pantryEmpty": "Rien en réserve pour l’instant.",
+      "photos": "Nos photos",
+      "ready": "Capsules à ouvrir : {{count}}",
+      "waiting": "Capsules en chemin : {{count}}"
+    },
     "missingDb": "Le refuge n’est pas encore installé sur le serveur. Il sera disponible très bientôt.",
+    "mood": {
+      "angry": "Énervé",
+      "content": "Content",
+      "happy": "Heureux",
+      "meh": "Pas content",
+      "sad": "Triste"
+    },
     "nextIn_one": "Un nouveau visiteur pourrait passer d’ici demain…",
     "nextIn_other": "Un nouveau visiteur pourrait passer d’ici {{count}} jours…",
     "nextSoon": "Un visiteur ne devrait plus tarder…",
@@ -1052,6 +1130,12 @@
       "ferme": "de l’ancienne ferme · depuis le {{date}}",
       "start": "premier compagnon · depuis le {{date}}",
       "visit": "au refuge depuis le {{date}}"
+    },
+    "ourMarket": {
+      "body": "Vendez ici ce que vos animaux vous donnent, contre des graines.",
+      "sell": "Vendre",
+      "sold": "Vendu ! +{{n}} 🌱",
+      "tip": "Chats, chiens et lapins ne donnent rien : ils sont là pour l’amour 💛"
     },
     "phrase": {
       "0": "{{A}} s’approche de votre refuge et semble beaucoup aimer cet endroit.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "Vous avez accueilli {{a}} au refuge !",
       "adoptedTitle": "🎉 Nouveau pensionnaire",
+      "pickBody": "{{name}} a choisi {{a}} pour ouvrir le refuge. À toi de choisir ! Sans réponse dans 4 h, son choix sera adopté.",
+      "pickOtherBody": "{{name}} préfère {{a}}. Mettez-vous d’accord pour ouvrir le refuge !",
+      "pickTitle": "🎁 Le premier compagnon",
       "startBody": "{{name}} a accueilli {{A}} pour ouvrir votre refuge.",
       "startTitle": "🐾 Le refuge est ouvert !",
       "visitTitle": "🐾 Un visiteur au refuge",
       "waitBody": "{{a}} attend devant le refuge. {{name}} attend ton avis !",
       "wantsBody": "{{name}} aimerait accueillir {{a}}. Et toi ?"
+    },
+    "shop": {
+      "bought": "{{food}} ajouté au garde-manger",
+      "buy": "Acheter",
+      "feedWho": "Pour qui ?",
+      "give": "Donner",
+      "lovedToast": "{{name}} adore ça ! +{{n}} de bonheur",
+      "missingDb": "Le marché ouvrira avec la prochaine mise à jour du serveur.",
+      "noSeeds": "Pas assez de graines. Envoyez un message, une photo ou répondez à la question du jour pour en gagner 🌱",
+      "stock": "En réserve : {{n}}",
+      "subtitle": "Achetez de quoi nourrir vos animaux avec vos graines."
     },
     "soon": "Bientôt ! Cet endroit ouvrira dans une prochaine mise à jour 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "Je choisis : {{A}}",
+      "disagreeMine": "{{name}} préfère : {{A}}. Mettez-vous d’accord… sinon à {{time}}, c’est ton choix qui l’emporte.",
+      "disagreeTheirs": "{{name}} préfère : {{A}}. Mettez-vous d’accord… sinon à {{time}}, c’est le choix de {{name}} qui l’emporte.",
+      "giftSubtitle": "Quelque chose bouge dans ce cadeau… Votre premier compagnon est peut-être caché dedans !",
+      "giftTap": "Touche le cadeau pour l’ouvrir",
+      "giftTitle": "Une surprise vous attend 🎁",
       "go": "Ouvrir notre refuge",
       "namePlaceholder": "Son prénom (facultatif)",
+      "partnerPicked": "{{name}} a choisi : {{A}} 💛 À toi ! Sans réponse de ta part à {{time}}, ce choix sera adopté.",
       "subtitle": "Choisissez ensemble l’animal qui ouvrira votre refuge. D’autres viendront frapper à votre porte au fil des jours.",
-      "title": "Votre premier compagnon"
+      "subtitleTogether": "Choisissez ensemble l’animal qui ouvrira votre refuge. Quand vous êtes d’accord avec {{name}}, il arrive !",
+      "title": "Votre premier compagnon",
+      "waiting": "Ton choix est fait ! On attend celui de {{name}}. Sans réponse à {{time}}, ton choix sera adopté."
     },
     "tip": "Touche un animal pour le caresser, le refuge pour voir tout le monde, et ton personnage pour le changer.",
+    "vendor": {
+      "closedBody": "Le marchand passe un jour sur deux. Revenez demain !",
+      "closedTag": "fermé",
+      "closedTitle": "Le marché est fermé aujourd’hui",
+      "lady": "La vieille Marthe est là ! 👵",
+      "man": "Le vieux Gaston est là ! 👴"
+    },
+    "view": {
+      "capture": "Capturer le moment",
+      "captureFail": "La photo n’a pas pu être enregistrée.",
+      "captured": "Moment capturé ! Il est accroché dans notre maison 🖼️",
+      "discard": "Ne pas garder",
+      "keep": "Accrocher",
+      "noProduct": "Cet animal ne donne rien, mais il vous aime.",
+      "pantryEmpty": "Le garde-manger est vide. Aller au marché →",
+      "previewTitle": "Accrocher cette photo dans la maison ?",
+      "tapAnimal": "Touchez un animal pour vous en occuper"
+    },
     "visit": {
       "adopted": "Bienvenue à la maison ! {{A}} fait maintenant partie de votre refuge.",
       "ask": "Souhaitez-vous l’accueillir ?",
@@ -1164,9 +1289,11 @@
       "wait": "Attendre l’avis de {{name}}",
       "yes": "Accueillir 💛",
       "youSaidYes": "Tu as dit oui ! On attend l’avis de {{name}}."
-    }
+    },
+    "walkHint": "Touche le sol pour marcher"
   },
   "reunion": {
+    "deleteConfirm": "Supprimer cette tâche ?",
     "emptySubtitle": "Une check-list à deux : billets, congés, logement, idées de sorties…",
     "emptyTitle": "Préparez votre prochaine visite",
     "ideasToStart": "IDÉES POUR DÉMARRER",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Celle du téléphone",
     "languageManual": "Choisie à la main",
     "languagePhone": "Langue du téléphone",
+    "leaveBody": "Tu n’auras plus accès à vos messages, photos et souvenirs. {{name}} garde ce qui a été partagé. Pour revenir, il te faudra un nouveau code.",
+    "leaveBodyAlone": "Tu es la seule personne dans cet espace : tout son contenu sera effacé définitivement.",
+    "leaveConfirm": "Quitter",
+    "leaveCouple": "Quitter le couple",
+    "leaveCoupleSub": "Te détacher de cet espace partagé",
+    "leaveFailed": "Impossible de quitter le couple. Réessaie.",
+    "leaveTitle": "Quitter ce couple ?",
     "locationDeniedBody": "Autorise la localisation dans les réglages du téléphone pour activer la position automatique.",
     "locationDeniedTitle": "Localisation refusée",
     "partnerFallback": "ta moitié",

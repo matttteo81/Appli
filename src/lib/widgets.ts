@@ -96,6 +96,29 @@ export function syncWidgets(data: WidgetData) {
   }
 }
 
+/** Contenus du couple rangés sur le téléphone pour les widgets et le partage. */
+const CLEARED = [
+  'photo_b64', 'pinned_photo_b64', 'pinned_photo_path', 'drawing_json',
+  'nudge_message', 'nudge_from', 'nudge_at',
+  'wp_paths', 'wp_from', 'wp_day', 'feed_token',
+  ...Array.from({ length: WIDGET_PHOTOS_MAX }, (_, i) => [`photo_b64_${i}`, `wp_b64_${i}`, `wp_caption_${i}`]).flat(),
+];
+
+/** Plus de couple (départ, compte supprimé) : on vide les widgets. */
+export function clearWidgets() {
+  if (Platform.OS !== 'ios') return;
+  syncWidgets({ reunionLabel: '' });
+  try {
+    const { ExtensionStorage } = require('@bacons/apple-targets');
+    const storage = new ExtensionStorage(APP_GROUP);
+    for (const k of ['photo_count', 'wp_count', 'wp_total']) storage.set(k, 0);
+    for (const k of CLEARED) storage.set(k, '');
+    ExtensionStorage.reloadWidget();
+  } catch {
+    // pas de widget dans ce build
+  }
+}
+
 /**
  * Widgets « média » (asynchrones) : dernière photo partagée (vignette) et
  * dessin libre partagé (traits vectoriels, dessinés nativement par le widget).

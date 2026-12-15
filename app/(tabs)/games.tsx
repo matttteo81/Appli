@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen, ScreenHeader, ThemedText } from '../../src/components/ui';
 import { colors } from '../../src/theme/colors';
 import { radius, spacing } from '../../src/theme/typography';
@@ -26,7 +27,7 @@ import { useT } from '../../src/i18n';
 type GameId = 'draw' | 'touch' | 'spicy' | 'prefere' | 'truthlie' | 'qui' | 'know' | 'q36';
 
 // `title` et `subtitle` sont des clés de traduction (traduites à l'affichage).
-type Card = { emoji: string; title: string; subtitle: string; color: string };
+type Card = { emoji: string; title: string; subtitle: string; color: string; light?: boolean };
 type Game = Card & { id: GameId };
 
 // Le refuge (écran dédié, pas un jeu-modale).
@@ -38,7 +39,7 @@ const FERME: Card = {
 const CREATIVE_GAMES: Game[] = [
   { id: 'draw', emoji: '🎨', title: 'games.draw', subtitle: 'games.drawSub', color: colors.ambre },
   { id: 'touch', emoji: '✋', title: 'games.touch', subtitle: 'games.touchSub', color: colors.corail },
-  { id: 'spicy', emoji: '🌶️', title: 'games.spicy', subtitle: 'games.spicySub', color: colors.grenat },
+  { id: 'spicy', emoji: '🌶️', title: 'games.spicy', subtitle: 'games.spicySub', color: colors.grenat, light: true },
 ];
 
 // Tous les jeux de questions / quiz, regroupés.
@@ -57,10 +58,16 @@ export default function Games() {
   const t = useT();
   const [active, setActive] = useState<GameId | null>(null);
   const current = GAMES.find((g) => g.id === active);
+  // Dans une Modal, la zone sûre n'est pas appliquée : on la reprend ici pour
+  // que « Fermer » ne passe pas sous l'heure et la Dynamic Island.
+  const insets = useSafeAreaInsets();
 
   return (
     <Screen>
-      <ScreenHeader title={t('games.title')} />
+      <ScreenHeader
+        title={t('games.title')}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/activites'))}
+      />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
         <ThemedText variant="label" color={colors.texteGris} style={styles.section}>
           {t('games.sectionTogether')}
@@ -79,10 +86,12 @@ export default function Games() {
       </ScrollView>
 
       <Modal visible={active !== null} animationType="slide" onRequestClose={() => setActive(null)}>
-        <Screen>
+        <View style={{ flex: 1, backgroundColor: colors.creme, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={styles.modalHead}>
-            <ThemedText variant="displaySmall">{current ? t(current.title) : ''}</ThemedText>
-            <Pressable onPress={() => setActive(null)}>
+            <ThemedText variant="displaySmall" style={{ flex: 1 }} numberOfLines={1}>
+              {current ? t(current.title) : ''}
+            </ThemedText>
+            <Pressable onPress={() => setActive(null)} hitSlop={12} style={styles.close} accessibilityRole="button">
               <ThemedText variant="bodyMedium" color={colors.corail}>{t('common.close')}</ThemedText>
             </Pressable>
           </View>
@@ -111,7 +120,7 @@ export default function Games() {
               </ScrollView>
             )}
           </KeyboardAvoidingView>
-        </Screen>
+        </View>
       </Modal>
     </Screen>
   );
@@ -120,14 +129,16 @@ export default function Games() {
 /** Une carte de jeu (emoji + titre + sous-titre). */
 function GameCard({ card, onPress }: { card: Card; onPress: () => void }) {
   const t = useT();
+  // Texte clair sur les fonds sombres (défis coquins), foncé ailleurs.
+  const ink = card.light ? colors.creme : colors.encre;
   return (
     <Pressable onPress={onPress} style={[styles.card, { backgroundColor: card.color }]}>
       <Text style={{ fontSize: 40 }}>{card.emoji}</Text>
       <View style={{ flex: 1 }}>
-        <ThemedText variant="title" color={colors.encre}>{t(card.title)}</ThemedText>
-        <ThemedText variant="body" color={colors.encre} style={{ opacity: 0.8 }}>{t(card.subtitle)}</ThemedText>
+        <ThemedText variant="title" color={ink}>{t(card.title)}</ThemedText>
+        <ThemedText variant="body" color={ink} style={{ opacity: 0.85 }}>{t(card.subtitle)}</ThemedText>
       </View>
-      <Text style={{ fontSize: 22, color: colors.encre }}>›</Text>
+      <Text style={{ fontSize: 22, color: ink }}>›</Text>
     </Pressable>
   );
 }
@@ -147,5 +158,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
+    gap: spacing.md,
   },
+  close: { paddingVertical: 6, paddingHorizontal: 4 },
 });

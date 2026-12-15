@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemedText } from './ui';
 import { colors } from '../theme/colors';
@@ -10,20 +11,18 @@ import type { Profile } from '../types/db';
 import { useT } from '../i18n';
 import { moodLabel } from '../lib/moods';
 
-const ASKED_KEY = 'fil_mood_asked_v1';
+const ASKED_KEY = 'fil_mood_asked_v2';
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
+/** Délai minimum entre deux demandes, pour que ça reste une attention. */
+const ASK_EVERY_MS = 2 * 60 * 60 * 1000;
+/** Nombre de phrases de demande (clés moods.askPush.0 … 5). */
+const ASK_PHRASES = 6;
 
 /**
  * L'humeur de ta moitié sur l'accueil.
  *
- * Quand elle n'a pas (ou plus depuis 24 h) donné son humeur, un bouton permet
- * de la lui demander : elle reçoit une notification. Une seule demande par
- * jour, pour que ça reste une attention et pas une relance.
+ * Toucher la pastille demande son humeur à ta moitié : elle reçoit une
+ * notification (phrase tirée au hasard). Une demande toutes les 2 h au plus.
  */
 export function PartnerMoodChip({
   me,
@@ -33,13 +32,15 @@ export function PartnerMoodChip({
   partner: Profile | null;
 }) {
   const t = useT();
-  const [asked, setAsked] = useState(false);
+  const [askedAt, setAskedAt] = useState(0);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(ASKED_KEY)
-      .then((v) => setAsked(v === todayKey()))
+      .then((v) => setAskedAt(Number(v) || 0))
       .catch(() => {});
   }, []);
+  const asked = Date.now() - askedAt < ASK_EVERY_MS;
 
   const updatedAt = partner?.mood_updated_at
     ? new Date(partner.mood_updated_at).getTime()
@@ -48,20 +49,39 @@ export function PartnerMoodChip({
   const stale = missing || Date.now() - updatedAt > DAY_MS;
 
   const ask = async () => {
-    if (!partner || !me || asked) return;
-    setAsked(true);
-    AsyncStorage.setItem(ASKED_KEY, todayKey()).catch(() => {});
-    await pushToPartner(
+    if (!partner || !me || sending) return;
+    if (asked) {
+      toast(t('moods.alreadyAsked', { name: partner.display_name }));
+      return;
+    }
+    setSending(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const i = Math.floor(Math.random() * ASK_PHRASES);
+    const { error } = await pushToPartner(
       partner.id,
-      `💭 ${me.display_name}`,
+      t(`moods.askPush.${i}`, { name: me.display_name }),
       t('moods.askPushBody'),
       'mood',
     );
+    setSending(false);
+    if (error) {
+      toast(t('moods.askFailed', { name: partner.display_name }));
+      return;
+    }
+    const now = Date.now();
+    setAskedAt(now);
+    AsyncStorage.setItem(ASKED_KEY, String(now)).catch(() => {});
     toast(t('moods.askedToast', { name: partner.display_name }));
   };
 
   return (
-    <View style={styles.chip}>
+    <Pressable
+      onPress={ask}
+      disabled={!partner}
+      style={({ pressed }) => [styles.chip, pressed && { opacity: 0.75 }]}
+      accessibilityRole="button"
+      accessibilityLabel={partner ? t('moods.askA11y', { name: partner.display_name }) : undefined}
+    >
       <Text style={styles.emoji}>{partner?.mood_emoji ?? '🌙'}</Text>
       <View style={{ flex: 1 }}>
         <ThemedText variant="bodyMedium" numberOfLines={1}>
@@ -71,21 +91,16 @@ export function PartnerMoodChip({
           <ThemedText variant="label" color={colors.texteGris} numberOfLines={1} style={{ flexShrink: 1 }}>
             {(partner?.display_name ?? t('moods.partnerFallback')).toUpperCase()}
           </ThemedText>
-          {partner && stale ? (
-            <Pressable
-              onPress={ask}
-              disabled={asked}
-              hitSlop={10}
-              style={[styles.ask, asked && { opacity: 0.6 }]}
-              accessibilityRole="button"
-              accessibilityLabel={t('moods.askA11y', { name: partner.display_name })}
-            >
-              <Text style={styles.askText}>{asked ? '✓' : missing ? t('moods.ask') : t('moods.askAgain')}</Text>
-            </Pressable>
+          {partner ? (
+            <View style={[styles.ask, (asked || sending) && { opacity: 0.6 }]}>
+              <Text style={styles.askText}>
+                {sending ? '…' : asked ? '✓' : stale ? (missing ? t('moods.ask') : t('moods.askAgain')) : '💭'}
+              </Text>
+            </View>
           ) : null}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

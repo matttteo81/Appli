@@ -538,8 +538,8 @@
         "sub": "Dòng thời gian kỷ niệm"
       },
       "notes": {
-        "label": "Lời nhắn nhỏ",
-        "sub": "Bất ngờ được niêm phong"
+        "label": "Hộp thư thời gian",
+        "sub": "Lời nhắn niêm phong theo thời gian"
       },
       "retrouvailles": {
         "label": "Gặp lại",
@@ -769,6 +769,8 @@
     },
     "title": "Tin nhắn",
     "translate": "🌐 Dịch",
+    "translateAskBody": "Nội dung tin nhắn sẽ được gửi đến MyMemory, một dịch vụ dịch bên ngoài. Không có gì khác được chia sẻ.",
+    "translateAskTitle": "Dịch tin nhắn này?",
     "translateHide": "Ẩn",
     "translateUnavailable": "Không thể dịch",
     "typingA11y": "Đang nhập",
@@ -789,10 +791,20 @@
     "sent": "Đã gửi 💛"
   },
   "moods": {
+    "alreadyAsked": "Bạn đã hỏi {{name}} rồi, hãy cho chút thời gian nhé 💛",
     "ask": "Hỏi",
     "askA11y": "Hỏi tâm trạng của {{name}}",
     "askAgain": "Còn giờ thì sao?",
-    "askPushBody": "muốn biết hôm nay bạn thấy thế nào",
+    "askFailed": "Không gửi được lời hỏi. Hãy thử lại sau giây lát.",
+    "askPush": {
+      "0": "{{name}} hỏi tâm trạng của bạn thế nào 💭",
+      "1": "{{name}} muốn biết bạn đang cảm thấy ra sao 🌤️",
+      "2": "{{name}} đang nghĩ về bạn: hôm nay thế nào? 💛",
+      "3": "{{name}} hỏi thăm bạn 🌙",
+      "4": "{{name}} tò mò không biết bạn đang có tâm trạng gì ✨",
+      "5": "{{name}} muốn biết thời tiết trong tim bạn ☁️"
+    },
+    "askPushBody": "Chạm để chia sẻ tâm trạng",
     "askedToast": "Đã hỏi {{name}} 💛",
     "cuddly": "Muốn được ôm",
     "excited": "Háo hức",
@@ -886,6 +898,10 @@
   "pair": {
     "codePlaceholder": "Mã (vd: ABC123)",
     "create": "Tạo cặp đôi",
+    "errAlready": "Bạn đã thuộc một cặp đôi.",
+    "errFull": "Cặp đôi này đã đủ hai người.",
+    "errInvalid": "Mã không hợp lệ. Hãy kiểm tra các chữ cái.",
+    "errTooMany": "Quá nhiều lần thử. Hãy thử lại sau một giờ.",
     "error": "Lỗi",
     "haveCode": "Mình có mã mời",
     "hello": "Chào {{name}} 🌸",
@@ -935,6 +951,7 @@
     "locationTitle": "Vị trí",
     "retentionBody": "Dữ liệu của bạn được lưu giữ khi tài khoản còn tồn tại. Bạn có thể xoá tài khoản bất cứ lúc nào trong Cài đặt → “Xoá tài khoản của tôi”: hồ sơ và nội dung của bạn sẽ bị xoá vĩnh viễn. Nửa kia vẫn giữ tài khoản riêng của họ.",
     "retentionTitle": "Lưu giữ và xoá",
+    "servicesBody": "Để hoạt động, ứng dụng dùng một vài dịch vụ kỹ thuật chỉ nhận những gì cần thiết: Expo và Apple (gửi thông báo), Open-Meteo (tọa độ thành phố của bạn, để xem thời tiết), Apple (bản đồ, tên địa điểm và tìm nhạc) và MyMemory (nội dung tin nhắn, chỉ khi bạn chạm “Dịch” và đã đồng ý).",
     "shareBody": "Chỉ với người được kết nối với bạn trong Fil. Không ai khác có quyền truy cập. Chúng tôi không bán bất kỳ dữ liệu nào và không hiển thị quảng cáo.",
     "shareTitle": "Được chia sẻ với ai",
     "storageBody": "Dữ liệu của bạn được lưu trữ an toàn bởi nhà cung cấp kỹ thuật của chúng tôi (Supabase), với quyền truy cập giới hạn: mỗi cặp đôi chỉ có thể xem dữ liệu của chính mình.",
@@ -1027,14 +1044,81 @@
       "subtitle": "Nhân vật này sẽ sống trong làng cùng các con vật.",
       "title": "Nhân vật nhỏ của bạn"
     },
+    "board": {
+      "seedsTip": "Kiếm hạt giống bằng cách sống câu chuyện của hai bạn: tin nhắn (+1), ảnh (+3), câu hỏi trong ngày (+5).",
+      "title": "Bảng thông báo"
+    },
+    "care": {
+      "fedCooldown": "{{name}} đã ăn rồi. Quay lại khoảng {{time}} nhé 🥕",
+      "fedToast": "🥕 {{name}} ăn ngon lành! +{{n}}",
+      "feed": "Cho ăn",
+      "happiness": "Hạnh phúc",
+      "pet": "Âu yếm",
+      "petCooldown": "{{name}} vừa được âu yếm 💛 Lần tới sẽ được tính vào khoảng {{time}}.",
+      "pettedToast": "❤️ {{name}} sướng rơn! +{{n}}",
+      "tip": "Chạm vào con vật để âu yếm, cho ăn trong khu cứu hộ. Khi cả hai cùng chăm sóc, nó còn vui hơn nữa 💞",
+      "together": "thưởng cho hai bạn 💞"
+    },
     "count_other": "{{count}} con vật",
+    "food": {
+      "cabbage": "Bắp cải",
+      "carrot": "Cà rốt",
+      "corn": "Ngô",
+      "milk": "Sữa",
+      "tomato": "Cà chua",
+      "turnip": "Củ cải",
+      "wheat": "Lúa mì"
+    },
+    "goods": {
+      "collected": "{{name}} đã tặng bạn: {{good}}!",
+      "cooldown": "{{name}} chưa có gì. Quay lại vào {{date}} khoảng {{time}}.",
+      "egg": {
+        "collect": "Nhặt trứng",
+        "from": "Gà và vịt, mỗi ngày",
+        "name": "Trứng"
+      },
+      "lard": {
+        "collect": "Lấy mỡ",
+        "from": "Heo, mỗi 3 ngày",
+        "name": "Mỡ heo"
+      },
+      "sad": "{{name}} chưa đủ vui để cho gì. Ôm một cái nhé?",
+      "wool": {
+        "collect": "Xén lông",
+        "from": "Cừu, mỗi 3 ngày",
+        "name": "Len"
+      }
+    },
+    "house": {
+      "empty": "Chưa có viên nang nào",
+      "mailbox": "Hộp thư",
+      "noPhotos": "Chụp lại khoảnh khắc ở trại (📸): chúng sẽ hiện trong các khung này.",
+      "pantry": "Tủ đồ ăn",
+      "pantryEmpty": "Chưa có gì trong kho.",
+      "photos": "Ảnh của chúng mình",
+      "ready": "Viên nang có thể mở: {{count}}",
+      "waiting": "Viên nang đang đến: {{count}}"
+    },
     "missingDb": "Trạm cứu hộ chưa được cài đặt trên máy chủ. Sẽ sớm có thôi.",
+    "mood": {
+      "angry": "Tức giận",
+      "content": "Vui",
+      "happy": "Hạnh phúc",
+      "meh": "Không vui",
+      "sad": "Buồn"
+    },
     "nextIn_other": "Có thể sẽ có vị khách mới trong {{count}} ngày tới…",
     "nextSoon": "Sắp có vị khách ghé thăm rồi…",
     "origin": {
       "ferme": "từ nông trại cũ · từ {{date}}",
       "start": "người bạn đầu tiên · từ {{date}}",
       "visit": "ở trạm cứu hộ từ {{date}}"
+    },
+    "ourMarket": {
+      "body": "Bán ở đây những gì thú cưng cho bạn, đổi lấy hạt giống.",
+      "sell": "Bán",
+      "sold": "Đã bán! +{{n}} 🌱",
+      "tip": "Mèo, chó và thỏ không cho gì: chúng ở đây vì tình yêu 💛"
     },
     "phrase": {
       "0": "{{A}} tiến lại gần trạm cứu hộ và có vẻ rất thích nơi này.",
@@ -1055,11 +1139,25 @@
     "push": {
       "adoptedBody": "Hai bạn đã đón {{a}} về trạm cứu hộ!",
       "adoptedTitle": "🎉 Thành viên mới",
+      "pickBody": "{{name}} đã chọn {{a}} để mở khu cứu hộ. Đến lượt bạn chọn! Không trả lời trong 4 giờ, lựa chọn đó sẽ được dùng.",
+      "pickOtherBody": "{{name}} thích {{a}}. Hãy thống nhất để mở khu cứu hộ!",
+      "pickTitle": "🎁 Người bạn đầu tiên",
       "startBody": "{{A}} đã được {{name}} đón về để mở trạm cứu hộ của hai bạn.",
       "startTitle": "🐾 Trạm cứu hộ đã mở cửa!",
       "visitTitle": "🐾 Có khách ở trạm cứu hộ",
       "waitBody": "Có {{a}} đang chờ trước trạm cứu hộ. {{name}} đang chờ ý kiến của bạn!",
       "wantsBody": "{{name}} muốn đón {{a}}. Còn bạn?"
+    },
+    "shop": {
+      "bought": "Đã thêm {{food}} vào kho",
+      "buy": "Mua",
+      "feedWho": "Cho ai?",
+      "give": "Cho ăn",
+      "lovedToast": "{{name}} thích lắm! +{{n}} hạnh phúc",
+      "missingDb": "Chợ sẽ mở cùng bản cập nhật máy chủ tiếp theo.",
+      "noSeeds": "Không đủ hạt giống. Gửi tin nhắn, ảnh hoặc trả lời câu hỏi trong ngày để kiếm thêm 🌱",
+      "stock": "Trong kho: {{n}}",
+      "subtitle": "Mua thức ăn cho thú cưng bằng hạt giống."
     },
     "soon": "Sắp có! Nơi này sẽ mở trong bản cập nhật tới 🛠️",
     "species": {
@@ -1125,12 +1223,39 @@
       }
     },
     "start": {
+      "choose": "Mình chọn: {{A}}",
+      "disagreeMine": "{{name}} thích: {{A}}. Hãy thống nhất… nếu không, lúc {{time}} lựa chọn của bạn sẽ thắng.",
+      "disagreeTheirs": "{{name}} thích: {{A}}. Hãy thống nhất… nếu không, lúc {{time}} lựa chọn của {{name}} sẽ thắng.",
+      "giftSubtitle": "Có gì đó đang động đậy trong món quà này… Có lẽ người bạn đầu tiên của hai bạn đang trốn bên trong!",
+      "giftTap": "Chạm vào món quà để mở",
+      "giftTitle": "Một bất ngờ đang chờ hai bạn 🎁",
       "go": "Mở trạm cứu hộ",
       "namePlaceholder": "Tên của bé (không bắt buộc)",
+      "partnerPicked": "{{name}} đã chọn: {{A}} 💛 Đến lượt bạn! Nếu bạn không trả lời trước {{time}}, lựa chọn này sẽ được dùng.",
       "subtitle": "Cùng nhau chọn con vật sẽ mở trạm cứu hộ. Những bạn khác sẽ đến gõ cửa theo ngày tháng.",
-      "title": "Người bạn đầu tiên"
+      "subtitleTogether": "Cùng nhau chọn con vật sẽ mở khu cứu hộ của hai bạn. Khi bạn và {{name}} đồng ý, nó sẽ đến!",
+      "title": "Người bạn đầu tiên",
+      "waiting": "Bạn đã chọn xong! Đang chờ {{name}}. Nếu không có trả lời trước {{time}}, lựa chọn của bạn sẽ được dùng."
     },
     "tip": "Chạm vào một con vật để vuốt ve, chạm vào trạm cứu hộ để xem tất cả, và chạm vào nhân vật để thay đổi.",
+    "vendor": {
+      "closedBody": "Người bán đến cách ngày. Mai quay lại nhé!",
+      "closedTag": "đóng cửa",
+      "closedTitle": "Hôm nay chợ đóng cửa",
+      "lady": "Bà Marta đến rồi! 👵",
+      "man": "Ông Gaston đến rồi! 👴"
+    },
+    "view": {
+      "capture": "Lưu khoảnh khắc",
+      "captureFail": "Không lưu được ảnh.",
+      "captured": "Đã lưu khoảnh khắc! Nó được treo trong nhà mình 🖼️",
+      "discard": "Bỏ",
+      "keep": "Treo lên",
+      "noProduct": "Con vật này không cho gì, nhưng nó yêu bạn.",
+      "pantryEmpty": "Tủ đồ ăn trống. Đi chợ →",
+      "previewTitle": "Treo ảnh này trong nhà?",
+      "tapAnimal": "Chạm vào một con vật để chăm sóc nó"
+    },
     "visit": {
       "adopted": "Chào mừng về nhà! {{A}} giờ đã là thành viên của trạm cứu hộ.",
       "ask": "Hai bạn có muốn đón bé không?",
@@ -1146,9 +1271,11 @@
       "wait": "Chờ ý kiến của {{name}}",
       "yes": "Đón về 💛",
       "youSaidYes": "Bạn đã đồng ý! Đang chờ ý kiến của {{name}}."
-    }
+    },
+    "walkHint": "Chạm vào mặt đất để đi"
   },
   "reunion": {
+    "deleteConfirm": "Xóa việc này?",
     "emptySubtitle": "Danh sách việc cần làm cho hai người: vé, ngày nghỉ, chỗ ở, ý tưởng đi chơi…",
     "emptyTitle": "Chuẩn bị cho lần gặp tới",
     "ideasToStart": "GỢI Ý ĐỂ BẮT ĐẦU",
@@ -1198,6 +1325,13 @@
     "languageAuto": "Theo điện thoại",
     "languageManual": "Chọn thủ công",
     "languagePhone": "Ngôn ngữ điện thoại",
+    "leaveBody": "Bạn sẽ không còn xem được tin nhắn, ảnh và kỷ niệm của hai người. {{name}} vẫn giữ những gì đã chia sẻ. Để quay lại, bạn sẽ cần mã mới.",
+    "leaveBodyAlone": "Chỉ có mình bạn trong không gian này: toàn bộ nội dung sẽ bị xóa vĩnh viễn.",
+    "leaveConfirm": "Rời khỏi",
+    "leaveCouple": "Rời khỏi cặp đôi",
+    "leaveCoupleSub": "Tách khỏi không gian chung này",
+    "leaveFailed": "Không thể rời khỏi cặp đôi. Hãy thử lại.",
+    "leaveTitle": "Rời khỏi cặp đôi này?",
     "locationDeniedBody": "Hãy cho phép định vị trong Cài đặt của điện thoại để bật vị trí tự động.",
     "locationDeniedTitle": "Định vị bị từ chối",
     "partnerFallback": "nửa kia của bạn",

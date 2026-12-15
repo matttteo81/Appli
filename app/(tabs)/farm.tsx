@@ -2,16 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { decode } from 'base64-arraybuffer';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Screen } from '../../src/components/ui';
 import { colors } from '../../src/theme/colors';
 import { fonts, radius, spacing } from '../../src/theme/typography';
@@ -21,22 +22,38 @@ import { supabase } from '../../src/lib/supabase';
 import { pushToPartner } from '../../src/lib/push';
 import { toast } from '../../src/store/toast';
 import { Village } from '../../src/components/refuge/Village';
+import { useVillagePresence } from '../../src/lib/villagePresence';
 import { AvatarCreator } from '../../src/components/refuge/AvatarCreator';
 import { StarterPicker } from '../../src/components/refuge/StarterPicker';
 import { VisitModal } from '../../src/components/refuge/VisitModal';
-import { Critter } from '../../src/components/refuge/Critter';
+import { MarketModal, InfoModal, OurMarketModal } from '../../src/components/refuge/MarketModal';
+import { RefugeView } from '../../src/components/refuge/RefugeView';
+import { HouseModal } from '../../src/components/refuge/HouseModal';
+import { TILE, ROWS } from '../../src/components/refuge/VillageScene';
 import {
+  marketOpen,
+  vendorIsLady,
+  localStartOptions,
   normalizeLook,
   randomLook,
   type Look,
+  type CareKind,
+  type CareResult,
+  type FeedResult,
+  type GoodId,
+  type HarvestResult,
+  type SellResult,
+  type FoodId,
+  type ShopResult,
   type RefugeAnimal,
   type RefugeRow,
+  type RefugeStart,
   type RefugeVisit,
   type Species,
   type Vote,
 } from '../../src/lib/refuge';
 import { t as tt, useT } from '../../src/i18n';
-import { longDate } from '../../src/i18n/format';
+import { longDate, timeOf } from '../../src/i18n/format';
 
 function isNight(d = new Date()) {
   const h = d.getHours();
@@ -51,7 +68,8 @@ export default function RefugeScreen() {
   const t = useT();
   const router = useRouter();
   const tabSpace = useTabBarSpace();
-  const { width } = useWindowDimensions();
+  const { width, height: screenH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const couple = useAuth((s) => s.couple);
   const profile = useAuth((s) => s.profile);
   const partner = useAuth((s) => s.partner);
@@ -65,11 +83,26 @@ export default function RefugeScreen() {
   const [looks, setLooks] = useState<Record<string, Look>>({});
   const [editing, setEditing] = useState(false);
   const [showVisit, setShowVisit] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [refugeOpen, setRefugeOpen] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [market, setMarket] = useState(false);
+  const [panel, setPanel] = useState<'board' | 'ourMarket' | 'house' | null>(null);
   const [night] = useState(isNight());
+  // Choix du premier compagnon (à deux). `legacy` : batch30 pas encore installé.
+  const [startState, setStartState] = useState<(RefugeStart & { legacy?: boolean }) | null>(null);
+  const [giftOpened, setGiftOpened] = useState<boolean | null>(null);
+  const giftKey = couple ? `fil_rf_gift_${couple.id}` : '';
+
+  useEffect(() => {
+    if (!giftKey) return;
+    AsyncStorage.getItem(giftKey)
+      .then((v) => setGiftOpened(v === '1'))
+      .catch(() => setGiftOpened(false));
+  }, [giftKey]);
 
   const myLook = profile ? looks[profile.id] ?? null : null;
   const theirLook = partner ? looks[partner.id] ?? null : null;
+  const village = useVillagePresence(couple?.id, profile?.id, partner?.id);
 
   const loadAll = useCallback(async () => {
     if (!couple || !profile) return;
@@ -93,6 +126,33 @@ export default function RefugeScreen() {
     }
     setLooks(next);
 
+    if (!r.data) {
+      // Pas encore de refuge : le tirage du premier compagnon (et, si le délai
+      // de 4 h est passé, le serveur ouvre le refuge tout seul).
+      const st = await supabase.rpc('rf_start_state');
+      if (st.error) {
+        setStartState((cur) =>
+          cur ?? {
+            couple_id: couple.id,
+            options: localStartOptions(),
+            picks: {},
+            first_by: null,
+            first_at: null,
+            created_at: new Date().toISOString(),
+            legacy: true,
+          },
+        );
+      } else {
+        const again = await supabase.from('refuge').select('*').eq('couple_id', couple.id).maybeSingle();
+        if (again.data) {
+          setRefuge(again.data as RefugeRow);
+          const a2 = await supabase.from('refuge_animals').select('*').eq('couple_id', couple.id).order('adopted_at');
+          setAnimals((a2.data as RefugeAnimal[]) ?? []);
+        }
+        setStartState(st.data as RefugeStart);
+      }
+    }
+
     if (r.data) {
       // Fait passer le temps côté serveur : visiteur du jour, visites expirées…
       const { data: v } = await supabase.rpc('rf_tick');
@@ -115,11 +175,19 @@ export default function RefugeScreen() {
         setVisit((cur) => (cur && cur.id === (p.new as RefugeVisit).id ? (p.new as RefugeVisit) : cur));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'refuge_avatars' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'refuge_start', filter: `couple_id=eq.${couple.id}` }, () => loadAll())
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
   }, [couple, loadAll]);
+
+  // L'onglet reste monté : on recharge en y revenant (graines gagnées ailleurs dans l'app).
+  useFocusEffect(
+    useCallback(() => {
+      loadAll();
+    }, [loadAll]),
+  );
 
   const saveLook = async (look: Look) => {
     if (!profile) return;
@@ -135,17 +203,41 @@ export default function RefugeScreen() {
   };
 
   const start = async (species: Species, name: string) => {
-    const { error } = await supabase.rpc('rf_start', { p_species: species, p_name: name });
+    // Ancien mode (batch30 absent) : on ouvre directement.
+    if (!startState || startState.legacy) {
+      const { error } = await supabase.rpc('rf_start', { p_species: species, p_name: name });
+      if (error) {
+        Alert.alert(t('common.oops'), error.message);
+        return;
+      }
+      pushToPartner(
+        partner?.id,
+        tt('refuge.push.startTitle'),
+        tt('refuge.push.startBody', { name: profile?.display_name ?? '', A: tt(`refuge.species.${species}.a`) }),
+        'refuge',
+      );
+      await loadAll();
+      return;
+    }
+
+    const theirsBefore = partner ? startState.picks[partner.id] : undefined;
+    const { data, error } = await supabase.rpc('rf_pick', { p_species: species, p_name: name });
     if (error) {
       Alert.alert(t('common.oops'), error.message);
       return;
     }
-    pushToPartner(
-      partner?.id,
-      tt('refuge.push.startTitle'),
-      tt('refuge.push.startBody', { name: profile?.display_name ?? '', A: tt(`refuge.species.${species}.a`) }),
-      'refuge',
-    );
+    setStartState(data as RefugeStart);
+    const me = profile?.display_name ?? '';
+    const a = tt(`refuge.species.${species}.a`);
+    if (!partner) {
+      // rien à prévenir
+    } else if (theirsBefore?.species === species) {
+      pushToPartner(partner.id, tt('refuge.push.startTitle'), tt('refuge.push.startBody', { name: me, A: a }), 'refuge');
+    } else if (theirsBefore) {
+      pushToPartner(partner.id, tt('refuge.push.pickTitle'), tt('refuge.push.pickOtherBody', { name: me, a }), 'refuge');
+    } else {
+      pushToPartner(partner.id, tt('refuge.push.pickTitle'), tt('refuge.push.pickBody', { name: me, a }), 'refuge');
+    }
     await loadAll();
   };
 
@@ -174,12 +266,133 @@ export default function RefugeScreen() {
     }
   };
 
+  /** Nourrir ou câliner un animal (le bonheur est calculé côté serveur). */
+  const care = async (animal: RefugeAnimal, kind: CareKind) => {
+    const label = animal.name || t(`refuge.species.${animal.species}.name`);
+    const { data, error } = await supabase.rpc('rf_care', { p_animal: animal.id, p_kind: kind });
+    if (error) {
+      // batch31 pas encore installé : le câlin reste une simple animation.
+      if (kind === 'feed') toast(t('refuge.missingDb'));
+      return false;
+    }
+    const res = data as CareResult;
+    if (res.animal) setAnimals((list) => list.map((a) => (a.id === res.animal.id ? { ...a, ...res.animal } : a)));
+    if (!res.ok) {
+      if (kind === 'feed' && res.next_at) {
+        toast(t('refuge.care.fedCooldown', { name: label, time: timeOf(res.next_at) }));
+      } else if (res.next_at) {
+        toast(t('refuge.care.petCooldown', { name: label, time: timeOf(res.next_at) }));
+      }
+      return false;
+    }
+    const msg =
+      kind === 'feed'
+        ? t('refuge.care.fedToast', { name: label, n: res.gain ?? 0 })
+        : t('refuge.care.pettedToast', { name: label, n: res.gain ?? 0 });
+    toast(res.together ? `${msg} · ${t('refuge.care.together')}` : msg);
+    return true;
+  };
+
   const nameAnimal = async (id: string, name: string) => {
     await supabase.rpc('rf_name', { p_animal: id, p_name: name });
     loadAll();
   };
 
-  const soon = () => toast(t('refuge.soon'));
+  /** Les graines et le garde-manger reviennent du serveur après chaque achat. */
+  const applyShop = (res: { seeds?: number; pantry?: RefugeRow['pantry']; goods?: RefugeRow['goods'] }) =>
+    setRefuge((r) =>
+      r
+        ? {
+            ...r,
+            seeds: res.seeds ?? r.seeds,
+            pantry: res.pantry ?? r.pantry,
+            goods: res.goods ?? r.goods,
+          }
+        : r,
+    );
+
+  /** Récolter ce que donne un animal (œuf, laine, lard). */
+  const harvest = async (animal: RefugeAnimal) => {
+    const label = animal.name || t(`refuge.species.${animal.species}.name`);
+    const { data, error } = await supabase.rpc('rf_harvest', { p_animal: animal.id });
+    if (error) {
+      toast(t('refuge.shop.missingDb'));
+      return;
+    }
+    const res = data as HarvestResult;
+    applyShop(res);
+    if (res.ok && res.good) {
+      toast(t('refuge.goods.collected', { name: label, good: t(`refuge.goods.${res.good}.name`) }));
+    } else if (res.reason === 'cooldown' && res.next_at) {
+      toast(t('refuge.goods.cooldown', { name: label, date: longDate(res.next_at), time: timeOf(res.next_at) }));
+    } else if (res.reason === 'sad') {
+      toast(t('refuge.goods.sad', { name: label }));
+    }
+  };
+
+  /** Ranger une photo du refuge dans notre maison (stockage, dossier « refuge »). */
+  const capture = async (b64: string) => {
+    if (!couple) return;
+    const { error } = await supabase.storage
+      .from('photos')
+      .upload(`${couple.id}/refuge/${Date.now()}.jpg`, decode(b64), { contentType: 'image/jpeg' });
+    if (error) {
+      toast(t('refuge.view.captureFail'));
+      throw error;
+    }
+    toast(t('refuge.view.captured'));
+  };
+
+  /** Vendre un produit à notre marché. */
+  const sell = async (good: GoodId) => {
+    const { data, error } = await supabase.rpc('rf_sell', { p_good: good, p_qty: 1 });
+    if (error) {
+      toast(t('refuge.shop.missingDb'));
+      return;
+    }
+    const res = data as SellResult;
+    applyShop(res);
+    if (res.ok) toast(t('refuge.ourMarket.sold', { n: res.earned ?? 0 }));
+  };
+
+  const buy = async (food: FoodId) => {
+    const { data, error } = await supabase.rpc('rf_buy', { p_food: food, p_qty: 1 });
+    if (error) {
+      toast(t('refuge.shop.missingDb'));
+      return;
+    }
+    const res = data as ShopResult;
+    applyShop(res);
+    toast(
+      res.ok
+        ? t('refuge.shop.bought', { food: t(`refuge.food.${food}`) })
+        : res.reason === 'closed'
+          ? t('refuge.vendor.closedTitle')
+          : t('refuge.shop.noSeeds'),
+    );
+  };
+
+  const feed = async (animal: RefugeAnimal, food: FoodId | null): Promise<boolean> => {
+    if (!food) return care(animal, 'feed'); // batch32 pas encore installé
+    const label = animal.name || t(`refuge.species.${animal.species}.name`);
+    const { data, error } = await supabase.rpc('rf_feed', { p_animal: animal.id, p_food: food });
+    if (error) {
+      toast(t('refuge.shop.missingDb'));
+      return false;
+    }
+    const res = data as FeedResult;
+    applyShop(res);
+    if (res.animal) setAnimals((list) => list.map((a) => (a.id === res.animal.id ? { ...a, ...res.animal } : a)));
+    if (!res.ok) {
+      if (res.reason === 'cooldown' && res.next_at) toast(t('refuge.care.fedCooldown', { name: label, time: timeOf(res.next_at) }));
+      return false;
+    }
+    const msg = res.loved
+      ? t('refuge.shop.lovedToast', { name: label, n: res.gain ?? 0 })
+      : t('refuge.care.fedToast', { name: label, n: res.gain ?? 0 });
+    toast(res.together ? `${msg} · ${t('refuge.care.together')}` : msg);
+    return true;
+  };
 
   // ----------------------------------------------------------------------
 
@@ -214,59 +427,161 @@ export default function RefugeScreen() {
     );
   }
 
-  // 2) Puis le premier compagnon.
+  // 2) Puis le premier compagnon (cadeau surprise, choix à deux).
   if (!refuge) {
+    if (!startState || giftOpened === null || !profile) {
+      return (
+        <Screen>
+          <ActivityIndicator color={colors.encre} style={{ marginTop: 120 }} />
+        </Screen>
+      );
+    }
     return (
       <Screen>
         <BackBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/games'))} />
-        <StarterPicker onStart={start} />
+        <StarterPicker
+          state={startState}
+          myId={profile.id}
+          partnerName={partnerName}
+          hasPartner={!!partner && !startState.legacy}
+          revealed={giftOpened}
+          onReveal={() => {
+            setGiftOpened(true);
+            if (giftKey) AsyncStorage.setItem(giftKey, '1').catch(() => {});
+          }}
+          onPick={start}
+        />
       </Screen>
     );
   }
 
   const daysToNext = Math.max(0, Math.ceil((Date.parse(refuge.next_visit_at) - Date.now()) / 86400000));
+  const waiting = visit?.status === 'waiting' ? visit : null;
+
+  // Le village remplit tout l'écran : forêt au-dessus, prairie sous l'enclos
+  // (là où passe la barre d'onglets).
+  const tileH = TILE * (width / 360);
+  const totalRows = Math.ceil(screenH / tileH);
+  const extraTop = Math.max(0, Math.floor((screenH - tabSpace) / tileH) - ROWS);
+  const extraBottom = Math.max(0, totalRows - ROWS - extraTop);
 
   return (
-    <Screen background={night ? '#1B1B3A' : '#8EC5EA'}>
-      <ScrollView contentContainerStyle={{ paddingBottom: tabSpace + spacing.lg }} bounces={false}>
-        <View>
-          <Village
-            width={width}
-            night={night}
-            me={{ look: myLook, name: t('common.you') }}
-            partner={{ look: theirLook, name: partnerName }}
-            animals={animals}
-            visit={visit?.status === 'waiting' ? visit : null}
-            onHouse={soon}
-            onMarket={soon}
-            onOurMarket={soon}
-            onRefuge={() => setSheet(true)}
-            onMe={() => setEditing(true)}
-            onVisitor={() => setShowVisit(true)}
-          />
-          <View style={styles.hud}>
-            <BackBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/games'))} floating />
-            <View style={styles.pill}>
-              <Text style={styles.pillTxt}>🐾 {t('refuge.count', { count: animals.length })}</Text>
-            </View>
+    <Screen background={night ? '#1B1B3A' : '#7cc86a'} edges={[]}>
+      <View style={{ flex: 1, overflow: 'hidden' }}>
+        <Village
+          width={width}
+          night={night}
+          extraTop={extraTop}
+          extraBottom={extraBottom}
+          me={{ look: myLook, name: t('common.you'), pos: village.me }}
+          partner={{ look: theirLook, name: partnerName, pos: village.partner, here: village.partnerHere }}
+          onWalk={village.moveTo}
+          animals={animals}
+          visit={waiting}
+          onHouse={() => setPanel('house')}
+          onMarket={() => setMarket(true)}
+          marketOpen={marketOpen()}
+          onOurMarket={() => setPanel('ourMarket')}
+          onRefuge={() => {
+            setPicked(null);
+            setRefugeOpen(true);
+          }}
+          onBoard={() => setPanel('board')}
+          boardAlert={!!waiting}
+          onMe={() => setEditing(true)}
+          onVisitor={() => setShowVisit(true)}
+          onPet={(a) => {
+            setPicked(a.id);
+            setRefugeOpen(true);
+          }}
+        />
+      </View>
+      <View style={[styles.hud, { top: insets.top + spacing.xs }]} pointerEvents="box-none">
+        <BackBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/games'))} floating />
+        <View style={styles.hudRight}>
+          <View style={styles.pill}>
+            <Text style={styles.pillTxt}>🌱 {refuge.seeds ?? 0}</Text>
+          </View>
+          <View style={styles.pill}>
+            <Text style={styles.pillTxt}>🐾 {animals.length}</Text>
           </View>
         </View>
+      </View>
 
-        <View style={styles.info}>
-          {visit?.status === 'waiting' ? (
-            <Pressable onPress={() => setShowVisit(true)} style={styles.banner}>
-              <Text style={styles.bannerTxt}>
-                {t('refuge.visit.banner', { A: t(`refuge.species.${visit.species}.A`) })}
-              </Text>
-            </Pressable>
-          ) : (
-            <Text style={styles.hint}>
-              {daysToNext <= 0 ? t('refuge.nextSoon') : t('refuge.nextIn', { count: daysToNext })}
+      <InfoModal visible={panel === 'board'} onClose={() => setPanel(null)} title={t('refuge.board.title')}>
+        {waiting ? (
+          <Pressable
+            onPress={() => {
+              setPanel(null);
+              setShowVisit(true);
+            }}
+            style={styles.banner}
+          >
+            <Text style={styles.bannerTxt}>
+              {t('refuge.visit.banner', { A: t(`refuge.species.${waiting.species}.A`) })}
             </Text>
-          )}
-          <Text style={styles.tip}>{t('refuge.tip')}</Text>
-        </View>
-      </ScrollView>
+          </Pressable>
+        ) : (
+          <Text style={styles.hint}>
+            {daysToNext <= 0 ? t('refuge.nextSoon') : t('refuge.nextIn', { count: daysToNext })}
+          </Text>
+        )}
+        <Text style={styles.tip}>• {t('refuge.walkHint')}</Text>
+        <Text style={styles.tip}>• {t('refuge.care.tip')}</Text>
+        <Text style={styles.tip}>• {t('refuge.board.seedsTip')}</Text>
+      </InfoModal>
+
+      <OurMarketModal
+        visible={panel === 'ourMarket'}
+        onClose={() => setPanel(null)}
+        seeds={refuge.seeds ?? 0}
+        goods={refuge.goods ?? {}}
+        onSell={sell}
+      />
+
+      {couple && profile ? (
+        <HouseModal
+          visible={panel === 'house'}
+          onClose={() => setPanel(null)}
+          coupleId={couple.id}
+          myId={profile.id}
+          onOpenCapsules={() => {
+            setPanel(null);
+            router.push('/notes');
+          }}
+          pantry={refuge.pantry ?? {}}
+          goods={refuge.goods ?? {}}
+        />
+      ) : null}
+
+      <MarketModal
+        visible={market}
+        onClose={() => setMarket(false)}
+        seeds={refuge.seeds ?? 0}
+        pantry={refuge.pantry ?? {}}
+        open={marketOpen()}
+        lady={vendorIsLady()}
+        onBuy={buy}
+      />
+
+      <RefugeView
+        visible={refugeOpen}
+        onClose={() => setRefugeOpen(false)}
+        animals={animals}
+        pantry={refuge.pantry ?? null}
+        night={night}
+        selectedId={picked}
+        onSelect={setPicked}
+        onPet={(a) => care(a, 'pet')}
+        onFeed={feed}
+        onHarvest={harvest}
+        onRename={(a, n) => nameAnimal(a.id, n)}
+        onCapture={capture}
+        onGoMarket={() => {
+          setRefugeOpen(false);
+          setTimeout(() => setMarket(true), 400);
+        }}
+      />
 
       {showVisit && visit && profile ? (
         <VisitModal
@@ -282,17 +597,6 @@ export default function RefugeScreen() {
         />
       ) : null}
 
-      <Modal visible={sheet} transparent animationType="slide" onRequestClose={() => setSheet(false)}>
-        <Pressable style={styles.sheetBackdrop} onPress={() => setSheet(false)} />
-        <View style={styles.sheet}>
-          <Text style={styles.sheetTitle}>{t('refuge.place.refuge')}</Text>
-          <ScrollView contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.xl }}>
-            {animals.map((a) => (
-              <AnimalRow key={a.id} animal={a} onRename={(n) => nameAnimal(a.id, n)} />
-            ))}
-          </ScrollView>
-        </View>
-      </Modal>
     </Screen>
   );
 }
@@ -311,51 +615,10 @@ function BackBar({ onBack, floating }: { onBack: () => void; floating?: boolean 
   );
 }
 
-function AnimalRow({ animal, onRename }: { animal: RefugeAnimal; onRename: (name: string) => void }) {
-  const t = useT();
-  const [edit, setEdit] = useState(false);
-  const [name, setName] = useState(animal.name ?? '');
-  return (
-    <View style={styles.animalRow}>
-      <Critter species={animal.species} color={animal.color} size={64} />
-      <View style={{ flex: 1, gap: 2 }}>
-        {edit ? (
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            autoFocus
-            maxLength={24}
-            style={styles.nameInput}
-            placeholder={t('refuge.visit.namePlaceholder')}
-            placeholderTextColor={colors.texteGris}
-            onSubmitEditing={() => {
-              setEdit(false);
-              onRename(name);
-            }}
-            onBlur={() => {
-              setEdit(false);
-              if (name !== (animal.name ?? '')) onRename(name);
-            }}
-          />
-        ) : (
-          <Pressable onPress={() => setEdit(true)}>
-            <Text style={styles.animalName}>
-              {animal.name || t(`refuge.species.${animal.species}.name`)} <Text style={styles.pencil}>✎</Text>
-            </Text>
-          </Pressable>
-        )}
-        <Text style={styles.animalMeta}>
-          {t(`refuge.species.${animal.species}.name`)} · {t(`refuge.origin.${animal.origin}`, { date: longDate(animal.adopted_at) })}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
+  hudRight: { flexDirection: 'row', gap: 6 },
   hud: {
     position: 'absolute',
-    top: spacing.sm,
     left: spacing.md,
     right: spacing.md,
     flexDirection: 'row',
@@ -393,6 +656,20 @@ const styles = StyleSheet.create({
   animalName: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.encre },
   pencil: { fontSize: 13, color: colors.texteGris },
   animalMeta: { fontFamily: fonts.bodyRegular, fontSize: 13, color: colors.texteGris },
+  joyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  joyIcon: { fontSize: 14 },
+  joyTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(27,27,58,0.12)', overflow: 'hidden' },
+  joyFill: { height: 8, borderRadius: 4 },
+  careRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
+  careBtn: {
+    backgroundColor: colors.creme,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: colors.bordure,
+  },
+  careTxt: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.encre },
   nameInput: {
     fontFamily: fonts.bodyBold,
     fontSize: 16,

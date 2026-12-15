@@ -543,8 +543,8 @@
         "sub": "A timeline of memories"
       },
       "notes": {
-        "label": "Love notes",
-        "sub": "Sealed surprises"
+        "label": "Capsules",
+        "sub": "Messages sealed in time"
       },
       "retrouvailles": {
         "label": "Reunions",
@@ -781,6 +781,8 @@
     },
     "title": "Messages",
     "translate": "🌐 Translate",
+    "translateAskBody": "The message text will be sent to MyMemory, an external translation service. Nothing else is shared.",
+    "translateAskTitle": "Translate this message?",
     "translateHide": "Hide",
     "translateUnavailable": "Translation unavailable",
     "typingA11y": "Typing",
@@ -803,10 +805,20 @@
     "sent": "Sent 💛"
   },
   "moods": {
+    "alreadyAsked": "You already asked {{name}}, give them a little time 💛",
     "ask": "Ask",
     "askA11y": "Ask {{name}} how they're feeling",
     "askAgain": "And now?",
-    "askPushBody": "would love to know how you're feeling today",
+    "askFailed": "The request couldn’t be sent. Try again in a moment.",
+    "askPush": {
+      "0": "{{name}} is asking how you’re feeling 💭",
+      "1": "{{name}} would love to know how you feel 🌤️",
+      "2": "{{name}} is thinking of you: how’s your day going? 💛",
+      "3": "{{name}} is checking in on you 🌙",
+      "4": "{{name}} wonders what mood you’re in ✨",
+      "5": "{{name}} wants to know your heart’s weather ☁️"
+    },
+    "askPushBody": "Tap to share your mood",
     "askedToast": "Asked {{name}} 💛",
     "cuddly": "Cuddly",
     "excited": "Excited",
@@ -900,6 +912,10 @@
   "pair": {
     "codePlaceholder": "Code (e.g. ABC123)",
     "create": "Create our couple",
+    "errAlready": "You’re already part of a couple.",
+    "errFull": "This couple is already complete.",
+    "errInvalid": "Invalid code. Check the letters.",
+    "errTooMany": "Too many attempts. Try again in an hour.",
     "error": "Error",
     "haveCode": "I have an invite code",
     "hello": "Hi {{name}} 🌸",
@@ -950,6 +966,7 @@
     "locationTitle": "Location",
     "retentionBody": "Your data is kept for as long as your account exists. You can delete your account at any time from Settings → “Delete my account”: your profile and your content are then permanently erased. Your other half keeps their own account.",
     "retentionTitle": "Keeping and deleting",
+    "servicesBody": "To work, the app relies on a few technical services that only receive what they need: Expo and Apple (sending notifications), Open-Meteo (your city’s coordinates, for the weather), Apple (maps, place names and music search) and MyMemory (the text of a message, only if you tap “Translate” and after you agree).",
     "shareBody": "Only with the person you’re paired with in Fil. No one else has access. We never sell any data and we never show ads.",
     "shareTitle": "Who it’s shared with",
     "storageBody": "Your data is hosted securely by our technical provider (Supabase), with restricted access: each couple can only see their own data.",
@@ -1042,9 +1059,70 @@
       "subtitle": "They’ll live in the village with the animals.",
       "title": "Your little character"
     },
+    "board": {
+      "seedsTip": "Earn seeds by living your story: a message (+1), a photo (+3), the question of the day (+5).",
+      "title": "Notice board"
+    },
+    "care": {
+      "fedCooldown": "{{name}} has already eaten. Come back around {{time}} 🥕",
+      "fedToast": "🥕 {{name}} is loving it! +{{n}}",
+      "feed": "Feed",
+      "happiness": "Happiness",
+      "pet": "Cuddle",
+      "petCooldown": "{{name}} just had a cuddle 💛 The next one counts around {{time}}.",
+      "pettedToast": "❤️ {{name}} is over the moon! +{{n}}",
+      "tip": "Tap an animal to cuddle it, feed it from the refuge. When you both take care of it, it’s even happier 💞",
+      "together": "bonus for two 💞"
+    },
     "count_one": "{{count}} animal",
     "count_other": "{{count}} animals",
+    "food": {
+      "cabbage": "Cabbage",
+      "carrot": "Carrot",
+      "corn": "Corn",
+      "milk": "Milk",
+      "tomato": "Tomato",
+      "turnip": "Turnip",
+      "wheat": "Wheat"
+    },
+    "goods": {
+      "collected": "{{name}} gave you: {{good}}!",
+      "cooldown": "{{name}} has nothing ready. Come back on {{date}} around {{time}}.",
+      "egg": {
+        "collect": "Collect an egg",
+        "from": "Hens and ducks, every day",
+        "name": "Eggs"
+      },
+      "lard": {
+        "collect": "Collect bacon",
+        "from": "Pigs, every 3 days",
+        "name": "Bacon"
+      },
+      "sad": "{{name}} isn’t happy enough to give anything. A cuddle?",
+      "wool": {
+        "collect": "Shear",
+        "from": "Sheep, every 3 days",
+        "name": "Wool"
+      }
+    },
+    "house": {
+      "empty": "No capsules for now",
+      "mailbox": "Mailbox",
+      "noPhotos": "Capture moments at the refuge (📸): they’ll show up in these frames.",
+      "pantry": "Pantry",
+      "pantryEmpty": "Nothing stored yet.",
+      "photos": "Our photos",
+      "ready": "Capsules to open: {{count}}",
+      "waiting": "Capsules on the way: {{count}}"
+    },
     "missingDb": "The shelter isn’t set up on the server yet. It will be available very soon.",
+    "mood": {
+      "angry": "Angry",
+      "content": "Content",
+      "happy": "Happy",
+      "meh": "Grumpy",
+      "sad": "Sad"
+    },
     "nextIn_one": "A new visitor might stop by by tomorrow…",
     "nextIn_other": "A new visitor might stop by within {{count}} days…",
     "nextSoon": "A visitor should turn up any moment now…",
@@ -1052,6 +1130,12 @@
       "ferme": "from the old farm · since {{date}}",
       "start": "first companion · since {{date}}",
       "visit": "at the shelter since {{date}}"
+    },
+    "ourMarket": {
+      "body": "Sell what your animals give you here, for seeds.",
+      "sell": "Sell",
+      "sold": "Sold! +{{n}} 🌱",
+      "tip": "Cats, dogs and rabbits give nothing: they’re here for love 💛"
     },
     "phrase": {
       "0": "{{A}} comes up to your shelter and seems to really like the place.",
@@ -1072,11 +1156,25 @@
     "push": {
       "adoptedBody": "You took in {{a}} at the shelter!",
       "adoptedTitle": "🎉 New resident",
+      "pickBody": "{{name}} chose {{a}} to open the refuge. Your turn to choose! With no answer within 4 h, their choice will be adopted.",
+      "pickOtherBody": "{{name}} prefers {{a}}. Agree together to open the refuge!",
+      "pickTitle": "🎁 The first companion",
       "startBody": "{{name}} took in {{A}} to open your shelter.",
       "startTitle": "🐾 The shelter is open!",
       "visitTitle": "🐾 A visitor at the shelter",
       "waitBody": "{{a}} is waiting at the shelter. {{name}} wants your opinion!",
       "wantsBody": "{{name}} would like to take in {{a}}. What about you?"
+    },
+    "shop": {
+      "bought": "{{food}} added to the pantry",
+      "buy": "Buy",
+      "feedWho": "For whom?",
+      "give": "Give",
+      "lovedToast": "{{name}} loves it! +{{n}} happiness",
+      "missingDb": "The market will open with the next server update.",
+      "noSeeds": "Not enough seeds. Send a message, a photo or answer the question of the day to earn some 🌱",
+      "stock": "In stock: {{n}}",
+      "subtitle": "Buy food for your animals with your seeds."
     },
     "soon": "Coming soon! This place will open in a future update 🛠️",
     "species": {
@@ -1142,12 +1240,39 @@
       }
     },
     "start": {
+      "choose": "I choose: {{A}}",
+      "disagreeMine": "{{name}} prefers: {{A}}. Agree together… otherwise at {{time}}, your choice wins.",
+      "disagreeTheirs": "{{name}} prefers: {{A}}. Agree together… otherwise at {{time}}, {{name}}’s choice wins.",
+      "giftSubtitle": "Something’s moving inside this gift… Your first companion might be hiding in there!",
+      "giftTap": "Tap the gift to open it",
+      "giftTitle": "A surprise is waiting for you 🎁",
       "go": "Open our shelter",
       "namePlaceholder": "Their name (optional)",
+      "partnerPicked": "{{name}} chose: {{A}} 💛 Your turn! If you don’t answer by {{time}}, this choice will be adopted.",
       "subtitle": "Choose together the animal that will open your shelter. Others will come knocking as the days go by.",
-      "title": "Your first companion"
+      "subtitleTogether": "Choose together the animal that will open your refuge. Once you and {{name}} agree, it arrives!",
+      "title": "Your first companion",
+      "waiting": "Your choice is in! Waiting for {{name}}. If there’s no answer by {{time}}, your choice will be adopted."
     },
     "tip": "Tap an animal to pet it, the shelter to see everyone, and your character to change it.",
+    "vendor": {
+      "closedBody": "The merchant comes every other day. Come back tomorrow!",
+      "closedTag": "closed",
+      "closedTitle": "The market is closed today",
+      "lady": "Old Martha is here! 👵",
+      "man": "Old Gaston is here! 👴"
+    },
+    "view": {
+      "capture": "Capture the moment",
+      "captureFail": "The photo couldn’t be saved.",
+      "captured": "Moment captured! It’s hanging in our house 🖼️",
+      "discard": "Discard",
+      "keep": "Hang it",
+      "noProduct": "This animal gives nothing, but it loves you.",
+      "pantryEmpty": "The pantry is empty. Go to the market →",
+      "previewTitle": "Hang this photo in the house?",
+      "tapAnimal": "Tap an animal to look after it"
+    },
     "visit": {
       "adopted": "Welcome home! {{A}} is now part of your shelter.",
       "ask": "Would you like to take them in?",
@@ -1164,9 +1289,11 @@
       "wait": "Wait for {{name}}’s opinion",
       "yes": "Take them in 💛",
       "youSaidYes": "You said yes! Now waiting for {{name}}."
-    }
+    },
+    "walkHint": "Tap the ground to walk"
   },
   "reunion": {
+    "deleteConfirm": "Delete this task?",
     "emptySubtitle": "A checklist for two: tickets, time off, a place to stay, things to do…",
     "emptyTitle": "Get ready for your next visit",
     "ideasToStart": "IDEAS TO GET STARTED",
@@ -1217,6 +1344,13 @@
     "languageAuto": "Same as your phone",
     "languageManual": "Chosen manually",
     "languagePhone": "Phone language",
+    "leaveBody": "You’ll lose access to your messages, photos and memories. {{name}} keeps what was shared. To come back, you’ll need a new code.",
+    "leaveBodyAlone": "You’re the only person in this space: all its content will be permanently erased.",
+    "leaveConfirm": "Leave",
+    "leaveCouple": "Leave the couple",
+    "leaveCoupleSub": "Detach yourself from this shared space",
+    "leaveFailed": "Couldn’t leave the couple. Try again.",
+    "leaveTitle": "Leave this couple?",
     "locationDeniedBody": "Allow location access in your phone’s settings to turn on automatic location.",
     "locationDeniedTitle": "Location denied",
     "partnerFallback": "your other half",

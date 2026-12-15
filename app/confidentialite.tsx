@@ -8,8 +8,8 @@ import { useT } from '../src/i18n';
 import { longDate } from '../src/i18n/format';
 
 const CONTACT = 'support.application1@gmail.com';
-// Date de dernière mise à jour (13 novembre 2026), affichée dans la langue choisie.
-const UPDATED = new Date(2026, 10, 13);
+// Date de dernière mise à jour (15 décembre 2026), affichée dans la langue choisie.
+const UPDATED = new Date(2026, 11, 15);
 
 function P({ children }: { children: React.ReactNode }) {
   return (
@@ -54,6 +54,7 @@ export default function Confidentialite() {
 
         <H>{t('privacy.shareTitle')}</H>
         <P>{t('privacy.shareBody')}</P>
+        <P>{t('privacy.servicesBody')}</P>
 
         <H>{t('privacy.storageTitle')}</H>
         <P>{t('privacy.storageBody')}</P>

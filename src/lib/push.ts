@@ -12,13 +12,15 @@ export async function pushToPartner(
   type = 'content',
   /** Données en plus (ex. photo et valeurs à pousser dans les widgets iOS). */
   extra?: Record<string, unknown>,
-) {
-  if (!toId) return;
+): Promise<{ error: string | null }> {
+  if (!toId) return { error: 'no-partner' as string | null };
   try {
-    await supabase.functions.invoke('send-push', {
+    const { error } = await supabase.functions.invoke('send-push', {
       body: { to_id: toId, title, body, data: { ...extra, type } },
     });
-  } catch {
+    return { error: error ? String(error.message ?? error) : null };
+  } catch (e) {
     // on ignore : pas de notif, mais le contenu est bien enregistré.
+    return { error: String(e) };
   }
 }

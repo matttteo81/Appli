@@ -31,6 +31,8 @@ Notifications.setNotificationHandler({
         if (!currentScreen.endsWith('dessin')) toast(t('notif.drawing', { name: who }));
       } else if (type === 'song') {
         if (!currentScreen.endsWith('playlist')) toast(`${title ?? '🎧'} · ${body ?? ''}`);
+      } else if (type === 'mood' && title) {
+        toast(title);
       } else if (type === 'photo') {
         toast(t('notif.photo', { name: who }));
       } else if (body) {

@@ -72,6 +72,8 @@ export default function Parametres() {
   const updateProfile = useAuth((s) => s.updateProfile);
   const signOut = useAuth((s) => s.signOut);
   const deleteAccount = useAuth((s) => s.deleteAccount);
+  const leaveCouple = useAuth((s) => s.leaveCouple);
+  const [leaving, setLeaving] = useState(false);
   const lang = useLang();
   const [langOpen, setLangOpen] = useState(false);
   const [langAuto, setLangAuto] = useState(true);
@@ -189,6 +191,29 @@ export default function Parametres() {
     }
   };
 
+  const confirmLeave = () =>
+    Alert.alert(
+      t('settings.leaveTitle'),
+      partner ? t('settings.leaveBody', { name: partnerName }) : t('settings.leaveBodyAlone'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('settings.leaveConfirm'),
+          style: 'destructive',
+          onPress: async () => {
+            setLeaving(true);
+            try {
+              await leaveCouple();
+            } catch {
+              Alert.alert(t('common.oops'), t('settings.leaveFailed'));
+            } finally {
+              setLeaving(false);
+            }
+          },
+        },
+      ],
+    );
+
   const confirmDelete = () => {
     Alert.alert(
       t('settings.deleteTitle'),
@@ -217,8 +242,8 @@ export default function Parametres() {
     try {
       await deleteAccount();
       router.replace('/(auth)/sign-in');
-    } catch (e: any) {
-      Alert.alert(t('common.oops'), e?.message ?? t('settings.deleteFailed'));
+    } catch {
+      Alert.alert(t('common.oops'), t('settings.deleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -348,6 +373,13 @@ export default function Parametres() {
           <ThemedText variant="label" color={colors.texteGris} style={styles.section}>{t('settings.sectionAccount')}</ThemedText>
           <View style={styles.group}>
             <Row title={t('settings.signOut')} onPress={signOut} />
+            <View style={styles.sep} />
+            <Row
+              title={t('settings.leaveCouple')}
+              subtitle={t('settings.leaveCoupleSub')}
+              onPress={confirmLeave}
+              disabled={leaving}
+            />
             <View style={styles.sep} />
             <Row
               title={deleting ? t('settings.deleting') : t('settings.deleteAccount')}

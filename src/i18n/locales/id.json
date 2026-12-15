@@ -538,8 +538,8 @@
         "sub": "Lini masa kenangan"
       },
       "notes": {
-        "label": "Pesan kecil",
-        "sub": "Kejutan tersegel"
+        "label": "Kapsul",
+        "sub": "Pesan tersegel dalam waktu"
       },
       "retrouvailles": {
         "label": "Ketemuan",
@@ -769,6 +769,8 @@
     },
     "title": "Pesan",
     "translate": "🌐 Terjemahkan",
+    "translateAskBody": "Teks pesan akan dikirim ke MyMemory, layanan terjemahan eksternal. Tidak ada hal lain yang dibagikan.",
+    "translateAskTitle": "Terjemahkan pesan ini?",
     "translateHide": "Sembunyikan",
     "translateUnavailable": "Terjemahan tidak tersedia",
     "typingA11y": "Sedang mengetik",
@@ -789,10 +791,20 @@
     "sent": "Terkirim 💛"
   },
   "moods": {
+    "alreadyAsked": "Kamu sudah bertanya ke {{name}}, beri sedikit waktu 💛",
     "ask": "Tanya",
     "askA11y": "Tanyakan suasana hati {{name}}",
     "askAgain": "Kalau sekarang?",
-    "askPushBody": "ingin tahu bagaimana perasaanmu hari ini",
+    "askFailed": "Permintaan tidak dapat dikirim. Coba lagi sebentar lagi.",
+    "askPush": {
+      "0": "{{name}} menanyakan suasana hatimu 💭",
+      "1": "{{name}} ingin tahu bagaimana perasaanmu 🌤️",
+      "2": "{{name}} memikirkanmu: bagaimana harimu? 💛",
+      "3": "{{name}} menanyakan kabarmu 🌙",
+      "4": "{{name}} penasaran kamu sedang mood apa ✨",
+      "5": "{{name}} ingin tahu cuaca di hatimu ☁️"
+    },
+    "askPushBody": "Ketuk untuk berbagi suasana hatimu",
     "askedToast": "Sudah ditanyakan ke {{name}} 💛",
     "cuddly": "Pengin dipeluk",
     "excited": "Semangat",
@@ -886,6 +898,10 @@
   "pair": {
     "codePlaceholder": "Kode (mis.: ABC123)",
     "create": "Buat pasangan kita",
+    "errAlready": "Kamu sudah tergabung dalam pasangan.",
+    "errFull": "Pasangan ini sudah lengkap.",
+    "errInvalid": "Kode tidak valid. Periksa hurufnya.",
+    "errTooMany": "Terlalu banyak percobaan. Coba lagi dalam satu jam.",
     "error": "Kesalahan",
     "haveCode": "Aku punya kode undangan",
     "hello": "Halo {{name}} 🌸",
@@ -935,6 +951,7 @@
     "locationTitle": "Lokasi",
     "retentionBody": "Datamu disimpan selama akunmu ada. Kamu bisa menghapus akun kapan saja dari Pengaturan → “Hapus akunku”: profil dan kontenmu akan dihapus secara permanen. Pasanganmu tetap memiliki akunnya sendiri.",
     "retentionTitle": "Penyimpanan dan penghapusan",
+    "servicesBody": "Agar berfungsi, aplikasi memakai beberapa layanan teknis yang hanya menerima hal yang diperlukan: Expo dan Apple (pengiriman notifikasi), Open-Meteo (koordinat kotamu, untuk cuaca), Apple (peta, nama tempat, dan pencarian musik), serta MyMemory (teks pesan, hanya jika kamu mengetuk “Terjemahkan” dan setelah kamu setuju).",
     "shareBody": "Hanya dengan orang yang terhubung denganmu di Fil. Tidak ada orang lain yang bisa mengaksesnya. Kami tidak menjual data apa pun dan tidak menampilkan iklan.",
     "shareTitle": "Dibagikan dengan siapa",
     "storageBody": "Datamu disimpan dengan aman oleh penyedia teknis kami (Supabase), dengan akses terbatas: setiap pasangan hanya bisa melihat datanya sendiri.",
@@ -1027,14 +1044,81 @@
       "subtitle": "Karakter inilah yang akan tinggal di desa bersama hewan-hewan.",
       "title": "Karakter kecilmu"
     },
+    "board": {
+      "seedsTip": "Kumpulkan benih dengan menjalani kisah kalian: pesan (+1), foto (+3), pertanyaan hari ini (+5).",
+      "title": "Papan pengumuman"
+    },
+    "care": {
+      "fedCooldown": "{{name}} sudah makan. Kembali sekitar {{time}} 🥕",
+      "fedToast": "🥕 {{name}} makan dengan lahap! +{{n}}",
+      "feed": "Beri makan",
+      "happiness": "Kebahagiaan",
+      "pet": "Peluk",
+      "petCooldown": "{{name}} baru saja dipeluk 💛 Pelukan berikutnya dihitung sekitar {{time}}.",
+      "pettedToast": "❤️ {{name}} senang sekali! +{{n}}",
+      "tip": "Ketuk hewan untuk memeluknya, beri makan dari tempat perlindungan. Kalau kalian berdua merawatnya, ia makin bahagia 💞",
+      "together": "bonus berdua 💞"
+    },
     "count_other": "{{count}} hewan",
+    "food": {
+      "cabbage": "Kubis",
+      "carrot": "Wortel",
+      "corn": "Jagung",
+      "milk": "Susu",
+      "tomato": "Tomat",
+      "turnip": "Lobak",
+      "wheat": "Gandum"
+    },
+    "goods": {
+      "collected": "{{name}} memberi kalian: {{good}}!",
+      "cooldown": "{{name}} belum punya apa-apa. Kembali {{date}} sekitar {{time}}.",
+      "egg": {
+        "collect": "Ambil telur",
+        "from": "Ayam dan bebek, setiap hari",
+        "name": "Telur"
+      },
+      "lard": {
+        "collect": "Ambil lemak",
+        "from": "Babi, setiap 3 hari",
+        "name": "Lemak babi"
+      },
+      "sad": "{{name}} belum cukup bahagia untuk memberi sesuatu. Peluk dulu?",
+      "wool": {
+        "collect": "Cukur",
+        "from": "Domba, setiap 3 hari",
+        "name": "Wol"
+      }
+    },
+    "house": {
+      "empty": "Belum ada kapsul",
+      "mailbox": "Kotak surat",
+      "noPhotos": "Abadikan momen di penampungan (📸): akan muncul di bingkai ini.",
+      "pantry": "Lemari makanan",
+      "pantryEmpty": "Belum ada persediaan.",
+      "photos": "Foto kami",
+      "ready": "Kapsul untuk dibuka: {{count}}",
+      "waiting": "Kapsul dalam perjalanan: {{count}}"
+    },
     "missingDb": "Penampungan belum dipasang di server. Segera tersedia.",
+    "mood": {
+      "angry": "Marah",
+      "content": "Senang",
+      "happy": "Bahagia",
+      "meh": "Kurang senang",
+      "sad": "Sedih"
+    },
     "nextIn_other": "Pengunjung baru mungkin datang dalam {{count}} hari…",
     "nextSoon": "Sebentar lagi akan ada pengunjung…",
     "origin": {
       "ferme": "dari peternakan lama · sejak {{date}}",
       "start": "sahabat pertama · sejak {{date}}",
       "visit": "di penampungan sejak {{date}}"
+    },
+    "ourMarket": {
+      "body": "Jual di sini hasil dari hewan kalian, ditukar biji.",
+      "sell": "Jual",
+      "sold": "Terjual! +{{n}} 🌱",
+      "tip": "Kucing, anjing, dan kelinci tidak menghasilkan apa-apa: mereka ada untuk cinta 💛"
     },
     "phrase": {
       "0": "{{A}} mendekati penampungan kalian dan sepertinya sangat suka tempat ini.",
@@ -1055,11 +1139,25 @@
     "push": {
       "adoptedBody": "Kalian menyambut {{a}} di penampungan!",
       "adoptedTitle": "🎉 Penghuni baru",
+      "pickBody": "{{name}} memilih {{a}} untuk membuka tempat perlindungan. Giliranmu memilih! Tanpa jawaban dalam 4 jam, pilihannya yang dipakai.",
+      "pickOtherBody": "{{name}} lebih suka {{a}}. Sepakatilah untuk membuka tempat perlindungan!",
+      "pickTitle": "🎁 Teman pertama",
       "startBody": "{{A}} disambut oleh {{name}} untuk membuka penampungan kalian.",
       "startTitle": "🐾 Penampungan sudah dibuka!",
       "visitTitle": "🐾 Ada pengunjung di penampungan",
       "waitBody": "Ada {{a}} menunggu di depan penampungan. {{name}} menunggu pendapatmu!",
       "wantsBody": "{{name}} ingin menyambut {{a}}. Kalau kamu?"
+    },
+    "shop": {
+      "bought": "{{food}} ditambahkan ke lemari makanan",
+      "buy": "Beli",
+      "feedWho": "Untuk siapa?",
+      "give": "Beri",
+      "lovedToast": "{{name}} suka sekali! +{{n}} kebahagiaan",
+      "missingDb": "Pasar akan dibuka dengan pembaruan server berikutnya.",
+      "noSeeds": "Benih tidak cukup. Kirim pesan, foto, atau jawab pertanyaan hari ini untuk mendapatkannya 🌱",
+      "stock": "Persediaan: {{n}}",
+      "subtitle": "Beli makanan untuk hewan kalian dengan benih."
     },
     "soon": "Segera! Tempat ini akan dibuka di pembaruan berikutnya 🛠️",
     "species": {
@@ -1125,12 +1223,39 @@
       }
     },
     "start": {
+      "choose": "Aku pilih: {{A}}",
+      "disagreeMine": "{{name}} lebih suka: {{A}}. Sepakatilah… kalau tidak, pada {{time}} pilihanmu yang menang.",
+      "disagreeTheirs": "{{name}} lebih suka: {{A}}. Sepakatilah… kalau tidak, pada {{time}} pilihan {{name}} yang menang.",
+      "giftSubtitle": "Ada yang bergerak di dalam hadiah ini… Mungkin teman pertama kalian bersembunyi di dalamnya!",
+      "giftTap": "Ketuk hadiah untuk membukanya",
+      "giftTitle": "Ada kejutan untuk kalian 🎁",
       "go": "Buka penampungan kita",
       "namePlaceholder": "Namanya (opsional)",
+      "partnerPicked": "{{name}} memilih: {{A}} 💛 Giliranmu! Jika kamu tidak menjawab sebelum {{time}}, pilihan ini yang dipakai.",
       "subtitle": "Pilih bersama hewan yang akan membuka penampungan kalian. Hewan lain akan datang mengetuk pintu seiring berjalannya hari.",
-      "title": "Sahabat pertama kalian"
+      "subtitleTogether": "Pilih bersama hewan yang akan membuka tempat perlindungan kalian. Saat kamu dan {{name}} sepakat, ia datang!",
+      "title": "Sahabat pertama kalian",
+      "waiting": "Pilihanmu sudah masuk! Menunggu {{name}}. Jika tidak ada jawaban sebelum {{time}}, pilihanmu yang dipakai."
     },
     "tip": "Ketuk hewan untuk mengelusnya, ketuk penampungan untuk melihat semuanya, dan ketuk karaktermu untuk mengubahnya.",
+    "vendor": {
+      "closedBody": "Pedagang datang dua hari sekali. Kembali besok ya!",
+      "closedTag": "tutup",
+      "closedTitle": "Pasar tutup hari ini",
+      "lady": "Nenek Marta datang! 👵",
+      "man": "Kakek Gaston datang! 👴"
+    },
+    "view": {
+      "capture": "Abadikan momen",
+      "captureFail": "Foto tidak bisa disimpan.",
+      "captured": "Momen tersimpan! Sudah tergantung di rumah kita 🖼️",
+      "discard": "Buang",
+      "keep": "Gantung",
+      "noProduct": "Hewan ini tidak menghasilkan apa-apa, tapi menyayangi kalian.",
+      "pantryEmpty": "Lemari makanan kosong. Ke pasar →",
+      "previewTitle": "Gantung foto ini di rumah?",
+      "tapAnimal": "Ketuk hewan untuk merawatnya"
+    },
     "visit": {
       "adopted": "Selamat datang di rumah! {{A}} sekarang jadi bagian dari penampungan kalian.",
       "ask": "Mau menyambutnya?",
@@ -1146,9 +1271,11 @@
       "wait": "Tunggu pendapat {{name}}",
       "yes": "Sambut 💛",
       "youSaidYes": "Kamu bilang ya! Menunggu pendapat {{name}}."
-    }
+    },
+    "walkHint": "Ketuk tanah untuk berjalan"
   },
   "reunion": {
+    "deleteConfirm": "Hapus tugas ini?",
     "emptySubtitle": "Daftar periksa berdua: tiket, cuti, penginapan, ide jalan-jalan…",
     "emptyTitle": "Siapkan kunjungan berikutnya",
     "ideasToStart": "IDE UNTUK MEMULAI",
@@ -1198,6 +1325,13 @@
     "languageAuto": "Sesuai ponsel",
     "languageManual": "Dipilih manual",
     "languagePhone": "Bahasa ponsel",
+    "leaveBody": "Kamu tidak akan bisa lagi membuka pesan, foto, dan kenangan kalian. {{name}} tetap menyimpan yang sudah dibagikan. Untuk kembali, kamu perlu kode baru.",
+    "leaveBodyAlone": "Hanya kamu yang ada di ruang ini: semua isinya akan dihapus permanen.",
+    "leaveConfirm": "Keluar",
+    "leaveCouple": "Keluar dari pasangan",
+    "leaveCoupleSub": "Lepaskan dirimu dari ruang bersama ini",
+    "leaveFailed": "Gagal keluar dari pasangan. Coba lagi.",
+    "leaveTitle": "Keluar dari pasangan ini?",
     "locationDeniedBody": "Izinkan lokasi di pengaturan ponsel untuk mengaktifkan posisi otomatis.",
     "locationDeniedTitle": "Lokasi ditolak",
     "partnerFallback": "pasanganmu",

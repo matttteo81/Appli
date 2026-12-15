@@ -105,7 +105,9 @@ export function palette(species: string, color = 0): [string, string, string] {
 // Personnages
 // ----------------------------------------------------------------------
 
-export type HairStyle = 'short' | 'spiky' | 'curly' | 'bob' | 'long' | 'bun' | 'pony' | 'buzz';
+export type HairStyle =
+  | 'short' | 'spiky' | 'curly' | 'buzz' | 'quiff' | 'side'
+  | 'bob' | 'long' | 'bun' | 'pony' | 'braids' | 'wavy';
 export type EyeStyle = 'dot' | 'round' | 'happy' | 'lash';
 export type Outfit = 'tee' | 'hoodie' | 'dress' | 'overalls';
 
@@ -122,7 +124,12 @@ export type Look = {
 export const SKINS = ['#FFE3CC', '#F6CBA6', '#E5AC80', '#C98B5B', '#9C6542', '#6E452B'];
 export const HAIR_COLORS = ['#2B2118', '#5A3A22', '#8B5A2B', '#D9A441', '#F0DFA8', '#C2452D', '#E58FB0', '#7A6BD1', '#B9B9C4'];
 export const OUTFIT_COLORS = ['#F2A65A', '#EF8C7C', '#7FB0E0', '#A8C3A0', '#4A3B6B', '#F2D06B', '#FFFFFF', '#2E2B30'];
-export const HAIR_STYLES: HairStyle[] = ['short', 'spiky', 'curly', 'buzz', 'bob', 'long', 'bun', 'pony'];
+/** Coiffures proposées selon la silhouette choisie. */
+export const HAIR_BY_BODY: Record<Look['body'], HairStyle[]> = {
+  m: ['short', 'side', 'quiff', 'spiky', 'curly', 'buzz'],
+  f: ['long', 'wavy', 'bob', 'bun', 'pony', 'braids'],
+};
+export const HAIR_STYLES: HairStyle[] = [...HAIR_BY_BODY.m, ...HAIR_BY_BODY.f];
 export const EYE_STYLES: EyeStyle[] = ['dot', 'round', 'happy', 'lash'];
 export const OUTFITS: Outfit[] = ['tee', 'hoodie', 'dress', 'overalls'];
 
@@ -139,11 +146,11 @@ export const DEFAULT_LOOK: Look = {
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 
 export function randomLook(): Look {
-  const body = Math.random() < 0.5 ? 'm' : 'f';
+  const body: Look['body'] = Math.random() < 0.5 ? 'm' : 'f';
   return {
     body,
     skin: Math.floor(Math.random() * SKINS.length),
-    hair: body === 'f' ? pick(['bob', 'long', 'bun', 'pony', 'curly'] as HairStyle[]) : pick(['short', 'spiky', 'curly', 'buzz'] as HairStyle[]),
+    hair: pick(HAIR_BY_BODY[body]),
     hairColor: Math.floor(Math.random() * HAIR_COLORS.length),
     eyes: pick(EYE_STYLES),
     outfit: body === 'f' ? pick(OUTFITS) : pick(['tee', 'hoodie', 'overalls'] as Outfit[]),
@@ -168,6 +175,12 @@ export type RefugeRow = {
   started_at: string;
   next_visit_at: string;
   visits_count: number;
+  /** Graines du couple (batch32). */
+  seeds?: number;
+  /** Garde-manger : aliment → quantité (batch32). */
+  pantry?: Partial<Record<FoodId, number>>;
+  /** Produits des animaux à vendre (batch32). */
+  goods?: Partial<Record<GoodId, number>>;
 };
 
 export type RefugeAnimal = {
@@ -178,9 +191,54 @@ export type RefugeAnimal = {
   color: number;
   origin: 'start' | 'visit' | 'ferme';
   adopted_at: string;
+  /** Bonheur (0-100) au moment `happiness_at` ; baisse ensuite (batch31). */
+  happiness?: number;
+  happiness_at?: string;
+  /** Derniers soins de chacun : { user_id: { feed?: iso, pet?: iso } }. */
+  harvested_at?: string | null;
+  care?: Record<string, { feed?: string; pet?: string }>;
+};
+
+/** Le bonheur d'un animal maintenant (1 point de moins toutes les 90 min). */
+export function currentHappiness(a: RefugeAnimal, now = Date.now()): number {
+  if (a.happiness == null || !a.happiness_at) return 80;
+  const lost = Math.floor((now - Date.parse(a.happiness_at)) / 5_400_000);
+  return Math.max(0, Math.min(100, a.happiness - lost));
+}
+
+export type CareKind = 'feed' | 'pet';
+
+export type CareResult = {
+  ok: boolean;
+  reason?: 'cooldown';
+  next_at?: string;
+  gain?: number;
+  together?: boolean;
+  animal: RefugeAnimal;
 };
 
 export type Vote = 'yes' | 'no' | 'wait';
+
+/** Le choix du premier compagnon, à deux (batch30). */
+export type RefugeStart = {
+  couple_id: string;
+  options: { species: Species; color: number }[];
+  picks: Record<string, { species: Species; name: string }>;
+  first_by: string | null;
+  first_at: string | null;
+  created_at: string;
+};
+
+/** Délai après le premier choix avant que celui-ci l'emporte. */
+export const START_DEADLINE_MS = 4 * 60 * 60 * 1000;
+
+/** Tirage local (si le batch30 n'est pas encore installé). */
+export function localStartOptions(): RefugeStart['options'] {
+  return [...SPECIES]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 4)
+    .map((species) => ({ species, color: Math.floor(Math.random() * 4) }));
+}
 
 export type RefugeVisit = {
   id: string;
@@ -204,4 +262,116 @@ export function seeded(id: string, salt = 0) {
     h = Math.imul(h, 16777619);
   }
   return ((h >>> 0) % 10000) / 10000;
+}
+
+// ─── Marché : aliments, prix et préférences ─────────────────────────
+// Doit rester aligné avec _rf_food_price et _rf_food_loved (batch32).
+
+export type FoodId = 'carrot' | 'wheat' | 'corn' | 'cabbage' | 'tomato' | 'turnip' | 'milk';
+
+/** Aliments du marché : prix en graines et tuile du pack Kenney Tiny Farm. */
+export const FOODS: { id: FoodId; price: number; tile: number }[] = [
+  { id: 'carrot', price: 2, tile: 8 },
+  { id: 'wheat', price: 2, tile: 68 },
+  { id: 'corn', price: 3, tile: 32 },
+  { id: 'cabbage', price: 3, tile: 56 },
+  { id: 'tomato', price: 3, tile: 44 },
+  { id: 'turnip', price: 4, tile: 20 },
+  { id: 'milk', price: 4, tile: 123 },
+];
+
+export const LOVED_FOODS: Record<Species, FoodId[]> = {
+  dog: ['milk', 'carrot'],
+  cat: ['milk'],
+  rabbit: ['carrot', 'cabbage'],
+  hen: ['wheat', 'corn'],
+  pig: ['turnip', 'tomato'],
+  fox: ['corn', 'milk'],
+  hedgehog: ['tomato'],
+  duck: ['wheat'],
+  sheep: ['cabbage', 'wheat'],
+  owl: ['corn'],
+  panda: ['cabbage'],
+  frog: ['tomato'],
+};
+
+export type ShopResult = {
+  ok: boolean;
+  reason?: 'seeds' | 'pantry' | 'cooldown' | 'closed';
+  seeds: number;
+  pantry: Partial<Record<FoodId, number>>;
+};
+
+export type FeedResult = ShopResult & {
+  next_at?: string;
+  gain?: number;
+  loved?: boolean;
+  together?: boolean;
+  animal: RefugeAnimal;
+};
+
+// ─── Le marchand : un jour sur deux (heure de Paris) ────────────────
+// Doit rester aligné avec _rf_market_open (batch32).
+
+/** Numéro du jour (heure de Paris) depuis le 1er janvier 2026. */
+export function parisDayIndex(d = new Date()): number {
+  let ymd: string;
+  try {
+    ymd = d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+  } catch {
+    ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  return Math.round((Date.parse(`${ymd}T00:00:00Z`) - Date.parse('2026-01-01T00:00:00Z')) / 86400000);
+}
+export const marketOpen = (d = new Date()) => parisDayIndex(d) % 2 === 0;
+/** Une fois sur deux, c'est la vieille dame qui tient le stand. */
+export const vendorIsLady = (d = new Date()) => Math.floor(parisDayIndex(d) / 2) % 2 === 1;
+
+// ─── Produits des animaux (notre marché) ────────────────────────────
+// Doit rester aligné avec _rf_product, _rf_product_every, _rf_good_price.
+
+export type GoodId = 'egg' | 'wool' | 'lard';
+
+export const GOODS: { id: GoodId; emoji: string; price: number; every: string }[] = [
+  { id: 'egg', emoji: '🥚', price: 4, every: '1d' },
+  { id: 'wool', emoji: '🧶', price: 10, every: '3d' },
+  { id: 'lard', emoji: '🥓', price: 12, every: '3d' },
+];
+
+export const PRODUCT_OF: Partial<Record<Species, GoodId>> = { hen: 'egg', duck: 'egg', sheep: 'wool', pig: 'lard' };
+
+export type HarvestResult = {
+  ok: boolean;
+  reason?: 'none' | 'cooldown' | 'sad';
+  next_at?: string;
+  good?: GoodId;
+  goods: Partial<Record<GoodId, number>>;
+  animal: RefugeAnimal;
+};
+
+export type SellResult = {
+  ok: boolean;
+  reason?: 'stock';
+  seeds: number;
+  goods: Partial<Record<GoodId, number>>;
+  earned?: number;
+};
+
+// ─── Humeur des animaux (vue du refuge) ─────────────────────────────
+
+export type Mood = 'happy' | 'content' | 'meh' | 'sad' | 'angry';
+
+export const MOOD_EMOJI: Record<Mood, string> = { happy: '😄', content: '🙂', meh: '😒', sad: '😢', angry: '😠' };
+
+/**
+ * L'humeur du moment, d'après le bonheur et le caractère de l'animal : un
+ * animal malheureux devient triste, ou grognon s'il a mauvais caractère.
+ */
+export function animalMood(a: RefugeAnimal): Mood {
+  const h = currentHappiness(a);
+  const grumpy = seeded(a.id, 9) < 0.3;
+  if (h >= 75) return 'happy';
+  if (h >= 55) return 'content';
+  if (h >= 40) return 'meh';
+  return grumpy ? 'angry' : 'sad';
 }
