@@ -21,14 +21,18 @@
         "NSPhotoLibraryUsageDescription": "Fil a besoin d'accéder à tes photos pour les ajouter à votre album partagé.",
         "NSCameraUsageDescription": "Fil peut utiliser l'appareil photo pour ajouter des photos à votre album partagé.",
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
       }
     },
     "android": {
       "package": "com.matteo81.fil",
       "adaptiveIcon": {
-        "backgroundColor": "#1B1B3A",
+        "backgroundColor": "#F7F4F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -55,9 +59,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#D8C7AC",
+          "backgroundColor": "#F7F4F5",
           "dark": {
-            "backgroundColor": "#D8C7AC"
+            "backgroundColor": "#F7F4F5"
           }
         }
       ],
