@@ -62,7 +62,7 @@ export function SharedSongCard({
     if (!couple) return;
     load();
     const ch = supabase
-      .channel(`songs-${couple.id}`)
+      .channel(`songs-${couple.id}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'shared_songs', filter: `couple_id=eq.${couple.id}` },

@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { Toast } from '../Toast';
 import { Critter } from './Critter';
 import { KTile, TileCanvas, TILES, type TileCell } from './VillageScene';
+import type { HerdBus } from '../../lib/villagePresence';
 import { colors } from '../../theme/colors';
 import { fonts, radius, spacing } from '../../theme/typography';
 import { useT } from '../../i18n';
@@ -38,6 +39,8 @@ export function RefugeView({
   animals,
   pantry,
   night,
+  asleep,
+  bus,
   selectedId,
   onSelect,
   onPet,
@@ -53,6 +56,10 @@ export function RefugeView({
   /** null tant que le garde-manger n'est pas installé sur le serveur. */
   pantry: Partial<Record<FoodId, number>> | null;
   night: boolean;
+  /** Les animaux dorment (même réponse sur les deux téléphones). */
+  asleep: boolean;
+  /** Pour que l'enclos vive pareil chez l'autre. */
+  bus: HerdBus;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onPet: (a: RefugeAnimal) => void;
@@ -106,7 +113,7 @@ export function RefugeView({
 
   const selected = animals.find((a) => a.id === selectedId) ?? null;
   const size = tile * 1.5;
-  const herd = useHerd(animals, area, size, night, !visible, selected?.id ?? null);
+  const herd = useHerd(animals, area, size, asleep, !visible, selected?.id ?? null, bus);
 
   // « Capturer le moment » : une photo de l'enclos, rangée dans notre maison.
   const sceneRef = useRef<View>(null);
@@ -246,8 +253,22 @@ type Fx = { bubble?: string; left: boolean };
  * jouer avec les autres, les tristes s'isolent, les grognons chargent et
  * font fuir les autres. Quand deux animaux se rencontrent, ils réagissent
  * selon leurs deux humeurs.
+ *
+ * Quand l'enclos est ouvert sur les deux téléphones, un seul décide (le
+ * « meneur ») et envoie chaque geste à l'autre, qui le rejoue : on voit donc
+ * la même scène. Les positions voyagent en proportion de l'enclos (0 à 1),
+ * car les écrans n'ont pas tous la même taille.
  */
-function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: boolean, paused: boolean, heldId: string | null) {
+type Op =
+  | { k: 'move'; id: string; x: number; y: number; ms: number }
+  | { k: 'say'; id: string; b: string; ms: number }
+  | { k: 'jump'; id: string; n: number }
+  | { k: 'shake'; id: string }
+  | { k: 'face'; id: string; left: boolean };
+/** Sans nouvelles depuis ce délai, l'autre n'est plus dans l'enclos. */
+const PEER_MS = 7000;
+
+function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: boolean, paused: boolean, heldId: string | null, bus: HerdBus) {
   const pos = useRef(new Map<string, Animated.ValueXY>()).current;
   const hop = useRef(new Map<string, Animated.Value>()).current;
   const at = useRef(new Map<string, { x: number; y: number }>()).current;
@@ -258,6 +279,32 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
   held.current = heldId;
   const [fx, setFx] = useState<Record<string, Fx>>({});
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /** Les autres téléphones dans l'enclos : dernier signe de vie et animal choisi. */
+  const peers = useRef(new Map<string, { at: number; held: string | null }>()).current;
+  const outbox = useRef<Op[]>([]);
+  /** Vrai pendant qu'on rejoue un geste reçu (pour ne pas le renvoyer). */
+  const replaying = useRef(false);
+  const livePeers = () => {
+    const now = Date.now();
+    peers.forEach((p, d) => { if (now - p.at > PEER_MS) peers.delete(d); });
+    return [...peers.keys()];
+  };
+  const isLeader = () => livePeers().every((d) => bus.device < d);
+  const heldByPeer = (id: string) => livePeers().some((d) => peers.get(d)?.held === id);
+  /** Envoie un geste à l'autre ; ceux d'un même instant partent ensemble. */
+  const share = (op: Op) => {
+    if (replaying.current || livePeers().length === 0) return;
+    outbox.current.push(op);
+    if (outbox.current.length > 1) return;
+    setTimeout(() => {
+      const ops = outbox.current;
+      outbox.current = [];
+      bus.send({ t: 'ops', ops });
+    }, 0);
+  };
+  const spanX = Math.max(1, area.x1 - size - area.x0);
+  const spanY = Math.max(1, area.y1 - size - area.y0);
+  const toShare = (p: { x: number; y: number }) => ({ x: (p.x - area.x0) / spanX, y: (p.y - area.y0) / spanY });
 
   // Positions de départ, en grille.
   animals.forEach((a, index) => {
@@ -276,6 +323,7 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
     timers.current.push(setTimeout(fn, ms));
   };
   const say = (id: string, bubble: string, ms = 2600) => {
+    share({ k: 'say', id, b: bubble, ms });
     setFx((f) => ({ ...f, [id]: { ...(f[id] ?? { left: false }), bubble } }));
     later(ms, () => setFx((f) => (f[id]?.bubble === bubble ? { ...f, [id]: { ...f[id], bubble: undefined } } : f)));
   };
@@ -284,12 +332,14 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
     y: Math.max(area.y0, Math.min(area.y1 - size, p.y)),
   });
   /** Se déplacer vers un point ; renvoie la durée du trajet. */
-  const move = (id: string, to0: { x: number; y: number }, speed = 1, force = false) => {
-    if (id === held.current && !force) return 0; // on s'occupe de lui : il ne bouge pas
+  const move = (id: string, to0: { x: number; y: number }, speed = 1, force = false, fixedMs?: number) => {
+    // On s'occupe de lui (ici ou sur l'autre téléphone) : il ne bouge pas.
+    if (!force && (id === held.current || (!replaying.current && heldByPeer(id)))) return 0;
     const from = at.get(id)!;
     const to = clamp(to0);
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const dur = Math.max(500, (dist * 16) / speed);
+    const dur = fixedMs ?? Math.max(500, (dist * 16) / speed);
+    share({ k: 'move', id, ...toShare(to), ms: Math.round(dur) });
     at.set(id, to);
     trip.set(id, { from, to, t0: Date.now(), dur });
     busy.set(id, Date.now() + dur + 600);
@@ -298,6 +348,7 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
     return dur;
   };
   const jump = (id: string, times = 2) => {
+    share({ k: 'jump', id, n: times });
     const v = hop.get(id)!;
     const one = [
       Animated.timing(v, { toValue: -size * 0.22, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -306,10 +357,15 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
     Animated.sequence(Array.from({ length: times }).flatMap(() => one)).start();
   };
   const shake = (id: string) => {
+    share({ k: 'shake', id });
     const v = hop.get(id)!;
     Animated.sequence(
       [-3, 3, -3, 3, 0].map((y) => Animated.timing(v, { toValue: y, duration: 60, useNativeDriver: true })),
     ).start();
+  };
+  const face = (id: string, left: boolean) => {
+    share({ k: 'face', id, left });
+    setFx((f) => ({ ...f, [id]: { ...(f[id] ?? {}), left } }));
   };
   const randomSpot = () => ({
     x: area.x0 + Math.random() * (area.x1 - area.x0 - size),
@@ -363,7 +419,7 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
       const dur = move(a.id, { x: pf.x + side * size * 0.8, y: pf.y + 4 }, mood === 'happy' ? 1.4 : 1);
       if (mood === 'happy') say(a.id, '😄', dur);
       later(dur, () => {
-        setFx((f) => ({ ...f, [a.id]: { ...(f[a.id] ?? {}), left: side < 0 ? false : true } }));
+        face(a.id, side > 0);
         meet(a, friend);
       });
       busy.set(friend.id, Date.now() + dur + 2500);
@@ -419,6 +475,7 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
     const here = at.get(id)!;
     const maxY = area.y0 + (area.y1 - area.y0) * 0.4;
     if (here.y > maxY) move(id, { x: here.x, y: maxY }, 2.5, true);
+    else if (tr && Date.now() - tr.t0 < tr.dur) share({ k: 'move', id, ...toShare(here), ms: 200 });
   };
   const holdRef = useRef(hold);
   holdRef.current = hold;
@@ -433,17 +490,78 @@ function useHerd(animals: RefugeAnimal[], area: Area, size: number, asleep: bool
 
   const latest = useRef(act);
   latest.current = act;
+
+  /** Rejoue les gestes décidés par l'autre téléphone. */
+  const replay = (ops: Op[]) => {
+    replaying.current = true;
+    try {
+      ops.forEach((op) => {
+        if (!pos.has(op.id)) return; // animal pas encore chargé ici
+        if (op.k === 'move') move(op.id, { x: area.x0 + op.x * spanX, y: area.y0 + op.y * spanY }, 1, false, op.ms);
+        else if (op.k === 'say') say(op.id, op.b, op.ms);
+        else if (op.k === 'jump') jump(op.id, op.n);
+        else if (op.k === 'shake') shake(op.id);
+        else face(op.id, op.left);
+      });
+    } finally {
+      replaying.current = false;
+    }
+  };
+  /** Où en est chaque animal, pour un téléphone qui arrive. */
+  const snapshot = (): Op[] =>
+    [...at.entries()].map(([id, p]) => {
+      const tr = trip.get(id);
+      return { k: 'move', id, ...toShare(p), ms: Math.max(500, tr ? Math.round(tr.t0 + tr.dur - Date.now()) : 0) };
+    });
+  const brain = useRef({ replay, snapshot, isLeader, heldByPeer });
+  brain.current = { replay, snapshot, isLeader, heldByPeer };
+
+  // Signes de vie entre les deux téléphones tant que l'enclos est ouvert.
+  useEffect(() => {
+    if (paused) return;
+    const ping = (hi: boolean) => bus.send({ t: 'on', hi, held: held.current });
+    const stop = bus.listen((m) => {
+      const from = String(m.d ?? '');
+      if (!from) return;
+      if (m.t === 'off') {
+        peers.delete(from);
+      } else if (m.t === 'on') {
+        // Celui qui arrive reprend la scène de celui qui était déjà là.
+        const leads = brain.current.isLeader();
+        peers.set(from, { at: Date.now(), held: typeof m.held === 'string' ? m.held : null });
+        if (m.hi) {
+          ping(false);
+          if (leads) bus.send({ t: 'ops', ops: brain.current.snapshot() });
+        }
+      } else if (m.t === 'ops' && Array.isArray(m.ops)) {
+        brain.current.replay(m.ops as Op[]);
+      }
+    });
+    ping(true);
+    const beat = setInterval(() => ping(false), 2500);
+    return () => {
+      stop();
+      clearInterval(beat);
+      bus.send({ t: 'off' });
+      peers.clear();
+    };
+  }, [paused, bus, peers]);
+
+  // L'autre sait tout de suite de quel animal je m'occupe.
+  useEffect(() => {
+    if (!paused) bus.send({ t: 'on', hi: false, held: heldId });
+  }, [heldId, paused, bus]);
   useEffect(() => {
     if (asleep || paused || animals.length === 0) return;
     let alive = true;
     const tick = () => {
       if (!alive) return;
       const now = Date.now();
-      const free = animals.filter((a) => a.id !== held.current && (busy.get(a.id) ?? 0) < now);
-      if (free.length) latest.current(free[Math.floor(Math.random() * free.length)]);
+      const free = animals.filter((a) => a.id !== held.current && !brain.current.heldByPeer(a.id) && (busy.get(a.id) ?? 0) < now);
+      if (free.length && brain.current.isLeader()) latest.current(free[Math.floor(Math.random() * free.length)]);
       next = setTimeout(tick, 900 + Math.random() * 1400);
     };
-    let next = setTimeout(tick, 600);
+    let next = setTimeout(tick, 1200); // laisse à l'autre le temps de se signaler
     return () => {
       alive = false;
       clearTimeout(next);

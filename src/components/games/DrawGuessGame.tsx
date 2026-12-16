@@ -57,7 +57,7 @@ export function DrawGuessGame() {
     };
     load();
     const channel = supabase
-      .channel(`pict-${couple.id}`)
+      .channel(`pict-${couple.id}-${Math.random().toString(36).slice(2, 8)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'pictionary', filter: `couple_id=eq.${couple.id}` },

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { VillageScene, MAP, TILE } from './VillageScene';
 import { Critter } from './Critter';
@@ -25,6 +25,8 @@ const area = (a: { c: number; r: number; w: number; h: number }) => ({ x: a.c * 
 type Props = {
   width: number;
   night: boolean;
+  /** Les animaux dorment (même réponse sur les deux téléphones). */
+  asleep: boolean;
   /** Rangées de décor ajoutées au-dessus / en dessous pour remplir l'écran. */
   extraTop?: number;
   extraBottom?: number;
@@ -127,7 +129,7 @@ export function Village(props: Props) {
 
       {/* Les animaux qui se promènent dans l'enclos */}
       {props.animals.map((a, i) => (
-        <Wanderer key={a.id} animal={a} k={k} index={i} sleepy={night} onPet={props.onPet} />
+        <Wanderer key={a.id} animal={a} k={k} index={i} sleepy={night} asleep={props.asleep} onPet={props.onPet} />
       ))}
 
       {/* Nous deux, devant la maison */}
@@ -175,11 +177,30 @@ function Spot({
   );
 }
 
+const ease = Easing.inOut(Easing.sin);
+/** Durée d'une étape de balade (repos + trajet). */
+const STROLL_MS = 5600;
+
+/** L'étape de balade d'un animal à une heure donnée (positions de -1 à 1). */
+function strollAt(id: string, now: number) {
+  const shift = Math.floor(seeded(id, 5) * STROLL_MS);
+  const n = Math.floor((now + shift) / STROLL_MS);
+  const begin = n * STROLL_MS - shift;
+  const spot = (i: number) => seeded(`${i}:${id}`, 7) * 2 - 1;
+  return {
+    from: spot(n - 1),
+    to: spot(n),
+    start: begin + 400 + seeded(`${n}:${id}`, 8) * 1800,
+    dur: 2400 + seeded(`${n}:${id}`, 9) * 900,
+    end: begin + STROLL_MS,
+  };
+}
+
 /** Un animal qui se balade dans l'enclos ; on peut le caresser. */
 function Wanderer({
-  animal, k, index, sleepy, onPet,
+  animal, k, index, sleepy, asleep, onPet,
 }: {
-  animal: RefugeAnimal; k: number; index: number; sleepy: boolean; onPet?: (a: RefugeAnimal) => void;
+  animal: RefugeAnimal; k: number; index: number; sleepy: boolean; asleep: boolean; onPet?: (a: RefugeAnimal) => void;
 }) {
   const sad = currentHappiness(animal) < 35;
   const size = 38 * k;
@@ -199,29 +220,54 @@ function Wanderer({
   const heart = useRef(new Animated.Value(0)).current;
   const [dir, setDir] = useState(seeded(animal.id, 3) > 0.5);
 
-  const last = useRef(0);
+  // La balade dépend seulement de l'heure et de l'animal (aucun hasard) : les
+  // deux téléphones montrent donc le même mouvement, sans rien s'envoyer.
   useEffect(() => {
-    if (sleepy) return;
+    if (asleep) {
+      Animated.timing(walk, { toValue: 0, duration: 1200, easing: ease, useNativeDriver: true }).start();
+      return;
+    }
     let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
     const loop = () => {
       if (!alive) return;
-      const to = Math.random() * 2 - 1; // -1 … 1
-      setDir(to > last.current);
-      last.current = to;
-      Animated.timing(walk, {
-        toValue: to,
-        duration: 2600 + Math.random() * 2000,
-        delay: 800 + Math.random() * 2400,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: true,
-      }).start(({ finished }) => finished && loop());
+      const now = Date.now();
+      const step = strollAt(animal.id, now);
+      setDir(step.to > step.from);
+      walk.stopAnimation();
+      if (now < step.start) {
+        // Il se repose avant de repartir.
+        walk.setValue(step.from);
+        timer = setTimeout(loop, step.start - now + 5);
+        return;
+      }
+      const u0 = Math.min(1, (now - step.start) / step.dur);
+      const e0 = ease(u0);
+      walk.setValue(step.from + (step.to - step.from) * e0);
+      if (u0 < 1) {
+        // On peut arriver en cours de route : on reprend la courbe où elle en est.
+        Animated.timing(walk, {
+          toValue: step.to,
+          duration: step.dur * (1 - u0),
+          easing: (v) => (e0 >= 1 ? 1 : (ease(u0 + (1 - u0) * v) - e0) / (1 - e0)),
+          useNativeDriver: true,
+        }).start();
+      }
+      timer = setTimeout(loop, step.end - now + 5);
     };
     loop();
+    const app = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      clearTimeout(timer);
+      loop();
+    });
     return () => {
       alive = false;
+      clearTimeout(timer);
+      app.remove();
       walk.stopAnimation();
     };
-  }, [sleepy, walk]);
+  }, [asleep, walk, animal.id]);
 
   const pet = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});

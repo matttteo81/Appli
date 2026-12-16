@@ -41,14 +41,15 @@ export default function CineADeux() {
   }, []);
 
   // chargement + temps réel de la séance + réactions
+  const coupleId = couple?.id;
   useEffect(() => {
-    if (!couple) return;
+    if (!coupleId) return;
     let active = true;
     (async () => {
       const { data } = await supabase
         .from('watch_sessions')
         .select('*')
-        .eq('couple_id', couple.id)
+        .eq('couple_id', coupleId)
         .maybeSingle();
       if (active) {
         setSession((data as WatchSession) ?? null);
@@ -57,10 +58,10 @@ export default function CineADeux() {
     })();
 
     const channel = supabase
-      .channel(`watch-${couple.id}`)
+      .channel(`watch-${coupleId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'watch_sessions', filter: `couple_id=eq.${couple.id}` },
+        { event: '*', schema: 'public', table: 'watch_sessions', filter: `couple_id=eq.${coupleId}` },
         (payload) => setSession(payload.new as WatchSession),
       )
       .on('broadcast', { event: 'reaction' }, ({ payload }) => {
@@ -72,7 +73,7 @@ export default function CineADeux() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [couple]);
+  }, [coupleId]);
 
   const addFloat = (emoji: string) => {
     const id = Date.now() + Math.random();

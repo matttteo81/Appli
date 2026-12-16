@@ -55,8 +55,15 @@ import {
 import { t as tt, useT } from '../../src/i18n';
 import { longDate, timeOf } from '../../src/i18n/format';
 
-function isNight(d = new Date()) {
-  const h = d.getHours();
+function isNight(timezone?: string | null) {
+  let h = new Date().getHours();
+  if (timezone) {
+    try {
+      h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+    } catch {
+      // fuseau inconnu : l'heure du téléphone
+    }
+  }
   return h < 7 || h >= 21;
 }
 
@@ -87,7 +94,21 @@ export default function RefugeScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [market, setMarket] = useState(false);
   const [panel, setPanel] = useState<'board' | 'ourMarket' | 'house' | null>(null);
-  const [night] = useState(isNight());
+  const [night, setNight] = useState(isNight());
+  // Les animaux ne dorment que s'il fait nuit chez vous deux : sinon ils
+  // dormiraient sur un écran et marcheraient sur l'autre.
+  const [asleep, setAsleep] = useState(false);
+  const myZone = profile?.timezone;
+  const theirZone = partner?.timezone ?? myZone;
+  useEffect(() => {
+    const check = () => {
+      setNight(isNight());
+      setAsleep(isNight(myZone) && isNight(theirZone));
+    };
+    check();
+    const every = setInterval(check, 30000);
+    return () => clearInterval(every);
+  }, [myZone, theirZone]);
   // Choix du premier compagnon (à deux). `legacy` : batch30 pas encore installé.
   const [startState, setStartState] = useState<(RefugeStart & { legacy?: boolean }) | null>(null);
   const [giftOpened, setGiftOpened] = useState<boolean | null>(null);
@@ -102,14 +123,14 @@ export default function RefugeScreen() {
 
   const myLook = profile ? looks[profile.id] ?? null : null;
   const theirLook = partner ? looks[partner.id] ?? null : null;
-  const village = useVillagePresence(couple?.id, profile?.id, partner?.id);
+  const village = useVillagePresence(couple?.id, profile?.id);
 
   const loadAll = useCallback(async () => {
     if (!couple || !profile) return;
     const ids = [profile.id, partner?.id].filter(Boolean) as string[];
     const [r, a, av] = await Promise.all([
       supabase.from('refuge').select('*').eq('couple_id', couple.id).maybeSingle(),
-      supabase.from('refuge_animals').select('*').eq('couple_id', couple.id).order('adopted_at'),
+      supabase.from('refuge_animals').select('*').eq('couple_id', couple.id).order('adopted_at').order('id'),
       supabase.from('refuge_avatars').select('user_id, look').in('user_id', ids),
     ]);
     if (r.error && /refuge/.test(r.error.message) && /exist|schema/i.test(r.error.message)) {
@@ -146,7 +167,7 @@ export default function RefugeScreen() {
         const again = await supabase.from('refuge').select('*').eq('couple_id', couple.id).maybeSingle();
         if (again.data) {
           setRefuge(again.data as RefugeRow);
-          const a2 = await supabase.from('refuge_animals').select('*').eq('couple_id', couple.id).order('adopted_at');
+          const a2 = await supabase.from('refuge_animals').select('*').eq('couple_id', couple.id).order('adopted_at').order('id');
           setAnimals((a2.data as RefugeAnimal[]) ?? []);
         }
         setStartState(st.data as RefugeStart);
@@ -168,7 +189,7 @@ export default function RefugeScreen() {
     if (!couple) return;
     loadAll();
     const ch = supabase
-      .channel(`refuge-${couple.id}`)
+      .channel(`refuge-${couple.id}-${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'refuge_animals', filter: `couple_id=eq.${couple.id}` }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'refuge', filter: `couple_id=eq.${couple.id}` }, () => loadAll())
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'refuge_visits', filter: `couple_id=eq.${couple.id}` }, (p) => {
@@ -471,6 +492,7 @@ export default function RefugeScreen() {
         <Village
           width={width}
           night={night}
+          asleep={asleep}
           extraTop={extraTop}
           extraBottom={extraBottom}
           me={{ look: myLook, name: t('common.you'), pos: village.me }}
@@ -570,6 +592,8 @@ export default function RefugeScreen() {
         animals={animals}
         pantry={refuge.pantry ?? null}
         night={night}
+        asleep={asleep}
+        bus={village.bus}
         selectedId={picked}
         onSelect={setPicked}
         onPet={(a) => care(a, 'pet')}

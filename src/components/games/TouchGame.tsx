@@ -52,21 +52,25 @@ export function TouchGame() {
     setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), 260);
   }, [beat]);
 
+  // Par identifiant : les objets changent à chaque rafraîchissement, et
+  // rouvrir aussitôt un canal du même nom le laisserait muet.
+  const coupleId = couple?.id;
+  const myId = profile?.id;
   useEffect(() => {
-    if (!couple || !profile) return;
-    const ch = supabase.channel(`touch-${couple.id}`, { config: { presence: { key: profile.id } } });
+    if (!coupleId || !myId) return;
+    const ch = supabase.channel(`touch-${coupleId}`, { config: { presence: { key: myId } } });
     ch.on('broadcast', { event: 'touch' }, ({ payload }) => {
-      if (payload?.from === profile.id) return;
+      if (payload?.from === myId) return;
       addRipple(payload.x * size.current.w, payload.y * size.current.h, false);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     })
       .on('broadcast', { event: 'beat' }, ({ payload }) => {
-        if (payload?.from === profile.id) return;
+        if (payload?.from === myId) return;
         heartbeat();
       })
       .on('presence', { event: 'sync' }, () => {
         const state = ch.presenceState();
-        setHere(Object.keys(state).some((k) => k !== profile.id));
+        setHere(Object.keys(state).some((k) => k !== myId));
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') ch.track({ at: Date.now() });
@@ -76,7 +80,7 @@ export function TouchGame() {
       supabase.removeChannel(ch);
       channel.current = null;
     };
-  }, [couple, profile, addRipple, heartbeat]);
+  }, [coupleId, myId, addRipple, heartbeat]);
 
   const invite = (kind: 'touch' | 'beat') => {
     if (here || Date.now() - lastPush.current < PUSH_EVERY_MS) return;
