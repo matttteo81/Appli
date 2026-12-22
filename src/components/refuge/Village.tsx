@@ -7,7 +7,7 @@ import { Avatar, avatarPalette, buildAvatar } from './Avatar';
 import { fonts } from '../../theme/typography';
 import { currentHappiness, seeded, vendorIsLady, type Look, type RefugeAnimal, type RefugeVisit } from '../../lib/refuge';
 import { useT } from '../../i18n';
-import type { VPos } from '../../lib/villagePresence';
+import { SAY_MS, type Said, type VPos } from '../../lib/villagePresence';
 
 /** Zone où l'on peut marcher (unités du dessin). */
 const WALK = { minX: 14, maxX: 346, minY: 196, maxY: 515 };
@@ -30,8 +30,8 @@ type Props = {
   /** Rangées de décor ajoutées au-dessus / en dessous pour remplir l'écran. */
   extraTop?: number;
   extraBottom?: number;
-  me: { look: Look | null; name: string; pos: VPos };
-  partner: { look: Look | null; name: string; pos: VPos; here: boolean };
+  me: { look: Look | null; name: string; pos: VPos; said?: Said | null };
+  partner: { look: Look | null; name: string; pos: VPos; here: boolean; said?: Said | null };
   /** Toucher le sol : mon personnage y marche. */
   onWalk?: (p: VPos) => void;
   animals: RefugeAnimal[];
@@ -142,9 +142,10 @@ export function Village(props: Props) {
           name={props.partner.name}
           online={props.partner.here}
           away={!props.partner.here}
+          said={props.partner.said}
         />
       ) : null}
-      <Person k={k} pos={props.me.pos} look={props.me.look} name={props.me.name} onPress={props.onMe} />
+      <Person k={k} pos={props.me.pos} look={props.me.look} name={props.me.name} onPress={props.onMe} said={props.me.said} />
 
       {/* Un visiteur attend au portail */}
       {props.visit ? <Visitor k={k} visit={props.visit} onPress={props.onVisitor} /> : null}
@@ -320,9 +321,9 @@ function Wanderer({
 }
 
 function Person({
-  k, pos, look, name, onPress, online, away,
+  k, pos, look, name, onPress, online, away, said,
 }: {
-  k: number; pos: VPos; look: Look | null; name: string; onPress?: () => void; online?: boolean; away?: boolean;
+  k: number; pos: VPos; look: Look | null; name: string; onPress?: () => void; online?: boolean; away?: boolean; said?: Said | null;
 }) {
   const bob = useRef(new Animated.Value(0)).current;
   const at = useRef(new Animated.ValueXY(pos)).current;
@@ -372,7 +373,6 @@ function Person({
         top: 0,
         width: box,
         alignItems: 'center',
-        opacity: away ? 0.6 : 1,
         transform: [
           // pos = les pieds du personnage
           { translateX: Animated.add(Animated.multiply(at.x, k), -box / 2) },
@@ -381,7 +381,8 @@ function Person({
         ],
       }}
     >
-      <Pressable onPress={onPress} disabled={!onPress} accessibilityLabel={name}>
+      {said ? <SpeechBubble key={said.id} text={said.text} box={box} /> : null}
+      <Pressable onPress={onPress} disabled={!onPress} accessibilityLabel={name} style={{ opacity: away ? 0.6 : 1 }}>
         <View style={{ transform: [{ scaleX: facingLeft ? -1 : 1 }] }}>
           <Avatar look={look} size={w} />
         </View>
@@ -393,6 +394,46 @@ function Person({
           {name}
         </Text>
       </View>
+    </Animated.View>
+  );
+}
+
+const BUBBLE_W = 210;
+
+/** Une bulle de parole au-dessus d'une tête : elle apparaît, puis s'efface au bout de 10 s. */
+function SpeechBubble({ text, box }: { text: string; box: number }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.sequence([
+      Animated.spring(pop, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }),
+      Animated.delay(SAY_MS - 900),
+      Animated.timing(pop, { toValue: 0, duration: 500, useNativeDriver: true }),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [pop]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={{
+        position: 'absolute',
+        bottom: '100%',
+        left: (box - BUBBLE_W) / 2,
+        width: BUBBLE_W,
+        alignItems: 'center',
+        zIndex: 5,
+        opacity: pop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+        transform: [
+          { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) },
+          { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+        ],
+      }}
+    >
+      <View style={styles.say}>
+        <Text style={styles.sayTxt}>{text}</Text>
+      </View>
+      <View style={styles.sayTail} />
     </Animated.View>
   );
 }
@@ -478,4 +519,29 @@ const styles = StyleSheet.create({
     borderColor: '#26203a',
   },
   bubbleTxt: { fontFamily: fonts.bodyBold, fontSize: 13, color: '#1B1B3A' },
+  say: {
+    maxWidth: BUBBLE_W,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#26203a',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    shadowColor: '#26203a',
+    shadowOpacity: 0.25,
+    shadowRadius: 0,
+    shadowOffset: { width: 2, height: 2 },
+  },
+  sayTxt: { fontFamily: fonts.bodySemiBold, fontSize: 13, lineHeight: 17, color: '#1B1B3A', textAlign: 'center' },
+  sayTail: {
+    width: 10,
+    height: 10,
+    marginTop: -6,
+    marginBottom: 2,
+    backgroundColor: '#FFFFFF',
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: '#26203a',
+    transform: [{ rotate: '45deg' }],
+  },
 });

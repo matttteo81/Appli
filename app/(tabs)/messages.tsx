@@ -47,6 +47,14 @@ import { sendAttention } from '../../src/lib/nudges';
 import { pushToPartner } from '../../src/lib/push';
 import { toast } from '../../src/store/toast';
 import { VoiceRecorder } from '../../src/components/VoiceRecorder';
+import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
+import { HoldToTalk } from '../../src/components/chat/HoldToTalk';
+import { VoiceBubble } from '../../src/components/chat/VoiceBubble';
+import { KeyboardIcon, PlusIcon, SmileIcon, VoiceIcon } from '../../src/components/chat/ComposerIcons';
+import { isVoiceNote, uploadVoiceNote, voiceSeconds } from '../../src/lib/voiceNote';
+import { StickerPicker } from '../../src/components/chat/StickerPicker';
+import { Sticker } from '../../src/components/chat/Sticker';
+import { isSticker, stickerCode, stickerValue } from '../../src/lib/stickers';
 import { usePartnerPresence } from '../../src/hooks/usePartnerPresence';
 import { TypingBubble } from '../../src/components/TypingBubble';
 import { lang, useT } from '../../src/i18n';
@@ -195,6 +203,15 @@ export default function Messages() {
   const [missSending, setMissSending] = useState(false);
   const [missOpen, setMissOpen] = useState(false);
   const [recorderOpen, setRecorderOpen] = useState(false);
+  // Vocaux : mode « maintenir pour parler » et lecture (un seul lecteur pour tout l'écran).
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceSending, setVoiceSending] = useState(false);
+  // Vocal enregistré, pas encore envoyé : on peut l'écouter ou le jeter.
+  const [voiceDraft, setVoiceDraft] = useState<{ uri: string; seconds: number } | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const voicePlayer = useAudioPlayer(null);
+  const voiceStatus = useAudioPlayerStatus(voicePlayer);
   const presence = usePartnerPresence();
 
   // ── Accusé de lecture ───────────────────────────────────────────────────
@@ -455,6 +472,78 @@ export default function Messages() {
     }
   };
 
+  // Fin du vocal en cours de lecture.
+  useEffect(() => {
+    if (voiceStatus.didJustFinish) setPlayingId(null);
+  }, [voiceStatus.didJustFinish]);
+
+  const playVoice = async (id: string, uri: string | undefined) => {
+    if (!uri) return;
+    if (playingId === id) {
+      voicePlayer.pause();
+      setPlayingId(null);
+      return;
+    }
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+      voicePlayer.replace({ uri });
+      voicePlayer.play();
+      setPlayingId(id);
+    } catch {
+      toast(t('messages.voicePlayFailed'));
+    }
+  };
+
+  /** Jeter le vocal enregistré sans l'envoyer. */
+  const discardVoice = () => {
+    if (playingId === 'draft') {
+      voicePlayer.pause();
+      setPlayingId(null);
+    }
+    setVoiceDraft(null);
+  };
+
+  const sendDraftVoice = async () => {
+    if (!voiceDraft) return;
+    const { uri, seconds } = voiceDraft;
+    discardVoice();
+    await sendVoice(uri, seconds);
+  };
+
+  const sendSticker = async (code: string) => {
+    setStickerOpen(false);
+    if (!couple || !profile) return;
+    measureComposer();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const replyId = replyTo?.id ?? null;
+    setReplyTo(null);
+    const { error } = await supabase.from('messages').insert({
+      couple_id: couple.id, author_id: profile.id, body: null, image_url: stickerValue(code), reply_to: replyId,
+    });
+    if (error) Alert.alert(t('common.oops'), t('messages.notSent'));
+    else pushToPartner(partner?.id, `💬 ${profile.display_name}`, t('messages.pushSticker'), 'message');
+  };
+
+  const sendVoice = async (uri: string, seconds: number) => {
+    if (!couple || !profile) return;
+    setVoiceSending(true);
+    measureComposer();
+    const replyId = replyTo?.id ?? null;
+    setReplyTo(null);
+    try {
+      const url = await uploadVoiceNote(couple.id, uri, seconds);
+      const { error } = await supabase.from('messages').insert({
+        couple_id: couple.id, author_id: profile.id, body: null, image_url: url, reply_to: replyId,
+      });
+      if (error) throw error;
+      pushToPartner(partner?.id, `💬 ${profile.display_name}`, t('messages.pushVoice'), 'message');
+    } catch {
+      Alert.alert(t('common.oops'), t('messages.notSent'));
+    } finally {
+      setVoiceSending(false);
+    }
+  };
+
   const removeMessage = (message: Message) => {
     setActionMsg(null);
     Alert.alert(t('messages.deleteTitle'), t('messages.deleteBody'), [
@@ -464,12 +553,15 @@ export default function Messages() {
         style: 'destructive',
         onPress: async () => {
           if (replyTo?.id === message.id) setReplyTo(null);
+          // Un vocal : on efface aussi le fichier (sans bloquer si ça échoue).
+          const media = isVoiceNote(message.image_url) ? privateMedia(message.image_url) : null;
           const { error } = await supabase
             .from('messages')
             .update({ body: null, image_url: DELETED_MARK, reactions: {} })
             .eq('id', message.id)
             .eq('author_id', profile?.id ?? '');
           if (error) Alert.alert(t('common.oops'), t('messages.deleteFailed'));
+          else if (media) supabase.storage.from(media.bucket).remove([media.path]).catch(() => {});
         },
       },
     ]);
@@ -521,6 +613,8 @@ export default function Messages() {
   const previewOf = (m: Message | undefined) => {
     if (!m || m.image_url === DELETED_MARK) return t('messages.previewDeleted');
     if (m.image_url?.startsWith('photo:')) return t('messages.previewPhoto');
+    if (isVoiceNote(m.image_url)) return t('messages.previewVoice');
+    if (isSticker(m.image_url)) return t('messages.previewSticker');
     if (m.image_url) return t('messages.previewGif');
     return m.body ?? '';
   };
@@ -689,7 +783,9 @@ export default function Messages() {
               const albumPath = item.image_url?.startsWith('photo:') ? item.image_url.slice(6) : null;
               const photoGone = albumPath !== null && photoUrls[albumPath] === '';
               const deleted = item.image_url === DELETED_MARK || photoGone;
-              const src = deleted
+              const voice = !deleted && isVoiceNote(item.image_url);
+              const sticker = !deleted && isSticker(item.image_url);
+              const src = deleted || voice || sticker
                 ? null
                 : albumPath
                 ? { uri: photoUrls[albumPath] ?? BLANK_IMAGE }
@@ -737,6 +833,23 @@ export default function Messages() {
                               : mine
                                 ? t('messages.youDeleted')
                                 : t('messages.partnerDeleted', { name: partner?.display_name ?? t('common.partner') })}
+                          </Text>
+                        </View>
+                      ) : voice ? (
+                        <VoiceBubble
+                          mine={mine}
+                          seconds={voiceSeconds(item.image_url!)}
+                          playing={playingId === item.id}
+                          loading={!mediaUrls[item.image_url!]}
+                          time={formatTime(item.created_at)}
+                          onPress={() => playVoice(item.id, mediaUrls[item.image_url!])}
+                          onLongPress={() => setActionMsg(item)}
+                        />
+                      ) : sticker ? (
+                        <View style={styles.gifWrap}>
+                          <Sticker code={stickerCode(item.image_url!)} size={124} />
+                          <Text style={[styles.gifTime, { color: colors.texteGris }]}>
+                            {formatTime(item.created_at)}
                           </Text>
                         </View>
                       ) : src ? (
@@ -822,35 +935,94 @@ export default function Messages() {
           onLayout={measureComposer}
           style={styles.inputBar}
         >
-          <Pressable
-            onPress={() => { setGifOpen(true); setTab(savedGifs.length > 0 ? 'mine' : 'gifs'); }}
-            style={styles.gifBtn}
-            accessibilityLabel={t('messages.gifA11y')}
-          >
-            <Text style={styles.gifBtnTxt}>GIF</Text>
-          </Pressable>
-          {/* Champ compact ; le bouton d'envoi n'apparaît que s'il y a du texte. */}
-          <View style={styles.field}>
-            <TextInput
-              placeholder={t('messages.inputPlaceholder')}
-              placeholderTextColor={colors.texteGris}
-              value={text}
-              onChangeText={onChangeDraft}
-              style={styles.fieldInput}
-              multiline
-              scrollEnabled
-            />
-            {text.trim().length > 0 ? (
+          {/* Une seule barre arrondie : vocal · champ · GIF · plus (ou envoyer). */}
+          <View style={styles.bar}>
+            <Pressable
+              onPress={() => { discardVoice(); setVoiceMode((v) => !v); }}
+              hitSlop={6}
+              style={styles.barIcon}
+              accessibilityRole="button"
+              accessibilityLabel={voiceMode ? t('messages.keyboardA11y') : t('messages.voiceModeA11y')}
+            >
+              {voiceMode ? <KeyboardIcon size={32} /> : <VoiceIcon size={32} />}
+            </Pressable>
+            {voiceMode && voiceDraft ? (
+              <View style={styles.draft}>
+                <Pressable
+                  onPress={discardVoice}
+                  hitSlop={6}
+                  style={styles.draftTrash}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('messages.voiceDiscard')}
+                >
+                  <Text style={styles.draftTrashTxt}>🗑️</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => playVoice('draft', voiceDraft.uri)}
+                  style={styles.draftPlay}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('messages.voiceListen')}
+                >
+                  <Text style={styles.draftPlayTxt}>
+                    {playingId === 'draft' ? '❚❚' : '▶'}  {t('messages.voiceListen')} · {Math.max(1, Math.round(voiceDraft.seconds))}″
+                  </Text>
+                </Pressable>
+              </View>
+            ) : voiceMode ? (
+              <HoldToTalk onDone={(uri, seconds) => setVoiceDraft({ uri, seconds })} disabled={voiceSending} />
+            ) : (
+              <TextInput
+                placeholder={t('messages.inputPlaceholder')}
+                placeholderTextColor="#B8B8BE"
+                value={text}
+                onChangeText={onChangeDraft}
+                style={styles.fieldInput}
+                multiline
+                scrollEnabled
+              />
+            )}
+            {voiceMode && voiceDraft ? null : (
+              <Pressable
+                onPress={() => setStickerOpen(true)}
+                hitSlop={6}
+                style={styles.barIcon}
+                accessibilityRole="button"
+                accessibilityLabel={t('messages.stickerA11y')}
+              >
+                <SmileIcon size={32} />
+              </Pressable>
+            )}
+            {voiceMode && voiceDraft ? (
+              <Pressable
+                onPress={sendDraftVoice}
+                hitSlop={6}
+                style={[styles.send, { marginBottom: 4 }]}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.send')}
+              >
+                <Text style={styles.sendArrow}>↑</Text>
+              </Pressable>
+            ) : !voiceMode && text.trim().length > 0 ? (
               <Pressable
                 onPress={send}
-                hitSlop={8}
+                hitSlop={6}
                 style={styles.send}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.send')}
               >
                 <Text style={styles.sendArrow}>↑</Text>
               </Pressable>
-            ) : null}
+            ) : (
+              <Pressable
+                onPress={() => { setGifOpen(true); setTab(savedGifs.length > 0 ? 'mine' : 'gifs'); }}
+                hitSlop={6}
+                style={styles.barIcon}
+                accessibilityRole="button"
+                accessibilityLabel={t('messages.gifA11y')}
+              >
+                <PlusIcon size={32} />
+              </Pressable>
+            )}
           </View>
         </View>
       </View>
@@ -983,6 +1155,8 @@ export default function Messages() {
           </View>
         </Pressable>
       </Modal>
+
+      <StickerPicker visible={stickerOpen} onClose={() => setStickerOpen(false)} onPick={sendSticker} />
 
       {recorderOpen && couple && profile && partner ? (
         <VoiceRecorder
@@ -1140,28 +1314,48 @@ const styles = StyleSheet.create({
   },
   deletedText: { fontFamily: fonts.bodyRegular, fontSize: 14, fontStyle: 'italic', color: colors.texteGris },
   inputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingTop: 8,
     paddingBottom: 10,
     backgroundColor: colors.creme,
   },
-  field: {
-    flex: 1,
+  bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    minHeight: 40,
-    borderRadius: 20,
+    gap: 10,
+    minHeight: 52,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: colors.bordure,
-    paddingLeft: 14,
-    paddingRight: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    shadowColor: '#1B1B3A',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
   },
+  barIcon: { height: 40, justifyContent: 'center', alignItems: 'center' },
+  draft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
+  draftTrash: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(232,112,90,0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  draftTrashTxt: { fontSize: 18 },
+  draftPlay: {
+    flex: 1,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(74,59,107,0.1)',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  draftPlayTxt: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.prune },
   fieldInput: {
     flex: 1,
+    minHeight: 40,
     maxHeight: 120,
     paddingTop: 9,
     paddingBottom: 9,
@@ -1179,21 +1373,10 @@ const styles = StyleSheet.create({
     marginTop: 3,
     marginRight: 4,
   },
-  gifBtn: {
-    height: 40,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    backgroundColor: colors.cremeDoux,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.bordure,
-  },
-  gifBtnTxt: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.prune },
   send: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     marginBottom: 4,
     backgroundColor: colors.prune,
     alignItems: 'center',

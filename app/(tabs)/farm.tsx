@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -22,7 +25,7 @@ import { supabase } from '../../src/lib/supabase';
 import { pushToPartner } from '../../src/lib/push';
 import { toast } from '../../src/store/toast';
 import { Village } from '../../src/components/refuge/Village';
-import { useVillagePresence } from '../../src/lib/villagePresence';
+import { SAY_MAX, useVillagePresence } from '../../src/lib/villagePresence';
 import { AvatarCreator } from '../../src/components/refuge/AvatarCreator';
 import { StarterPicker } from '../../src/components/refuge/StarterPicker';
 import { VisitModal } from '../../src/components/refuge/VisitModal';
@@ -124,6 +127,14 @@ export default function RefugeScreen() {
   const myLook = profile ? looks[profile.id] ?? null : null;
   const theirLook = partner ? looks[partner.id] ?? null : null;
   const village = useVillagePresence(couple?.id, profile?.id);
+  // Parler dans le village : bulles éphémères au-dessus des têtes.
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState('');
+  const sayIt = () => {
+    if (!chatDraft.trim()) return;
+    village.say(chatDraft);
+    setChatDraft('');
+  };
 
   const loadAll = useCallback(async () => {
     if (!couple || !profile) return;
@@ -495,8 +506,8 @@ export default function RefugeScreen() {
           asleep={asleep}
           extraTop={extraTop}
           extraBottom={extraBottom}
-          me={{ look: myLook, name: t('common.you'), pos: village.me }}
-          partner={{ look: theirLook, name: partnerName, pos: village.partner, here: village.partnerHere }}
+          me={{ look: myLook, name: t('common.you'), pos: village.me, said: village.said.me }}
+          partner={{ look: theirLook, name: partnerName, pos: village.partner, here: village.partnerHere, said: village.said.partner }}
           onWalk={village.moveTo}
           animals={animals}
           visit={waiting}
@@ -529,6 +540,50 @@ export default function RefugeScreen() {
           </View>
         </View>
       </View>
+
+      {myLook ? (
+        <Pressable
+          onPress={() => setChatOpen(true)}
+          style={[styles.talkBtn, { bottom: tabSpace + spacing.sm }]}
+          accessibilityRole="button"
+          accessibilityLabel={t('refuge.talk.button')}
+        >
+          <Text style={styles.talkIcon}>💬</Text>
+          <Text style={styles.talkTxt}>{t('refuge.talk.button')}</Text>
+        </Pressable>
+      ) : null}
+
+      <Modal visible={chatOpen} transparent animationType="fade" onRequestClose={() => setChatOpen(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <Pressable style={{ flex: 1 }} onPress={() => setChatOpen(false)} accessibilityLabel={t('common.close')} />
+          <View style={[styles.talkBar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+            <Text style={styles.talkHint}>{t('refuge.talk.hint')}</Text>
+            <View style={styles.talkRow}>
+              <TextInput
+                value={chatDraft}
+                onChangeText={setChatDraft}
+                placeholder={t('refuge.talk.placeholder')}
+                placeholderTextColor="rgba(251,246,239,0.55)"
+                maxLength={SAY_MAX}
+                autoFocus
+                returnKeyType="send"
+                blurOnSubmit={false}
+                onSubmitEditing={sayIt}
+                style={styles.talkInput}
+              />
+              <Pressable
+                onPress={sayIt}
+                disabled={!chatDraft.trim()}
+                style={[styles.talkSend, !chatDraft.trim() && { opacity: 0.4 }]}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.send')}
+              >
+                <Text style={styles.talkSendTxt}>↑</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       <InfoModal visible={panel === 'board'} onClose={() => setPanel(null)} title={t('refuge.board.title')}>
         {waiting ? (
@@ -640,6 +695,52 @@ function BackBar({ onBack, floating }: { onBack: () => void; floating?: boolean 
 }
 
 const styles = StyleSheet.create({
+  talkBtn: {
+    position: 'absolute',
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#f3ece1',
+    borderWidth: 2,
+    borderColor: '#26203a',
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    shadowColor: '#26203a',
+    shadowOpacity: 0.3,
+    shadowRadius: 0,
+    shadowOffset: { width: 2, height: 2 },
+  },
+  talkIcon: { fontSize: 16 },
+  talkTxt: { fontFamily: fonts.bodyBold, fontSize: 14, color: '#1B1B3A' },
+  talkBar: {
+    backgroundColor: 'rgba(27,27,58,0.94)',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    gap: 6,
+  },
+  talkHint: { fontFamily: fonts.bodyMedium, fontSize: 12, color: 'rgba(251,246,239,0.7)' },
+  talkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  talkInput: {
+    flex: 1,
+    height: 42,
+    borderRadius: 21,
+    paddingHorizontal: 16,
+    backgroundColor: 'rgba(251,246,239,0.12)',
+    color: '#FBF6EF',
+    fontFamily: fonts.bodyRegular,
+    fontSize: 16,
+  },
+  talkSend: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#F0A35E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  talkSendTxt: { fontFamily: fonts.bodyBold, fontSize: 20, color: '#1B1B3A' },
   hudRight: { flexDirection: 'row', gap: 6 },
   hud: {
     position: 'absolute',

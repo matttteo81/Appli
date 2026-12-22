@@ -10,6 +10,13 @@ type Dated = VPos & { t: number };
 export const MY_HOME: VPos = { x: 150, y: 214 };
 export const PARTNER_HOME: VPos = { x: 204, y: 218 };
 
+/** Durée d'affichage d'une bulle de parole. */
+export const SAY_MS = 10_000;
+/** Longueur maximale d'une bulle. */
+export const SAY_MAX = 80;
+/** Une bulle au-dessus d'une tête (id unique pour relancer l'animation). */
+export type Said = { id: string; text: string };
+
 /** Ce téléphone (un même compte peut être ouvert sur deux appareils). */
 const DEVICE = Math.random().toString(36).slice(2, 10);
 
@@ -38,6 +45,8 @@ function read(v: unknown): Dated | null {
  * - presence seulement pour savoir si l'autre est là. On ne l'envoie qu'une
  *   fois par connexion : Supabase coupe le canal au-delà de quelques envois
  *   de presence par demi-minute ;
+ * - broadcast « chat » : une bulle au-dessus de la tête, effacée au bout
+ *   de 10 secondes ; rien n'est gardé ;
  * - la dernière position de chacun est gardée sur le téléphone.
  */
 export function useVillagePresence(coupleId: string | undefined, myId: string | undefined) {
@@ -47,6 +56,8 @@ export function useVillagePresence(coupleId: string | undefined, myId: string | 
   const live = useRef<ReturnType<typeof openLive> | null>(null);
   const meRef = useRef<Dated>({ ...MY_HOME, t: 0 });
   const themRef = useRef<Dated>({ ...PARTNER_HOME, t: 0 });
+  const [said, setSaid] = useState<{ me: Said | null; partner: Said | null }>({ me: null, partner: null });
+  const sayTimers = useRef<Record<'me' | 'partner', ReturnType<typeof setTimeout> | undefined>>({ me: undefined, partner: undefined });
   const herd = useRef(new Set<(p: Record<string, unknown>) => void>()).current;
   const key = coupleId ? `fil_village_pos2_${coupleId}` : null;
 
@@ -69,6 +80,21 @@ export function useVillagePresence(coupleId: string | undefined, myId: string | 
       })
       .catch(() => {});
   }, [key]);
+
+  /** Affiche une bulle, puis l'efface au bout de 10 secondes. */
+  const showSaid = useCallback((who: 'me' | 'partner', text: string) => {
+    const id = Math.random().toString(36).slice(2, 10);
+    clearTimeout(sayTimers.current[who]);
+    setSaid((s) => ({ ...s, [who]: { id, text } }));
+    sayTimers.current[who] = setTimeout(() => {
+      setSaid((s) => (s[who]?.id === id ? { ...s, [who]: null } : s));
+    }, SAY_MS);
+  }, []);
+
+  useEffect(() => () => {
+    clearTimeout(sayTimers.current.me);
+    clearTimeout(sayTimers.current.partner);
+  }, []);
 
   useEffect(() => {
     if (!coupleId || !myId) return;
@@ -109,6 +135,15 @@ export function useVillagePresence(coupleId: string | undefined, myId: string | 
             // On répond avec notre position.
             channel.send('move', { id: myId, d: DEVICE, ...meRef.current });
           })
+          .on('broadcast', { event: 'chat' }, ({ payload }) => {
+            if (!payload || payload.d === DEVICE) return;
+            const text = String(payload.text ?? '').trim().slice(0, SAY_MAX);
+            // Message resté bloqué (téléphone en veille) : on ne l'affiche pas.
+            // Marge d'une minute pour les horloges un peu décalées.
+            if (!text || Math.abs(Date.now() - Number(payload.t || 0)) > 60_000) return;
+            showSaid(payload.id === myId ? 'me' : 'partner', text);
+            if (payload.id !== myId) setPartnerHere(true);
+          })
           .on('broadcast', { event: 'herd' }, ({ payload }) => {
             if (!payload || payload.d === DEVICE) return;
             herd.forEach((cb) => cb(payload));
@@ -125,7 +160,18 @@ export function useVillagePresence(coupleId: string | undefined, myId: string | 
       setPartnerHere(false);
       channel.close();
     };
-  }, [coupleId, myId, save, herd]);
+  }, [coupleId, myId, save, herd, showSaid]);
+
+  /** Je dis quelque chose : bulle au-dessus de ma tête, chez moi et chez l'autre. */
+  const say = useCallback(
+    (raw: string) => {
+      const text = raw.replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
+      if (!text) return;
+      showSaid('me', text);
+      live.current?.send('chat', { id: myId, d: DEVICE, text, t: Date.now() });
+    },
+    [myId, showSaid],
+  );
 
   /** Je me déplace : on prévient l'autre tout de suite. */
   const moveTo = useCallback(
@@ -154,5 +200,5 @@ export function useVillagePresence(coupleId: string | undefined, myId: string | 
     [herd],
   );
 
-  return { me, partner, partnerHere, moveTo, bus };
+  return { me, partner, partnerHere, moveTo, bus, said, say };
 }
