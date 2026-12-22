@@ -820,7 +820,6 @@
     "reply": "رد",
     "replyingTo": "رد على",
     "sendFailed": "تعذّر الإرسال. تحقق من اتصالك.",
-    "slideToCancel": "↑ اسحب للأعلى للإلغاء",
     "stickerA11y": "ملصقات متحركة",
     "stickerTab": {
       "duo": "الأرنب والدب",
@@ -865,14 +864,14 @@
     "translateUnavailable": "الترجمة غير متاحة",
     "typingA11y": "يكتب",
     "voiceA11y": "رسالة صوتية، {{count}} ث",
-    "voiceDiscard": "حذف هذه الرسالة الصوتية",
     "voiceListen": "استمع",
     "voiceModeA11y": "تسجيل رسالة صوتية",
     "voicePlayFailed": "تعذّر تشغيل هذه الرسالة الصوتية",
     "voiceTooShort": "قصير جدًا: أبقِ إصبعك أثناء التحدث",
     "youDeleted": "🗑️ حذفت رسالة",
     "previewSticker": "🎞️ ملصق",
-    "pushSticker": "🎞️ أرسل إليك ملصقًا"
+    "pushSticker": "🎞️ أرسل إليك ملصقًا",
+    "releaseToListen": "اترك للاستماع قبل الإرسال"
   },
   "milestones": {
     "happyAnniversary": "ذكرى سنوية سعيدة لكما 💛",

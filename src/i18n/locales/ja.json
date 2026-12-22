@@ -760,7 +760,6 @@
     "reply": "返信",
     "replyingTo": "返信先",
     "sendFailed": "送信できませんでした。接続を確認してね。",
-    "slideToCancel": "↑ 上にスライドでキャンセル",
     "stickerA11y": "アニメスタンプ",
     "stickerTab": {
       "duo": "うさぎとくま",
@@ -805,14 +804,14 @@
     "translateUnavailable": "翻訳できません",
     "typingA11y": "入力中",
     "voiceA11y": "ボイスメッセージ、{{count}}秒",
-    "voiceDiscard": "このボイスを削除",
     "voiceListen": "聞く",
     "voiceModeA11y": "ボイスを録音",
     "voicePlayFailed": "このボイスメッセージを再生できません",
     "voiceTooShort": "短すぎます：話している間は指を離さないで",
     "youDeleted": "🗑️ メッセージを削除しました",
     "previewSticker": "🎞️ スタンプ",
-    "pushSticker": "🎞️ スタンプが届きました"
+    "pushSticker": "🎞️ スタンプが届きました",
+    "releaseToListen": "指を離すと送信前に聞けます"
   },
   "milestones": {
     "happyAnniversary": "ふたりとも、記念日おめでとう 💛",

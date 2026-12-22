@@ -772,7 +772,6 @@
     "reply": "जवाब दो",
     "replyingTo": "इसका जवाब",
     "sendFailed": "भेजा नहीं जा सका। अपना कनेक्शन देखो।",
-    "slideToCancel": "↑ रद्द करने के लिए ऊपर खिसकाएँ",
     "stickerA11y": "एनिमेटेड स्टिकर",
     "stickerTab": {
       "duo": "खरगोश और भालू",
@@ -817,14 +816,14 @@
     "translateUnavailable": "अनुवाद उपलब्ध नहीं है",
     "typingA11y": "टाइप कर रहे हैं",
     "voiceA11y": "वॉइस मैसेज, {{count}} से",
-    "voiceDiscard": "यह वॉइस मैसेज हटाएँ",
     "voiceListen": "सुनें",
     "voiceModeA11y": "वॉइस मैसेज रिकॉर्ड करें",
     "voicePlayFailed": "यह वॉइस मैसेज नहीं चल सका",
     "voiceTooShort": "बहुत छोटा: बोलते समय उंगली दबाए रखें",
     "youDeleted": "🗑️ तुमने एक मैसेज डिलीट किया",
     "previewSticker": "🎞️ स्टिकर",
-    "pushSticker": "🎞️ ने आपको स्टिकर भेजा"
+    "pushSticker": "🎞️ ने आपको स्टिकर भेजा",
+    "releaseToListen": "भेजने से पहले सुनने के लिए छोड़ें"
   },
   "milestones": {
     "happyAnniversary": "तुम दोनों को सालगिरह मुबारक 💛",

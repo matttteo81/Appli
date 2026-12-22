@@ -772,7 +772,6 @@
     "reply": "Responder",
     "replyingTo": "Resposta a",
     "sendFailed": "O envio falhou. Verifique sua conexão.",
-    "slideToCancel": "↑ Deslize para cima para cancelar",
     "stickerA11y": "Stickers animados",
     "stickerTab": {
       "duo": "Coelho e Urso",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Tradução indisponível",
     "typingA11y": "Digitando",
     "voiceA11y": "Mensagem de voz, {{count}} s",
-    "voiceDiscard": "Apagar este áudio",
     "voiceListen": "Ouvir",
     "voiceModeA11y": "Gravar um áudio",
     "voicePlayFailed": "Não foi possível reproduzir este áudio",
     "voiceTooShort": "Muito curto: mantenha o dedo pressionado enquanto fala",
     "youDeleted": "🗑️ Você apagou uma mensagem",
     "previewSticker": "🎞️ Sticker",
-    "pushSticker": "🎞️ enviou-te um sticker"
+    "pushSticker": "🎞️ enviou-te um sticker",
+    "releaseToListen": "Solte para ouvir antes de enviar"
   },
   "milestones": {
     "happyAnniversary": "Feliz aniversário de namoro para vocês 💛",

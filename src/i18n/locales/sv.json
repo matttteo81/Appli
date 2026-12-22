@@ -772,7 +772,6 @@
     "reply": "Svara",
     "replyingTo": "Svar till",
     "sendFailed": "Det gick inte att skicka. Kontrollera anslutningen.",
-    "slideToCancel": "↑ Dra uppåt för att avbryta",
     "stickerA11y": "Animerade klistermärken",
     "stickerTab": {
       "duo": "Kanin & Björn",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Översättning inte tillgänglig",
     "typingA11y": "Skriver",
     "voiceA11y": "Röstmeddelande, {{count}} s",
-    "voiceDiscard": "Radera röstmeddelandet",
     "voiceListen": "Lyssna",
     "voiceModeA11y": "Spela in ett röstmeddelande",
     "voicePlayFailed": "Kunde inte spela upp röstmeddelandet",
     "voiceTooShort": "För kort: håll fingret nere medan du pratar",
     "youDeleted": "🗑️ Du raderade ett meddelande",
     "previewSticker": "🎞️ Klistermärke",
-    "pushSticker": "🎞️ skickade ett klistermärke"
+    "pushSticker": "🎞️ skickade ett klistermärke",
+    "releaseToListen": "Släpp för att lyssna innan du skickar"
   },
   "milestones": {
     "happyAnniversary": "Grattis på årsdagen till er båda 💛",

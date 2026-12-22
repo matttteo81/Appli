@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import {
   AudioModule,
@@ -12,33 +12,40 @@ import { colors } from '../../theme/colors';
 import { fonts } from '../../theme/typography';
 import { useT } from '../../i18n';
 import { toast } from '../../store/toast';
+import type { VoiceLive, VoiceZone } from './VoiceOverlay';
 
 /** Durée maximale d'un vocal. */
 export const VOICE_MAX_S = 60;
 /** En dessous, on considère que c'était un appui par erreur. */
 const MIN_MS = 800;
-/** Glisser le doigt plus haut que ça annule. */
-const CANCEL_DY = -60;
+/** Nombre de barres de l'onde. */
+const BARS = 18;
 
 type Props = {
-  /** L'enregistrement est fini : fichier local et durée en secondes. */
-  onDone: (uri: string, seconds: number) => void;
+  /** L'enregistrement est fini : fichier local, durée en secondes, envoyer tout de suite ou écouter d'abord. */
+  onDone: (uri: string, seconds: number, mode: 'send' | 'listen') => void;
+  /** Ce qu'il faut afficher en plein écran pendant l'enregistrement (null = rien). */
+  onLive: (live: VoiceLive | null) => void;
+  /** Zone sous le doigt (coordonnées de l'écran). */
+  zoneAt: (pageX: number, pageY: number) => VoiceZone;
   disabled?: boolean;
 };
 
 /**
- * « Maintenir pour parler » : on garde le doigt appuyé pour enregistrer,
- * on lâche pour envoyer, on glisse vers le haut pour annuler.
+ * « Maintenir pour parler », façon WeChat : on garde le doigt appuyé pour enregistrer,
+ * on lâche pour envoyer, on glisse sur « Annuler » (à gauche) pour jeter
+ * ou sur « Écouter » (à droite) pour réécouter avant d'envoyer.
  */
-export function HoldToTalk({ onDone, disabled }: Props) {
+export function HoldToTalk({ onDone, onLive, zoneAt, disabled }: Props) {
   const t = useT();
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const state = useAudioRecorderState(recorder, 250);
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const state = useAudioRecorderState(recorder, 120);
   const [holding, setHolding] = useState(false);
-  const [cancel, setCancel] = useState(false);
+  const [zone, setZone] = useState<VoiceZone>('send');
+  const levels = useRef<number[]>(Array(BARS).fill(0.1));
   const startedAt = useRef(0);
   const active = useRef(false);
-  const cancelRef = useRef(false);
+  const zoneRef = useRef<VoiceZone>('send');
   const autoStop = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const resetAudio = () =>
@@ -55,8 +62,9 @@ export function HoldToTalk({ onDone, disabled }: Props) {
     }
     try {
       active.current = true;
-      cancelRef.current = false;
-      setCancel(false);
+      zoneRef.current = 'send';
+      setZone('send');
+      levels.current = Array(BARS).fill(0.1);
       setHolding(true);
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
       await recorder.prepareToRecordAsync();
@@ -72,6 +80,7 @@ export function HoldToTalk({ onDone, disabled }: Props) {
     } catch {
       active.current = false;
       setHolding(false);
+      onLive(null);
       resetAudio();
       toast(t('voice.recordFailed'));
     }
@@ -90,7 +99,8 @@ export function HoldToTalk({ onDone, disabled }: Props) {
       // l'enregistrement n'avait pas démarré
     }
     resetAudio();
-    if (cancelRef.current) {
+    onLive(null);
+    if (zoneRef.current === 'cancel') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
     }
@@ -99,44 +109,52 @@ export function HoldToTalk({ onDone, disabled }: Props) {
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    onDone(recorder.uri, Math.min(VOICE_MAX_S, ms / 1000));
+    onDone(recorder.uri, Math.min(VOICE_MAX_S, ms / 1000), zoneRef.current === 'listen' ? 'listen' : 'send');
   };
 
   const secs = Math.floor((state.durationMillis ?? 0) / 1000);
-  const label = !holding
-    ? t('messages.holdToTalk')
-    : cancel
-      ? t('messages.releaseToCancel')
-      : `${t('messages.releaseToSend')} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+
+  // L'onde : on ajoute le niveau du micro à chaque mesure et on prévient l'écran.
+  useEffect(() => {
+    if (!holding) return;
+    const db = typeof state.metering === 'number' ? state.metering : -60;
+    const level = Math.min(1, Math.max(0.08, (db + 50) / 45));
+    levels.current = [...levels.current.slice(1), level];
+    onLive({ secs, levels: levels.current, zone });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holding, state.durationMillis, state.metering, zone]);
+
+  // Si l'écran disparaît pendant l'enregistrement, on retire l'overlay.
+  useEffect(() => () => onLive(null), [onLive]);
+
+  const label = holding ? t('messages.releaseToSend') : t('messages.holdToTalk');
 
   return (
     <View
-      style={[styles.pill, holding && styles.pillOn, holding && cancel && styles.pillCancel, disabled && { opacity: 0.5 }]}
+      style={[styles.pill, holding && styles.pillOn, disabled && { opacity: 0.5 }]}
       onStartShouldSetResponder={() => !disabled}
       onResponderTerminationRequest={() => false}
       onResponderGrant={() => { begin(); }}
       onResponderMove={(e) => {
-        // Position du doigt par rapport au bouton : au-dessus = annuler.
-        const next = e.nativeEvent.locationY < CANCEL_DY;
-        if (next !== cancelRef.current) {
-          cancelRef.current = next;
-          setCancel(next);
+        // Le doigt est-il sur « Annuler », sur « Écouter » ou dans l'arc du bas ?
+        const next = zoneAt(e.nativeEvent.pageX, e.nativeEvent.pageY);
+        if (next !== zoneRef.current) {
+          zoneRef.current = next;
+          setZone(next);
           Haptics.selectionAsync().catch(() => {});
         }
       }}
       onResponderRelease={() => { finish(); }}
       onResponderTerminate={() => {
-        cancelRef.current = true;
+        zoneRef.current = 'cancel';
         finish();
       }}
       accessibilityRole="button"
       accessibilityLabel={t('messages.holdToTalk')}
     >
-      {holding && !cancel ? <View style={styles.dot} /> : null}
       <Text style={[styles.txt, holding && { color: colors.creme }]} numberOfLines={1}>
         {label}
       </Text>
-      {holding && !cancel ? <Text style={styles.sub}>{t('messages.slideToCancel')}</Text> : null}
     </View>
   );
 }
@@ -153,8 +171,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   pillOn: { backgroundColor: colors.prune },
-  pillCancel: { backgroundColor: colors.corail },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF5A5A' },
   txt: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: '#3F3F46' },
-  sub: { position: 'absolute', top: -22, fontFamily: fonts.bodyMedium, fontSize: 11, color: colors.texteGris },
 });

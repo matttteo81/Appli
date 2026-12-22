@@ -760,7 +760,6 @@
     "reply": "Balas",
     "replyingTo": "Membalas",
     "sendFailed": "Gagal mengirim. Cek koneksimu.",
-    "slideToCancel": "↑ Geser ke atas untuk membatalkan",
     "stickerA11y": "Stiker animasi",
     "stickerTab": {
       "duo": "Kelinci & Beruang",
@@ -805,14 +804,14 @@
     "translateUnavailable": "Terjemahan tidak tersedia",
     "typingA11y": "Sedang mengetik",
     "voiceA11y": "Pesan suara, {{count}} dtk",
-    "voiceDiscard": "Hapus pesan suara ini",
     "voiceListen": "Dengarkan",
     "voiceModeA11y": "Rekam pesan suara",
     "voicePlayFailed": "Pesan suara ini tidak bisa diputar",
     "voiceTooShort": "Terlalu singkat: tahan jari saat berbicara",
     "youDeleted": "🗑️ Kamu menghapus sebuah pesan",
     "previewSticker": "🎞️ Stiker",
-    "pushSticker": "🎞️ mengirimimu stiker"
+    "pushSticker": "🎞️ mengirimimu stiker",
+    "releaseToListen": "Lepas untuk mendengar sebelum mengirim"
   },
   "milestones": {
     "happyAnniversary": "Selamat hari jadi untuk kalian berdua 💛",

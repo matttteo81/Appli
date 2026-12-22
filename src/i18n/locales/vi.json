@@ -760,7 +760,6 @@
     "reply": "Trả lời",
     "replyingTo": "Trả lời",
     "sendFailed": "Gửi không thành công. Kiểm tra kết nối nhé.",
-    "slideToCancel": "↑ Vuốt lên để hủy",
     "stickerA11y": "Nhãn dán động",
     "stickerTab": {
       "duo": "Thỏ & Gấu",
@@ -805,14 +804,14 @@
     "translateUnavailable": "Không thể dịch",
     "typingA11y": "Đang nhập",
     "voiceA11y": "Tin nhắn thoại, {{count}} giây",
-    "voiceDiscard": "Xóa tin nhắn thoại này",
     "voiceListen": "Nghe",
     "voiceModeA11y": "Ghi âm tin nhắn thoại",
     "voicePlayFailed": "Không phát được tin nhắn thoại này",
     "voiceTooShort": "Quá ngắn: giữ ngón tay khi đang nói",
     "youDeleted": "🗑️ Bạn đã xoá một tin nhắn",
     "previewSticker": "🎞️ Nhãn dán",
-    "pushSticker": "🎞️ đã gửi cho bạn nhãn dán"
+    "pushSticker": "🎞️ đã gửi cho bạn nhãn dán",
+    "releaseToListen": "Thả ra để nghe trước khi gửi"
   },
   "milestones": {
     "happyAnniversary": "Chúc mừng kỷ niệm của hai bạn 💛",

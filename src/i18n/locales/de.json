@@ -772,7 +772,6 @@
     "reply": "Antworten",
     "replyingTo": "Antwort an",
     "sendFailed": "Senden fehlgeschlagen. Prüfe deine Verbindung.",
-    "slideToCancel": "↑ Nach oben wischen zum Abbrechen",
     "stickerA11y": "Animierte Sticker",
     "stickerTab": {
       "duo": "Hase & Bär",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Übersetzung nicht verfügbar",
     "typingA11y": "Schreibt gerade",
     "voiceA11y": "Sprachnachricht, {{count}} s",
-    "voiceDiscard": "Diese Sprachnachricht löschen",
     "voiceListen": "Anhören",
     "voiceModeA11y": "Sprachnachricht aufnehmen",
     "voicePlayFailed": "Sprachnachricht kann nicht abgespielt werden",
     "voiceTooShort": "Zu kurz: Halte den Finger gedrückt, während du sprichst",
     "youDeleted": "🗑️ Du hast eine Nachricht gelöscht",
     "previewSticker": "🎞️ Sticker",
-    "pushSticker": "🎞️ hat dir einen Sticker geschickt"
+    "pushSticker": "🎞️ hat dir einen Sticker geschickt",
+    "releaseToListen": "Loslassen, um vor dem Senden anzuhören"
   },
   "milestones": {
     "happyAnniversary": "Alles Liebe zum Jahrestag, ihr zwei 💛",

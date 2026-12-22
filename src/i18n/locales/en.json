@@ -772,7 +772,6 @@
     "reply": "Reply",
     "replyingTo": "Replying to",
     "sendFailed": "Couldn’t send. Check your connection.",
-    "slideToCancel": "↑ Slide up to cancel",
     "stickerA11y": "Animated stickers",
     "stickerTab": {
       "duo": "Bunny & Bear",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Translation unavailable",
     "typingA11y": "Typing",
     "voiceA11y": "Voice message, {{count}} s",
-    "voiceDiscard": "Delete this voice message",
     "voiceListen": "Listen",
     "voiceModeA11y": "Record a voice message",
     "voicePlayFailed": "Couldn’t play this voice message",
     "voiceTooShort": "Too short: keep your finger down while you talk",
     "youDeleted": "🗑️ You deleted a message",
     "previewSticker": "🎞️ Sticker",
-    "pushSticker": "🎞️ sent you a sticker"
+    "pushSticker": "🎞️ sent you a sticker",
+    "releaseToListen": "Release to listen before sending"
   },
   "milestones": {
     "happyAnniversary": "Happy anniversary to you both 💛",

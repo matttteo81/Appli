@@ -760,7 +760,6 @@
     "reply": "답장",
     "replyingTo": "답장 대상",
     "sendFailed": "보내지 못했어요. 연결을 확인해 줘.",
-    "slideToCancel": "↑ 위로 밀어서 취소",
     "stickerA11y": "움직이는 스티커",
     "stickerTab": {
       "duo": "토끼와 곰",
@@ -805,14 +804,14 @@
     "translateUnavailable": "번역할 수 없어요",
     "typingA11y": "입력 중",
     "voiceA11y": "음성 메시지, {{count}}초",
-    "voiceDiscard": "이 음성 메시지 삭제",
     "voiceListen": "듣기",
     "voiceModeA11y": "음성 메시지 녹음",
     "voicePlayFailed": "이 음성 메시지를 재생할 수 없어요",
     "voiceTooShort": "너무 짧아요: 말하는 동안 손가락을 떼지 마세요",
     "youDeleted": "🗑️ 메시지를 삭제했어요",
     "previewSticker": "🎞️ 스티커",
-    "pushSticker": "🎞️ 스티커를 보냈어요"
+    "pushSticker": "🎞️ 스티커를 보냈어요",
+    "releaseToListen": "손을 떼면 보내기 전에 들어볼 수 있어요"
   },
   "milestones": {
     "happyAnniversary": "두 사람의 기념일을 축하해요 💛",

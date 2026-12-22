@@ -772,7 +772,6 @@
     "reply": "Yanıtla",
     "replyingTo": "Yanıtlanan",
     "sendFailed": "Gönderilemedi. Bağlantını kontrol et.",
-    "slideToCancel": "↑ İptal için yukarı kaydır",
     "stickerA11y": "Hareketli çıkartmalar",
     "stickerTab": {
       "duo": "Tavşan & Ayı",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Çeviri kullanılamıyor",
     "typingA11y": "Yazıyor",
     "voiceA11y": "Sesli mesaj, {{count}} sn",
-    "voiceDiscard": "Bu sesli mesajı sil",
     "voiceListen": "Dinle",
     "voiceModeA11y": "Sesli mesaj kaydet",
     "voicePlayFailed": "Bu sesli mesaj oynatılamadı",
     "voiceTooShort": "Çok kısa: konuşurken parmağını basılı tut",
     "youDeleted": "🗑️ Bir mesajı sildin",
     "previewSticker": "🎞️ Çıkartma",
-    "pushSticker": "🎞️ sana çıkartma gönderdi"
+    "pushSticker": "🎞️ sana çıkartma gönderdi",
+    "releaseToListen": "Göndermeden önce dinlemek için bırak"
   },
   "milestones": {
     "happyAnniversary": "İkinizin de yıldönümü kutlu olsun 💛",

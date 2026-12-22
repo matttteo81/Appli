@@ -760,7 +760,6 @@
     "reply": "回复",
     "replyingTo": "回复",
     "sendFailed": "发送失败，请检查网络连接。",
-    "slideToCancel": "↑ 上滑取消",
     "stickerA11y": "动画表情",
     "stickerTab": {
       "duo": "兔兔和熊熊",
@@ -805,14 +804,14 @@
     "translateUnavailable": "暂时无法翻译",
     "typingA11y": "正在输入",
     "voiceA11y": "语音消息，{{count}} 秒",
-    "voiceDiscard": "删除这条语音",
     "voiceListen": "试听",
     "voiceModeA11y": "录制语音",
     "voicePlayFailed": "无法播放这条语音",
     "voiceTooShort": "太短了：说话时请一直按住",
     "youDeleted": "🗑️ 你删除了一条消息",
     "previewSticker": "🎞️ 表情",
-    "pushSticker": "🎞️ 给你发了一个表情"
+    "pushSticker": "🎞️ 给你发了一个表情",
+    "releaseToListen": "松开先试听再发送"
   },
   "milestones": {
     "happyAnniversary": "祝你们周年纪念日快乐 💛",

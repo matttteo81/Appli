@@ -796,7 +796,6 @@
     "reply": "Ответить",
     "replyingTo": "Ответ на",
     "sendFailed": "Не удалось отправить. Проверь соединение.",
-    "slideToCancel": "↑ Проведите вверх для отмены",
     "stickerA11y": "Анимированные стикеры",
     "stickerTab": {
       "duo": "Зайка и Мишка",
@@ -841,14 +840,14 @@
     "translateUnavailable": "Перевод недоступен",
     "typingA11y": "Печатает",
     "voiceA11y": "Голосовое сообщение, {{count}} с",
-    "voiceDiscard": "Удалить голосовое",
     "voiceListen": "Прослушать",
     "voiceModeA11y": "Записать голосовое",
     "voicePlayFailed": "Не удалось воспроизвести голосовое",
     "voiceTooShort": "Слишком коротко: держите палец, пока говорите",
     "youDeleted": "🗑️ Ты удалил(а) сообщение",
     "previewSticker": "🎞️ Стикер",
-    "pushSticker": "🎞️ отправил(а) вам стикер"
+    "pushSticker": "🎞️ отправил(а) вам стикер",
+    "releaseToListen": "Отпусти, чтобы прослушать перед отправкой"
   },
   "milestones": {
     "happyAnniversary": "С годовщиной вас обоих 💛",

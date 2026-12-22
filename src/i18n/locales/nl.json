@@ -772,7 +772,6 @@
     "reply": "Beantwoorden",
     "replyingTo": "Antwoord op",
     "sendFailed": "Versturen mislukt. Controleer je verbinding.",
-    "slideToCancel": "↑ Veeg omhoog om te annuleren",
     "stickerA11y": "Geanimeerde stickers",
     "stickerTab": {
       "duo": "Konijn & Beer",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Vertaling niet beschikbaar",
     "typingA11y": "Is aan het typen",
     "voiceA11y": "Spraakbericht, {{count}} s",
-    "voiceDiscard": "Dit spraakbericht verwijderen",
     "voiceListen": "Luisteren",
     "voiceModeA11y": "Spraakbericht opnemen",
     "voicePlayFailed": "Dit spraakbericht kan niet worden afgespeeld",
     "voiceTooShort": "Te kort: houd je vinger ingedrukt terwijl je praat",
     "youDeleted": "🗑️ Je hebt een bericht verwijderd",
     "previewSticker": "🎞️ Sticker",
-    "pushSticker": "🎞️ heeft je een sticker gestuurd"
+    "pushSticker": "🎞️ heeft je een sticker gestuurd",
+    "releaseToListen": "Loslaten om te beluisteren voor verzenden"
   },
   "milestones": {
     "happyAnniversary": "Fijne verjaardag samen, jullie twee 💛",

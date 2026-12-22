@@ -760,7 +760,6 @@
     "reply": "ตอบกลับ",
     "replyingTo": "ตอบกลับถึง",
     "sendFailed": "ส่งไม่สำเร็จ ตรวจสอบการเชื่อมต่อนะ",
-    "slideToCancel": "↑ เลื่อนขึ้นเพื่อยกเลิก",
     "stickerA11y": "สติกเกอร์เคลื่อนไหว",
     "stickerTab": {
       "duo": "กระต่ายกับหมี",
@@ -805,14 +804,14 @@
     "translateUnavailable": "แปลไม่ได้",
     "typingA11y": "กำลังพิมพ์",
     "voiceA11y": "ข้อความเสียง {{count}} วินาที",
-    "voiceDiscard": "ลบข้อความเสียงนี้",
     "voiceListen": "ฟัง",
     "voiceModeA11y": "อัดข้อความเสียง",
     "voicePlayFailed": "เล่นข้อความเสียงนี้ไม่ได้",
     "voiceTooShort": "สั้นเกินไป: กดค้างไว้ขณะพูด",
     "youDeleted": "🗑️ เธอลบข้อความ",
     "previewSticker": "🎞️ สติกเกอร์",
-    "pushSticker": "🎞️ ส่งสติกเกอร์ถึงคุณ"
+    "pushSticker": "🎞️ ส่งสติกเกอร์ถึงคุณ",
+    "releaseToListen": "ปล่อยเพื่อฟังก่อนส่ง"
   },
   "milestones": {
     "happyAnniversary": "สุขสันต์วันครบรอบนะทั้งสองคน 💛",

@@ -772,7 +772,6 @@
     "reply": "Rispondi",
     "replyingTo": "Risposta a",
     "sendFailed": "Invio non riuscito. Controlla la connessione.",
-    "slideToCancel": "↑ Scorri in alto per annullare",
     "stickerA11y": "Sticker animati",
     "stickerTab": {
       "duo": "Coniglio e Orso",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Traduzione non disponibile",
     "typingA11y": "Sta scrivendo",
     "voiceA11y": "Messaggio vocale, {{count}} s",
-    "voiceDiscard": "Elimina questo vocale",
     "voiceListen": "Ascolta",
     "voiceModeA11y": "Registra un vocale",
     "voicePlayFailed": "Impossibile riprodurre questo vocale",
     "voiceTooShort": "Troppo breve: tieni premuto mentre parli",
     "youDeleted": "🗑️ Hai eliminato un messaggio",
     "previewSticker": "🎞️ Sticker",
-    "pushSticker": "🎞️ ti ha inviato uno sticker"
+    "pushSticker": "🎞️ ti ha inviato uno sticker",
+    "releaseToListen": "Rilascia per ascoltare prima di inviare"
   },
   "milestones": {
     "happyAnniversary": "Buon anniversario a tutti e due 💛",

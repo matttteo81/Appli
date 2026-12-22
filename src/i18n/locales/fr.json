@@ -772,7 +772,6 @@
     "reply": "Répondre",
     "replyingTo": "Réponse à",
     "sendFailed": "L'envoi a échoué. Vérifie ta connexion.",
-    "slideToCancel": "↑ Glisse vers le haut pour annuler",
     "stickerA11y": "Petits dessins animés",
     "stickerTab": {
       "duo": "Lapin & Ours",
@@ -817,14 +816,14 @@
     "translateUnavailable": "Traduction indisponible",
     "typingA11y": "En train d'écrire",
     "voiceA11y": "Message vocal, {{count}} s",
-    "voiceDiscard": "Supprimer ce vocal",
     "voiceListen": "Écouter",
     "voiceModeA11y": "Enregistrer un vocal",
     "voicePlayFailed": "Impossible de lire ce vocal",
     "voiceTooShort": "Trop court : garde le doigt appuyé pendant que tu parles",
     "youDeleted": "🗑️ Tu as supprimé un message",
     "previewSticker": "🎞️ Dessin animé",
-    "pushSticker": "🎞️ t’a envoyé un dessin animé"
+    "pushSticker": "🎞️ t’a envoyé un dessin animé",
+    "releaseToListen": "Relâcher pour écouter avant d’envoyer"
   },
   "milestones": {
     "happyAnniversary": "Joyeux anniversaire à vous deux 💛",

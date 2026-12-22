@@ -49,6 +49,7 @@ import { toast } from '../../src/store/toast';
 import { VoiceRecorder } from '../../src/components/VoiceRecorder';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { HoldToTalk } from '../../src/components/chat/HoldToTalk';
+import { VoiceOverlay, zoneAt, type VoiceLive } from '../../src/components/chat/VoiceOverlay';
 import { VoiceBubble } from '../../src/components/chat/VoiceBubble';
 import { KeyboardIcon, PlusIcon, SmileIcon, VoiceIcon } from '../../src/components/chat/ComposerIcons';
 import { isVoiceNote, uploadVoiceNote, voiceSeconds } from '../../src/lib/voiceNote';
@@ -208,6 +209,9 @@ export default function Messages() {
   const [voiceSending, setVoiceSending] = useState(false);
   // Vocal enregistré, pas encore envoyé : on peut l'écouter ou le jeter.
   const [voiceDraft, setVoiceDraft] = useState<{ uri: string; seconds: number } | null>(null);
+  // Écran plein « façon WeChat » pendant qu'on enregistre, et cadre de l'écran pour savoir où est le doigt.
+  const [voiceLive, setVoiceLive] = useState<VoiceLive | null>(null);
+  const voiceFrame = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const voicePlayer = useAudioPlayer(null);
@@ -949,15 +953,6 @@ export default function Messages() {
             {voiceMode && voiceDraft ? (
               <View style={styles.draft}>
                 <Pressable
-                  onPress={discardVoice}
-                  hitSlop={6}
-                  style={styles.draftTrash}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('messages.voiceDiscard')}
-                >
-                  <Text style={styles.draftTrashTxt}>🗑️</Text>
-                </Pressable>
-                <Pressable
                   onPress={() => playVoice('draft', voiceDraft.uri)}
                   style={styles.draftPlay}
                   accessibilityRole="button"
@@ -967,9 +962,17 @@ export default function Messages() {
                     {playingId === 'draft' ? '❚❚' : '▶'}  {t('messages.voiceListen')} · {Math.max(1, Math.round(voiceDraft.seconds))}″
                   </Text>
                 </Pressable>
+                <Pressable onPress={discardVoice} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+                  <Text style={styles.draftCancel}>{t('common.cancel')}</Text>
+                </Pressable>
               </View>
             ) : voiceMode ? (
-              <HoldToTalk onDone={(uri, seconds) => setVoiceDraft({ uri, seconds })} disabled={voiceSending} />
+              <HoldToTalk
+                onDone={(uri, seconds, mode) => (mode === 'listen' ? setVoiceDraft({ uri, seconds }) : sendVoice(uri, seconds))}
+                onLive={setVoiceLive}
+                zoneAt={(x, y) => zoneAt(voiceFrame.current, x, y)}
+                disabled={voiceSending}
+              />
             ) : (
               <TextInput
                 placeholder={t('messages.inputPlaceholder')}
@@ -1156,6 +1159,7 @@ export default function Messages() {
         </Pressable>
       </Modal>
 
+      <VoiceOverlay live={voiceLive} bottomInset={tabSpace} onFrame={(f) => { voiceFrame.current = f; }} />
       <StickerPicker visible={stickerOpen} onClose={() => setStickerOpen(false)} onPick={sendSticker} />
 
       {recorderOpen && couple && profile && partner ? (
@@ -1335,15 +1339,7 @@ const styles = StyleSheet.create({
   },
   barIcon: { height: 40, justifyContent: 'center', alignItems: 'center' },
   draft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
-  draftTrash: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(232,112,90,0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  draftTrashTxt: { fontSize: 18 },
+  draftCancel: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.texteGris, paddingHorizontal: 4 },
   draftPlay: {
     flex: 1,
     height: 40,

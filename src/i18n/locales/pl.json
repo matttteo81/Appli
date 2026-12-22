@@ -796,7 +796,6 @@
     "reply": "Odpowiedz",
     "replyingTo": "Odpowiedź na",
     "sendFailed": "Nie udało się wysłać. Sprawdź połączenie.",
-    "slideToCancel": "↑ Przesuń w górę, aby anulować",
     "stickerA11y": "Animowane naklejki",
     "stickerTab": {
       "duo": "Królik i Miś",
@@ -841,14 +840,14 @@
     "translateUnavailable": "Tłumaczenie niedostępne",
     "typingA11y": "Pisze",
     "voiceA11y": "Wiadomość głosowa, {{count}} s",
-    "voiceDiscard": "Usuń tę wiadomość głosową",
     "voiceListen": "Odsłuchaj",
     "voiceModeA11y": "Nagraj wiadomość głosową",
     "voicePlayFailed": "Nie można odtworzyć tej wiadomości głosowej",
     "voiceTooShort": "Za krótko: trzymaj palec, gdy mówisz",
     "youDeleted": "🗑️ Wiadomość usunięta przez ciebie",
     "previewSticker": "🎞️ Naklejka",
-    "pushSticker": "🎞️ wysłał(a) ci naklejkę"
+    "pushSticker": "🎞️ wysłał(a) ci naklejkę",
+    "releaseToListen": "Puść, aby odsłuchać przed wysłaniem"
   },
   "milestones": {
     "happyAnniversary": "Szczęśliwej rocznicy dla was obojga 💛",
