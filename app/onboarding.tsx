@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Input, Screen, ThemedText } from '../src/components/ui';
 import {
   AvatarPicker,
@@ -24,10 +24,11 @@ export default function Onboarding() {
     profile?.learning_langs ?? [],
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
+  const [accepted, setAccepted] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const canFinish =
-    name.trim().length > 0 && native.length > 0 && learning.length > 0;
+    name.trim().length > 0 && native.length > 0 && learning.length > 0 && accepted;
 
   const finish = async () => {
     if (!canFinish) {
@@ -98,6 +99,25 @@ export default function Onboarding() {
           style={{ minHeight: 80, textAlignVertical: 'top' }}
         />
 
+        <View style={styles.charte}>
+          <ThemedText variant="title" color={colors.encre}>
+            🛡️ La règle d'or de Wingo
+          </ThemedText>
+          <ThemedText variant="body" color={colors.encre} style={{ marginTop: 6 }}>
+            Wingo est une communauté pour <ThemedText variant="bodyMedium" color={colors.bleu}>apprendre les langues</ThemedText> — pas pour draguer.
+            Respect, bienveillance, et tolérance zéro pour le harcèlement ou les
+            avances non désirées. Un comportement déplacé = signalement et bannissement.
+          </ThemedText>
+          <Pressable style={styles.checkRow} onPress={() => setAccepted((v) => !v)}>
+            <View style={[styles.checkbox, accepted && styles.checkboxOn]}>
+              {accepted ? <ThemedText style={{ color: '#FFF', fontSize: 15 }}>✓</ThemedText> : null}
+            </View>
+            <ThemedText variant="bodyMedium" color={colors.encre} style={{ flex: 1 }}>
+              Je m'engage à respecter cette règle
+            </ThemedText>
+          </Pressable>
+        </View>
+
         <Button
           title="C'est parti 🚀"
           onPress={finish}
@@ -113,4 +133,28 @@ export default function Onboarding() {
 
 const styles = StyleSheet.create({
   section: { marginTop: spacing.md },
+  charte: {
+    marginTop: spacing.lg,
+    backgroundColor: '#EAF1FF',
+    borderRadius: 20,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(10,92,255,0.25)',
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  checkbox: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.bleu,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: colors.bleu },
 });

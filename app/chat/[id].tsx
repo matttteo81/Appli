@@ -19,6 +19,8 @@ import { useAuth } from '../../src/store/auth';
 import { supabase } from '../../src/lib/supabase';
 import { translateText } from '../../src/lib/translate';
 import { useVoiceMessage, voiceMessageUrl } from '../../src/hooks/useVoiceMessage';
+import { ReportBlockSheet } from '../../src/components/ReportBlockSheet';
+import { icebreakersFor } from '../../src/lib/icebreakers';
 import type { Message } from '../../src/types/db';
 
 export default function ChatScreen() {
@@ -27,6 +29,7 @@ export default function ChatScreen() {
     id: string;
     name?: string;
     emoji?: string;
+    otherId?: string;
   }>();
   const conversationId = params.id;
   const me = useAuth((s) => s.profile);
@@ -35,6 +38,7 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
   const [correcting, setCorrecting] = useState<Message | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const listRef = useRef<FlatList<Message>>(null);
 
   const voice = useVoiceMessage(me?.id);
@@ -143,9 +147,14 @@ export default function ChatScreen() {
             {params.emoji ?? '🙂'}
           </ThemedText>
         </View>
-        <ThemedText variant="title" color={colors.encre} numberOfLines={1}>
+        <ThemedText variant="title" color={colors.encre} numberOfLines={1} style={{ flex: 1 }}>
           {params.name ?? 'Partenaire'}
         </ThemedText>
+        {params.otherId ? (
+          <Pressable onPress={() => setMenuOpen(true)} hitSlop={12}>
+            <ThemedText style={{ fontSize: 24, color: colors.texteGris }}>⋯</ThemedText>
+          </Pressable>
+        ) : null}
       </View>
 
       {loading ? (
@@ -161,9 +170,15 @@ export default function ChatScreen() {
             ref={listRef}
             data={messages}
             keyExtractor={(m) => m.id}
-            contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
+            contentContainerStyle={{ padding: spacing.md, gap: spacing.sm, flexGrow: 1 }}
             onContentSizeChange={() =>
               listRef.current?.scrollToEnd({ animated: false })
+            }
+            ListEmptyComponent={
+              <Icebreakers
+                lang={me?.learning_langs?.[0]?.code}
+                onPick={(t) => insert({ kind: 'text', body: t })}
+              />
             }
             renderItem={({ item }) => (
               <Bubble
@@ -220,7 +235,45 @@ export default function ChatScreen() {
           </View>
         </KeyboardAvoidingView>
       )}
+
+      {params.otherId ? (
+        <ReportBlockSheet
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          targetId={params.otherId}
+          targetName={params.name ?? 'cette personne'}
+          onBlocked={() => router.back()}
+        />
+      ) : null}
     </SafeAreaView>
+  );
+}
+
+/** Amorces de conversation affichées quand la discussion est vide. */
+function Icebreakers({
+  lang,
+  onPick,
+}: {
+  lang: string | undefined;
+  onPick: (text: string) => void;
+}) {
+  const openers = icebreakersFor(lang);
+  return (
+    <View style={styles.icebreakers}>
+      <ThemedText style={{ fontSize: 34 }}>👋</ThemedText>
+      <ThemedText variant="title" color={colors.encre} center style={{ marginTop: spacing.sm }}>
+        Lance la conversation
+      </ThemedText>
+      <ThemedText variant="body" color={colors.texteGris} center style={{ marginBottom: spacing.md }}>
+        Un petit message vaut mieux qu'un silence. Choisis une amorce :
+      </ThemedText>
+      {openers.map((o) => (
+        <Pressable key={o.text} style={styles.opener} onPress={() => onPick(o.text)}>
+          <ThemedText variant="bodyMedium" color={colors.encre}>{o.text}</ThemedText>
+          <ThemedText variant="body" color={colors.texteGris} style={{ marginTop: 2 }}>{o.fr}</ThemedText>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -362,6 +415,19 @@ function VoicePlayer({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.creme },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  icebreakers: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  opener: {
+    backgroundColor: colors.carte,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.bordure,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

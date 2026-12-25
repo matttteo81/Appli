@@ -14,6 +14,7 @@ export type Profile = {
   interests: string[];
   city_name: string | null;
   country_code: string | null;
+  gender: string | null;
   lat: number | null;
   lng: number | null;
   timezone: string | null;
@@ -142,6 +143,30 @@ export type Database = {
           joined_at?: string;
         };
         Update: Partial<RoomParticipant>;
+        Relationships: [];
+      };
+      blocks: {
+        Row: { blocker_id: string; blocked_id: string; created_at: string };
+        Insert: { blocker_id: string; blocked_id: string; created_at?: string };
+        Update: { created_at?: string };
+        Relationships: [];
+      };
+      reports: {
+        Row: {
+          id: string;
+          reporter_id: string;
+          reported_id: string;
+          reason: string;
+          details: string | null;
+          created_at: string;
+        };
+        Insert: {
+          reporter_id: string;
+          reported_id: string;
+          reason: string;
+          details?: string | null;
+        };
+        Update: { details?: string | null };
         Relationships: [];
       };
     };

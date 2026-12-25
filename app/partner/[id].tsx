@@ -7,6 +7,7 @@ import { colors } from '../../src/theme/colors';
 import { radius, spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
 import { supabase } from '../../src/lib/supabase';
+import { ReportBlockSheet } from '../../src/components/ReportBlockSheet';
 import {
   interestLabel,
   languageFlag,
@@ -23,6 +24,7 @@ export default function PartnerScreen() {
   const [partner, setPartner] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -81,9 +83,14 @@ export default function PartnerScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back}>
-        <ThemedText style={{ fontSize: 26 }}>‹</ThemedText>
-      </Pressable>
+      <View style={styles.topbar}>
+        <Pressable onPress={() => router.back()} hitSlop={12}>
+          <ThemedText style={{ fontSize: 26 }}>‹</ThemedText>
+        </Pressable>
+        <Pressable onPress={() => setMenuOpen(true)} hitSlop={12}>
+          <ThemedText style={{ fontSize: 24, color: colors.texteGris }}>⋯</ThemedText>
+        </Pressable>
+      </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 140 }}>
         <View style={styles.hero}>
           <View style={styles.avatar}>
@@ -162,6 +169,14 @@ export default function PartnerScreen() {
           loading={starting}
         />
       </View>
+
+      <ReportBlockSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        targetId={partner.id}
+        targetName={partner.display_name}
+        onBlocked={() => router.back()}
+      />
     </SafeAreaView>
   );
 }
@@ -169,7 +184,13 @@ export default function PartnerScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.creme },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  back: { paddingHorizontal: spacing.md, paddingTop: spacing.xs },
+  topbar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+  },
   hero: { alignItems: 'center' },
   avatar: {
     width: 104,
