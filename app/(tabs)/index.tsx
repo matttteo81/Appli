@@ -27,11 +27,13 @@ export default function DiscoverScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [langFilter, setLangFilter] = useState<string | null>(null);
+  const [sameGender, setSameGender] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     profile?.lat != null && profile?.lng != null ? { lat: profile.lat, lng: profile.lng } : null,
   );
 
   const learningCodes = (profile?.learning_langs ?? []).map((l) => l.code);
+  const canFilterGender = !!profile?.gender && profile.gender !== 'na';
 
   const locate = useCallback(async () => {
     try {
@@ -68,11 +70,12 @@ export default function DiscoverScreen() {
         p_lat: useCoords?.lat ?? null,
         p_lng: useCoords?.lng ?? null,
         p_speaks: langFilter,
+        p_gender: sameGender && canFilterGender ? profile!.gender : null,
         p_limit: 80,
       });
       if (!error && data) setPartners(data as DiscoveredPartner[]);
     },
-    [langFilter],
+    [langFilter, sameGender, canFilterGender, profile],
   );
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export default function DiscoverScreen() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [langFilter]);
+  }, [langFilter, sameGender]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -108,6 +111,13 @@ export default function DiscoverScreen() {
         contentContainerStyle={styles.filters}
       >
         <Chip label="🌍 Tous" active={langFilter === null} onPress={() => setLangFilter(null)} />
+        {canFilterGender ? (
+          <Chip
+            label="👥 Même genre"
+            active={sameGender}
+            onPress={() => setSameGender((v) => !v)}
+          />
+        ) : null}
         {(learningCodes.length ? learningCodes : LANGUAGES.map((l) => l.code)).slice(0, 8).map((code) => (
           <Chip
             key={code}
@@ -181,11 +191,13 @@ function PartnerCard({
   );
   const isTandem = match.score >= 2;
   const distance = partner.distance_km != null ? `${Math.round(partner.distance_km)} km` : null;
+  const online = Date.now() - new Date(partner.last_active).getTime() < 6 * 60 * 1000;
 
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.95 }]}>
       <View style={styles.avatar}>
         <ThemedText style={{ fontSize: 30 }}>{partner.avatar_emoji}</ThemedText>
+        {online ? <View style={styles.onlineDot} /> : null}
       </View>
       <View style={{ flex: 1 }}>
         <View style={styles.rowBetween}>
@@ -260,6 +272,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cremeDoux,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  onlineDot: {
+    position: 'absolute',
+    right: 0,
+    bottom: 2,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: colors.vert,
+    borderWidth: 2.5,
+    borderColor: colors.carte,
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   distancePill: {

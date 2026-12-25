@@ -163,6 +163,42 @@ export function InterestPicker({
   );
 }
 
+export const GENDERS: { key: string; label: string }[] = [
+  { key: 'female', label: 'Femme' },
+  { key: 'male', label: 'Homme' },
+  { key: 'other', label: 'Autre' },
+  { key: 'na', label: 'Préfère ne pas dire' },
+];
+
+export function GenderPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (g: string) => void;
+}) {
+  return (
+    <View style={styles.wrap}>
+      {GENDERS.map((g) => {
+        const active = value === g.key;
+        return (
+          <Pressable
+            key={g.key}
+            onPress={() => onChange(g.key)}
+            style={[styles.chip, active && styles.chipActive]}
+          >
+            <ThemedText color={active ? colors.creme : colors.prune}>{g.label}</ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function genderLabel(key: string | null): string {
+  return GENDERS.find((g) => g.key === key)?.label ?? '—';
+}
+
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {

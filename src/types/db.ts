@@ -41,6 +41,7 @@ export type DiscoveredPartner = {
   interests: string[];
   city_name: string | null;
   country_code: string | null;
+  gender: string | null;
   last_active: string;
   distance_km: number | null;
 };
@@ -232,6 +233,7 @@ export type Database = {
           p_lat?: number | null;
           p_lng?: number | null;
           p_speaks?: string | null;
+          p_gender?: string | null;
           p_limit?: number;
         };
         Returns: DiscoveredPartner[];

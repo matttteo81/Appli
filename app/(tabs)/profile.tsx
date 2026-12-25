@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Button, Input, Screen, ScreenHeader, ThemedText } from '../../src/components/ui';
 import {
   AvatarPicker,
+  GenderPicker,
   InterestPicker,
   LearningLangPicker,
   NativeLangPicker,
@@ -27,6 +28,7 @@ export default function ProfileScreen() {
   const [native, setNative] = useState<string[]>([]);
   const [learning, setLearning] = useState<LearningLang[]>([]);
   const [interests, setInterests] = useState<string[]>([]);
+  const [gender, setGender] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function ProfileScreen() {
     setNative(profile.native_langs);
     setLearning(profile.learning_langs);
     setInterests(profile.interests);
+    setGender(profile.gender ?? null);
   }, [profile?.id]);
 
   const save = async () => {
@@ -49,6 +52,7 @@ export default function ProfileScreen() {
         native_langs: native,
         learning_langs: learning,
         interests,
+        gender,
       });
       Alert.alert('Enregistré', 'Ton profil a été mis à jour ✅');
     } catch (e: any) {
@@ -127,11 +131,20 @@ export default function ProfileScreen() {
           );
         })()}
 
+        <Button
+          title="🏆 Voir le classement"
+          variant="secondary"
+          onPress={() => router.push('/leaderboard')}
+        />
+
         <ThemedText variant="label" color={colors.prune} style={styles.section}>PSEUDO</ThemedText>
         <Input value={name} onChangeText={setName} placeholder="Pseudo" />
 
         <ThemedText variant="label" color={colors.prune} style={styles.section}>AVATAR</ThemedText>
         <AvatarPicker value={emoji} onChange={setEmoji} />
+
+        <ThemedText variant="label" color={colors.prune} style={styles.section}>GENRE</ThemedText>
+        <GenderPicker value={gender} onChange={setGender} />
 
         <ThemedText variant="label" color={colors.prune} style={styles.section}>JE PARLE</ThemedText>
         <NativeLangPicker value={native} onChange={setNative} />

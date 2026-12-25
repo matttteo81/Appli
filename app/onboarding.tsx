@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Input, Screen, ThemedText } from '../src/components/ui';
 import {
   AvatarPicker,
+  GenderPicker,
   InterestPicker,
   LearningLangPicker,
   NativeLangPicker,
@@ -24,6 +25,7 @@ export default function Onboarding() {
     profile?.learning_langs ?? [],
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
+  const [gender, setGender] = useState<string | null>(profile?.gender ?? null);
   const [accepted, setAccepted] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -47,6 +49,7 @@ export default function Onboarding() {
         native_langs: native,
         learning_langs: learning,
         interests,
+        gender,
         onboarded: true,
       });
       // La redirection vers les onglets est gérée par AuthGate.
@@ -72,6 +75,11 @@ export default function Onboarding() {
 
         <ThemedText variant="label" color={colors.prune} style={styles.section}>AVATAR</ThemedText>
         <AvatarPicker value={emoji} onChange={setEmoji} />
+
+        <ThemedText variant="label" color={colors.prune} style={styles.section}>
+          GENRE (optionnel)
+        </ThemedText>
+        <GenderPicker value={gender} onChange={setGender} />
 
         <ThemedText variant="label" color={colors.prune} style={styles.section}>
           JE PARLE COURAMMENT
