@@ -22,6 +22,9 @@ export type Profile = {
   onboarded: boolean;
   strikes: number;
   shadow_banned: boolean;
+  xp: number;
+  streak_count: number;
+  streak_last: string | null;
   last_active: string;
   created_at: string;
   updated_at: string;
@@ -234,6 +237,10 @@ export type Database = {
         Returns: DiscoveredPartner[];
       };
       delete_my_account: { Args: Record<string, never>; Returns: undefined };
+      register_activity: {
+        Args: { p_xp?: number };
+        Returns: { xp: number; streak_count: number; streak_last: string | null }[];
+      };
     };
     Enums: Record<string, never>;
   };

@@ -11,6 +11,7 @@ import {
 import { colors } from '../../src/theme/colors';
 import { spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
+import { levelInfo, practicedToday } from '../../src/lib/gamification';
 import type { LearningLang } from '../../src/lib/languages';
 
 export default function ProfileScreen() {
@@ -92,6 +93,40 @@ export default function ProfileScreen() {
           </ThemedText>
         ) : null}
 
+        {(() => {
+          const lvl = levelInfo(profile?.xp ?? 0);
+          const streak = profile?.streak_count ?? 0;
+          const done = practicedToday(profile?.streak_last ?? null);
+          return (
+            <View style={styles.gameCard}>
+              <View style={styles.gameRow}>
+                <View style={styles.gameStat}>
+                  <ThemedText style={{ fontSize: 26 }}>🔥</ThemedText>
+                  <ThemedText variant="displaySmall" color={colors.encre}>{streak}</ThemedText>
+                  <ThemedText variant="label" color={colors.texteGris}>
+                    jour{streak > 1 ? 's' : ''} de suite
+                  </ThemedText>
+                </View>
+                <View style={styles.gameDivider} />
+                <View style={styles.gameStat}>
+                  <ThemedText style={{ fontSize: 26 }}>⭐</ThemedText>
+                  <ThemedText variant="displaySmall" color={colors.encre}>Niv. {lvl.level}</ThemedText>
+                  <ThemedText variant="label" color={colors.texteGris}>{lvl.title}</ThemedText>
+                </View>
+              </View>
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${Math.round(lvl.progress * 100)}%` }]} />
+              </View>
+              <View style={styles.gameRow2}>
+                <ThemedText variant="label" color={colors.texteGris}>{profile?.xp ?? 0} XP</ThemedText>
+                <ThemedText variant="label" color={done ? colors.vert : colors.texteGris}>
+                  {done ? '✓ Pratiqué aujourd\'hui' : "Objectif du jour : pratique !"}
+                </ThemedText>
+              </View>
+            </View>
+          );
+        })()}
+
         <ThemedText variant="label" color={colors.prune} style={styles.section}>PSEUDO</ThemedText>
         <Input value={name} onChangeText={setName} placeholder="Pseudo" />
 
@@ -141,6 +176,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
+  },
+  gameCard: {
+    backgroundColor: colors.carte,
+    borderRadius: 20,
+    padding: spacing.md,
+    marginTop: spacing.sm,
+    shadowColor: '#0B1B3A',
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2,
+  },
+  gameRow: { flexDirection: 'row', alignItems: 'center' },
+  gameStat: { flex: 1, alignItems: 'center', gap: 2 },
+  gameDivider: { width: 1, height: 54, backgroundColor: colors.bordure },
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.cremeDoux,
+    marginTop: spacing.md,
+    overflow: 'hidden',
+  },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: colors.bleu },
+  gameRow2: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
   },
   section: { marginTop: spacing.md },
   account: { marginTop: spacing.xl, gap: spacing.sm },

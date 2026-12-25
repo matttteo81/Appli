@@ -21,6 +21,7 @@ import { translateText } from '../../src/lib/translate';
 import { useVoiceMessage, voiceMessageUrl } from '../../src/hooks/useVoiceMessage';
 import { ReportBlockSheet } from '../../src/components/ReportBlockSheet';
 import { icebreakersFor } from '../../src/lib/icebreakers';
+import { XP } from '../../src/lib/gamification';
 import type { Message } from '../../src/types/db';
 
 export default function ChatScreen() {
@@ -33,6 +34,7 @@ export default function ChatScreen() {
   }>();
   const conversationId = params.id;
   const me = useAuth((s) => s.profile);
+  const registerActivity = useAuth((s) => s.registerActivity);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,9 +104,10 @@ export default function ChatScreen() {
         setMessages((prev) =>
           prev.some((x) => x.id === data.id) ? prev : [...prev, data as Message],
         );
+        registerActivity(XP.message);
       }
     },
-    [me, conversationId],
+    [me, conversationId, registerActivity],
   );
 
   const sendText = useCallback(async () => {

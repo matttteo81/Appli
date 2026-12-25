@@ -16,6 +16,7 @@ import { colors } from '../src/theme/colors';
 import { fonts, radius, spacing } from '../src/theme/typography';
 import { useAuth } from '../src/store/auth';
 import { languageName } from '../src/lib/languages';
+import { XP } from '../src/lib/gamification';
 import { translateText } from '../src/lib/translate';
 import {
   AiMessage,
@@ -28,6 +29,7 @@ import {
 export default function AiScreen() {
   const router = useRouter();
   const me = useAuth((s) => s.profile);
+  const registerActivity = useAuth((s) => s.registerActivity);
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -86,6 +88,7 @@ export default function AiScreen() {
     const saved = await saveAiMessage(me.id, 'user', body);
     const next = saved ? [...messages, saved] : messages;
     if (saved) setMessages(next);
+    registerActivity(XP.ai);
     await ask(next.map((m) => ({ role: m.role, content: m.content })));
   }, [text, me, thinking, messages, ask]);
 

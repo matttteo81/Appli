@@ -18,6 +18,7 @@ import { useAuth } from '../../src/store/auth';
 import { supabase } from '../../src/lib/supabase';
 import { languageFlag, languageName } from '../../src/lib/languages';
 import { translateText } from '../../src/lib/translate';
+import { XP } from '../../src/lib/gamification';
 import type { Moment, MomentComment } from '../../src/types/db';
 
 type CommentRow = MomentComment & { author_name: string; author_emoji: string };
@@ -26,6 +27,7 @@ export default function MomentScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useAuth((s) => s.profile);
+  const registerActivity = useAuth((s) => s.registerActivity);
   const [moment, setMoment] = useState<(Moment & { author_name: string; author_emoji: string }) | null>(null);
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,8 +108,9 @@ export default function MomentScreen() {
       body,
       is_correction: corr,
     });
+    registerActivity(corr ? XP.correction : XP.reply);
     await loadComments();
-  }, [text, me, isCorrection, id, loadComments]);
+  }, [text, me, isCorrection, id, loadComments, registerActivity]);
 
   const doTranslate = async () => {
     if (!moment) return;

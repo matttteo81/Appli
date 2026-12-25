@@ -38,6 +38,7 @@ type AuthState = {
   deleteAccount: () => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
   touchActive: () => Promise<void>;
+  registerActivity: (xp: number) => Promise<void>;
 };
 
 export const useAuth = create<AuthState>((set, get) => ({
@@ -177,5 +178,27 @@ export const useAuth = create<AuthState>((set, get) => ({
       .from('profiles')
       .update({ last_active: new Date().toISOString() })
       .eq('id', profile.id);
+  },
+
+  /** Ajoute de l'XP + met à jour la série, et rafraîchit le profil local. */
+  async registerActivity(xp) {
+    const profile = get().profile;
+    if (!profile) return;
+    try {
+      const { data } = await supabase.rpc('register_activity', { p_xp: xp });
+      const row = Array.isArray(data) ? data[0] : null;
+      if (row) {
+        set({
+          profile: {
+            ...get().profile!,
+            xp: row.xp,
+            streak_count: row.streak_count,
+            streak_last: row.streak_last,
+          },
+        });
+      }
+    } catch {
+      /* silencieux : la gamification ne doit jamais bloquer une action */
+    }
   },
 }));

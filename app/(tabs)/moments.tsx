@@ -15,6 +15,7 @@ import { fonts, radius, spacing } from '../../src/theme/typography';
 import { useAuth } from '../../src/store/auth';
 import { supabase } from '../../src/lib/supabase';
 import { languageFlag, languageName } from '../../src/lib/languages';
+import { XP } from '../../src/lib/gamification';
 
 type MomentRow = {
   id: string;
@@ -30,6 +31,7 @@ type MomentRow = {
 export default function MomentsScreen() {
   const router = useRouter();
   const me = useAuth((s) => s.profile);
+  const registerActivity = useAuth((s) => s.registerActivity);
   const [moments, setMoments] = useState<MomentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -95,12 +97,13 @@ export default function MomentsScreen() {
         .insert({ author_id: me.id, body, lang: practiceLang });
       if (!error) {
         setDraft('');
+        registerActivity(XP.moment);
         await load();
       }
     } finally {
       setPosting(false);
     }
-  }, [draft, me, posting, practiceLang, load]);
+  }, [draft, me, posting, practiceLang, load, registerActivity]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
