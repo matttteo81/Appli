@@ -76,7 +76,7 @@ export function ReportBlockSheet({
                 {targetName}
               </ThemedText>
               <ThemedText variant="body" color={colors.texteGris} center style={{ marginBottom: spacing.md }}>
-                Wingo, c'est pour apprendre — pas pour draguer.
+                Que souhaites-tu faire ?
               </ThemedText>
 
               <Pressable style={styles.row} onPress={() => setMode('report')}>
