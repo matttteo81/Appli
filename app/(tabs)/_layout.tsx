@@ -2,11 +2,11 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '../../src/theme/colors';
 import { fonts } from '../../src/theme/typography';
 
-type IconName = 'discover' | 'chats' | 'rooms' | 'profile';
+type IconName = 'discover' | 'moments' | 'chats' | 'rooms' | 'profile';
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
   const stroke = focused ? colors.bleu : colors.texteGris;
@@ -24,6 +24,12 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
         <>
           <Circle cx={12} cy={12} r={9} {...common} />
           <Path d="M15.5 8.5l-2 5-5 2 2-5z" {...common} />
+        </>
+      )}
+      {name === 'moments' && (
+        <>
+          <Rect x={4} y={5} width={16} height={14} rx={2.5} {...common} />
+          <Path d="M8 10h8M8 14h5" {...common} />
         </>
       )}
       {name === 'chats' && (
@@ -79,8 +85,12 @@ export default function TabsLayout() {
         options={{ title: 'Découvrir', tabBarIcon: ({ focused }) => <TabIcon name="discover" focused={focused} /> }}
       />
       <Tabs.Screen
+        name="moments"
+        options={{ title: 'Moments', tabBarIcon: ({ focused }) => <TabIcon name="moments" focused={focused} /> }}
+      />
+      <Tabs.Screen
         name="chats"
-        options={{ title: 'Discussions', tabBarIcon: ({ focused }) => <TabIcon name="chats" focused={focused} /> }}
+        options={{ title: 'Chats', tabBarIcon: ({ focused }) => <TabIcon name="chats" focused={focused} /> }}
       />
       <Tabs.Screen
         name="rooms"

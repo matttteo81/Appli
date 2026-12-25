@@ -20,6 +20,8 @@ export type Profile = {
   timezone: string | null;
   push_token: string | null;
   onboarded: boolean;
+  strikes: number;
+  shadow_banned: boolean;
   last_active: string;
   created_at: string;
   updated_at: string;
@@ -94,6 +96,23 @@ export type RoomParticipant = {
  * Schéma minimal pour typer le client Supabase. On garde volontairement
  * `Insert`/`Update` souples (Partial) pour ne pas alourdir le code applicatif.
  */
+export type Moment = {
+  id: string;
+  author_id: string;
+  body: string;
+  lang: string | null;
+  created_at: string;
+};
+
+export type MomentComment = {
+  id: string;
+  moment_id: string;
+  author_id: string;
+  body: string;
+  is_correction: boolean;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -179,6 +198,23 @@ export type Database = {
         };
         Insert: { user_id: string; role: string; content: string };
         Update: { content?: string };
+        Relationships: [];
+      };
+      moments: {
+        Row: Moment;
+        Insert: { author_id: string; body: string; lang?: string | null };
+        Update: Partial<Moment>;
+        Relationships: [];
+      };
+      moment_comments: {
+        Row: MomentComment;
+        Insert: {
+          moment_id: string;
+          author_id: string;
+          body: string;
+          is_correction?: boolean;
+        };
+        Update: Partial<MomentComment>;
         Relationships: [];
       };
     };
