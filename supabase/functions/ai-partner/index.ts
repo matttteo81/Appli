@@ -1,18 +1,17 @@
 // Edge Function Supabase : partenaire IA de pratique linguistique.
 // -----------------------------------------------------------------------------
-// Compatible avec toute API "OpenAI chat completions" :
-//   - Groq (gratuit, rapide) : https://api.groq.com/openai/v1  (défaut)
-//   - OpenAI : https://api.openai.com/v1
-//   - etc.
-// Secrets attendus :
+// Compatible avec toute API "OpenAI chat completions".
+// Défaut : Google Gemini (endpoint compatible OpenAI), modèle rapide "lite".
+// Secrets (Dashboard → Edge Functions → Secrets) :
 //   AI_API_KEY   (obligatoire)
-//   AI_BASE_URL  (optionnel, défaut Groq)
-//   AI_MODEL     (optionnel, défaut llama-3.3-70b-versatile)
+//   AI_BASE_URL  (optionnel, défaut Gemini OpenAI-compatible)
+//   AI_MODEL     (optionnel, défaut gemini-flash-lite-latest)
 // -----------------------------------------------------------------------------
 
 const API_KEY = Deno.env.get('AI_API_KEY');
-const BASE_URL = Deno.env.get('AI_BASE_URL') || 'https://api.groq.com/openai/v1';
-const MODEL = Deno.env.get('AI_MODEL') || 'llama-3.3-70b-versatile';
+const BASE_URL =
+  Deno.env.get('AI_BASE_URL') || 'https://generativelanguage.googleapis.com/v1beta/openai';
+const MODEL = Deno.env.get('AI_MODEL') || 'gemini-flash-lite-latest';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -76,8 +75,8 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: MODEL,
         messages,
-        temperature: 0.7,
-        max_tokens: 300,
+        temperature: 0.8,
+        max_tokens: 500,
       }),
     });
 
