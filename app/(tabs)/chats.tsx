@@ -113,6 +113,22 @@ export default function ChatsScreen() {
   return (
     <Screen>
       <ScreenHeader title="Discussions" subtitle="Tes échanges avec la communauté" />
+
+      <Pressable style={styles.aiCard} onPress={() => router.push('/ai')}>
+        <View style={styles.aiAvatar}>
+          <ThemedText style={{ fontSize: 26 }}>🤖</ThemedText>
+        </View>
+        <View style={{ flex: 1 }}>
+          <ThemedText variant="bodyMedium" color="#FFFFFF">
+            Partenaire IA · toujours dispo
+          </ThemedText>
+          <ThemedText variant="body" color="#EAF1FF" numberOfLines={1}>
+            Pratique quand tu veux — il répond et te corrige
+          </ThemedText>
+        </View>
+        <ThemedText style={{ fontSize: 22, color: '#FFFFFF' }}>›</ThemedText>
+      </Pressable>
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.prune} size="large" />
@@ -200,6 +216,25 @@ function timeAgo(iso: string): string {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  aiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.bleu,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  aiAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -169,6 +169,18 @@ export type Database = {
         Update: { details?: string | null };
         Relationships: [];
       };
+      ai_messages: {
+        Row: {
+          id: string;
+          user_id: string;
+          role: string;
+          content: string;
+          created_at: string;
+        };
+        Insert: { user_id: string; role: string; content: string };
+        Update: { content?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

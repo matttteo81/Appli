@@ -78,6 +78,7 @@ export default function RootLayout() {
           <Stack.Screen name="chat/[id]" />
           <Stack.Screen name="room/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="partner/[id]" />
+          <Stack.Screen name="ai" />
           <Stack.Screen name="confidentialite" />
         </Stack>
         {showSplash && <AnimatedSplash onDone={() => setShowSplash(false)} />}
